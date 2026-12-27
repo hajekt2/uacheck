@@ -135,7 +135,7 @@ func TestAdviceForHeadingsAndIndex(t *testing.T) {
 		file := func(file, parent string) string {
 			kid := "<< /S /" + parent + " /K << /S /" + name + " >> >> "
 			objects := pdftest.CatalogObjects(pdftest.CatalogXMP)
-			objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [" + before + kid + kid + "] >>"
+			objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [" + before + kid + kid + "11 0 R 12 0 R] >>"
 			return writePDF(t, dir, name+file, pdftest.SerializeWithInfo(objects, 14))
 		}
 		advice := func(path string, args ...string) (int, []rule.Finding) {

@@ -22,7 +22,7 @@ func TestReferenceXObjectsCLICheckShowExplainAndPrivacy(t *testing.T) {
 
 	cleanWithForm := func(formExtra string) []byte {
 		objects := pdftest.CatalogObjects(pdftest.CatalogXMP)
-		objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [] >>"
+		objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [11 0 R 12 0 R] >>"
 		if formExtra != "" {
 			objects[9] = strings.Replace(objects[9], "/Subtype /Form", "/Subtype /Form"+formExtra, 1)
 		}

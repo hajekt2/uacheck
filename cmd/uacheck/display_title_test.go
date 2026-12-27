@@ -17,7 +17,7 @@ func TestDisplayTitleFindingsAndRepairs(t *testing.T) {
 	file := func(entry string) []byte {
 		objects := pdftest.CatalogObjects(pdftest.CatalogXMP)
 		objects[0] = strings.Replace(objects[0], "/ViewerPreferences 16 0 R", entry, 1)
-		objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [] >>"
+		objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [11 0 R 12 0 R] >>"
 		return pdftest.SerializeWithInfo(objects, 14)
 	}
 	const repaired = "/ViewerPreferences << /HideToolbar true /DisplayDocTitle true >>"
@@ -104,7 +104,7 @@ func TestDisplayTitleAdviceForAWrittenKey(t *testing.T) {
 	file := func(entry string) []byte {
 		objects := pdftest.CatalogObjects(pdftest.CatalogXMP)
 		objects[0] = strings.Replace(objects[0], "/ViewerPreferences 16 0 R", entry, 1)
-		objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [] >>"
+		objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [11 0 R 12 0 R] >>"
 		return pdftest.SerializeWithInfo(objects, 14)
 	}
 	dir := t.TempDir()

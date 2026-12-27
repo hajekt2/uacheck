@@ -80,7 +80,7 @@ func TestCheckWorkerProcess(t *testing.T) {
 // The fixtures give the exit codes 0, 1 and 6.
 func cleanPDF() []byte {
 	objects := pdftest.CatalogObjects(pdftest.CatalogXMP)
-	objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [] >>"
+	objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [11 0 R 12 0 R] >>"
 	return pdftest.SerializeWithInfo(objects, 14)
 }
 

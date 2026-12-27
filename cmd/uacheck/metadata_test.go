@@ -43,7 +43,7 @@ func TestMetadataFindingsShowExplainAndRepairs(t *testing.T) {
 
 	cleanWith := func(metaEntry, metaObj string) []byte {
 		objects := pdftest.CatalogObjects(pdftest.CatalogXMP)
-		objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [] >>"
+		objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [11 0 R 12 0 R] >>"
 		if metaEntry != "" {
 			objects[0] = strings.Replace(objects[0], "/Metadata 15 0 R", metaEntry, 1)
 		} else {
@@ -357,7 +357,7 @@ func TestMetadataFindingsShowExplainAndRepairs(t *testing.T) {
 	}
 	// Indirect Subtype /XML passes cleanly with exit 0.
 	objects := pdftest.CatalogObjects(pdftest.CatalogXMP)
-	objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [] >>"
+	objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [11 0 R 12 0 R] >>"
 	objects[14] = pdftest.Stream("/Type /Metadata /Subtype 17 0 R", pdftest.CatalogXMP)
 	objects = append(objects, "/XML")
 	writePDF(t, dir, "doc.pdf", pdftest.SerializeWithInfo(objects, 14))
