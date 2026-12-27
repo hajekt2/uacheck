@@ -210,13 +210,28 @@ func (l *objectRawLexer) word() (string, error) {
 // a slash they are the name: white space there ends it, so "/ A" is the empty name
 // and a word (ISO 32000-1, 7.3.5).
 func (l *objectRawLexer) regular() (string, error) {
+	token, err := l.token()
+	return string(token), err
+}
+
+// token is regular without a copy.
+func (l *objectRawLexer) token() ([]byte, error) {
 	start := l.pos
-	for l.pos < len(l.data) && !rawPDFDelimiter(l.data[l.pos]) {
+	for l.pos < len(l.data) && !pdfDelimiters[l.data[l.pos]] {
 		if err := l.step(); err != nil {
-			return "", err
+			return nil, err
 		}
 	}
-	return string(l.data[start:l.pos]), nil
+	return l.data[start:l.pos], nil
+}
+
+// objectNumber reads a number of a reference, or reports false.
+func objectNumber(token []byte) (int, bool) {
+	if len(token) == 0 || token[0] > '9' { // most tokens are words
+		return 0, false
+	}
+	n, err := strconv.Atoi(string(token))
+	return n, err == nil && n >= 0
 }
 
 // Skip nested lexical values without interpreting their hex/text/stream payloads.
@@ -321,15 +336,15 @@ func (l *objectRawLexer) value(depth int) (objectRawNode, error) {
 		if err := l.step(); err != nil {
 			return n, err
 		}
-		if _, err := l.regular(); err != nil {
+		if _, err := l.token(); err != nil {
 			return n, err
 		}
 	default:
-		word, err := l.word()
+		word, err := l.token()
 		if err != nil {
 			return n, err
 		}
-		if word == "" {
+		if len(word) == 0 {
 			// The PDF reader can discard an isolated closing delimiter in an
 			// unselected slot. Preserve it as opaque input so raw census of
 			// neighboring selected fields does not turn that discard into a
@@ -344,19 +359,23 @@ func (l *objectRawLexer) value(depth int) (objectRawNode, error) {
 		} else {
 			// Reference lookahead must not consume the next independent array value.
 			after := l.pos
-			object, e := strconv.Atoi(word)
-			if e == nil && object >= 0 {
-				generationWord, err := l.word()
+			if object, ok := objectNumber(word); ok {
+				if err := l.space(); err != nil {
+					return n, err
+				}
+				word, err := l.token()
 				if err != nil {
 					return n, err
 				}
-				generation, e := strconv.Atoi(generationWord)
-				if e == nil && generation >= 0 {
-					end, err := l.word()
+				if generation, ok := objectNumber(word); ok {
+					if err := l.space(); err != nil {
+						return n, err
+					}
+					end, err := l.token()
 					if err != nil {
 						return n, err
 					}
-					if end == "R" {
+					if string(end) == "R" {
 						n.kind = 'r'
 						n.ref = &Ref{Object: object, Generation: generation}
 					} else {
