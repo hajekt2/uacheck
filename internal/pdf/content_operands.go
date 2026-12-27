@@ -28,10 +28,24 @@ const (
 	// maxStoredNames bounds the names that one store keeps. Content uses few names, but a
 	// hostile one can use a new one for every operator.
 	maxStoredNames = 1024
+	// maxLentValues and maxLentBytes bound the memory that stays for the next operator. No
+	// limit counts it, and forms within forms each hold a store. An ordinary operator needs
+	// far less.
+	maxLentValues = 1024
+	maxLentBytes  = 64 << 10
 )
 
-// next forgets the operands of the last operator.
+// next forgets the operands of the last operator, and gives back the memory of a large one.
 func (s *operandStore) next() {
+	if cap(s.operands) > maxLentValues {
+		s.operands = nil
+	}
+	if cap(s.members) > maxLentValues {
+		s.members = nil
+	}
+	if cap(s.bytes) > maxLentBytes {
+		s.bytes = nil
+	}
 	s.operands, s.members, s.bytes = s.operands[:0], s.members[:0], s.bytes[:0]
 }
 

@@ -117,3 +117,20 @@ func TestScannerLendsOnlyWhatTheNextOperatorMayOverwrite(t *testing.T) {
 		t.Fatalf("the properties changed to %+v", properties)
 	}
 }
+
+// Each form within a form holds a store, so a large operator must not leave its memory there.
+func TestOperandStoreGivesBackTheMemoryOfLargeOperators(t *testing.T) {
+	const many = 50_000
+	numbers := strings.Repeat("1 ", many)
+	for _, large := range []string{numbers + "zz", "[" + numbers + "] zz", "(" + strings.Repeat("a", 4*maxLentBytes) + ") Tj"} {
+		scanner := NewContentScanner([]byte(large+" /X Do"), nil)
+		for range 2 {
+			if _, _, more, err := scanner.Next(); err != nil || !more {
+				t.Fatalf("%.20q: %v", large, err)
+			}
+		}
+		if s := &scanner.store; cap(s.operands) > maxLentValues || cap(s.members) > maxLentValues || cap(s.bytes) > maxLentBytes {
+			t.Errorf("%.20q leaves room for %d operands, %d members and %d bytes", large, cap(s.operands), cap(s.members), cap(s.bytes))
+		}
+	}
+}
