@@ -1979,7 +1979,7 @@ func (t integrityElemTarget) Locate(ctx context.Context) (rule.Location, rule.Id
 			return rule.Location{}, rule.Identity{}, err
 		}
 		if treeElem != nil {
-			loc, id, err := treeElem.locate(ctx)
+			loc, id, err := treeElem.LocateAlone(ctx)
 			if err != nil {
 				return rule.Location{}, rule.Identity{}, err
 			}

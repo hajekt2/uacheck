@@ -483,7 +483,7 @@ func (a *Annot) Locate(ctx context.Context) (rule.Location, rule.Identity, error
 	var l rule.Location
 	if len(a.Elements) > 0 {
 		var err error
-		if l, _, err = a.Elements[0].locate(ctx); err != nil {
+		if l, _, err = a.Elements[0].LocateAlone(ctx); err != nil {
 			return rule.Location{}, rule.Identity{}, err
 		}
 	}

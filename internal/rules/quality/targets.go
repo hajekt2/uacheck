@@ -79,7 +79,7 @@ type elementRegionTarget struct {
 }
 
 func (t elementRegionTarget) Locate(ctx context.Context) (rule.Location, rule.Identity, error) {
-	loc, id, err := t.elem.Locate(ctx)
+	loc, id, err := t.elem.LocateAlone(ctx)
 	if err != nil {
 		return rule.Location{}, rule.Identity{}, err
 	}
@@ -89,10 +89,6 @@ func (t elementRegionTarget) Locate(ctx context.Context) (rule.Location, rule.Id
 	loc.BBox = finiteBBox(t.bbox)
 	if t.hasMCID {
 		loc.MCIDs = []int{t.mcid}
-		loc.MCIDsTruncated = false
-	} else {
-		loc.MCIDs = nil
-		loc.MCIDsTruncated = false
 	}
 	if t.excerpt != "" {
 		loc.Text = t.excerpt

@@ -3,6 +3,7 @@ package quality
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"ua1.dev/uacheck/internal/facts"
 	"ua1.dev/uacheck/internal/rule"
@@ -16,7 +17,7 @@ const (
 	// wordLetters is from how many letters on a text counts. Marks of notes, bullets, numbers
 	// and signs that no letter is known for stand where the layout wants them.
 	wordLetters = 2
-	// maxPassed is how many blocks uacheck looks past for the place of one. It bounds the work
+	// maxPassed is how many blocks uacheck compares with one that is out of order. It bounds the work
 	// on a page, and is more than a page of text has.
 	maxPassed = 100
 )
@@ -52,8 +53,8 @@ func BlocksReadTopDown(ctx context.Context, doc *facts.Document) (rule.Result, e
 				continue
 			}
 			jumps++
-			// Either the lower block is read too early or the upper one too late. The one that is
-			// out of order with more of the blocks on the other side is the one to move.
+			// Either the lower block is read too early or the upper one too late. It is more likely the
+			// one that is out of order with more of the blocks on the other side.
 			after, before := 1, 1
 			for after < maxPassed && i+after+1 < len(blocks) && blockAbove(blocks[i+after+1], lower) {
 				after++
@@ -62,12 +63,9 @@ func BlocksReadTopDown(ctx context.Context, doc *facts.Document) (rule.Result, e
 				before++
 			}
 			if after >= before {
-				err = warnMoved(ctx, &res, lower, blocks[i+after], after, true)
+				warnOrder(&res, lower, upper, after, "read-too-early", "This %s is read too early: it stands below the %s read just after it, in the same column. Check the order.")
 			} else {
-				err = warnMoved(ctx, &res, upper, blocks[i-before+1], before, false)
-			}
-			if err != nil {
-				return rule.Result{}, err
+				warnOrder(&res, upper, lower, before, "read-too-late", "This %s is read too late: it stands above the %s read just before it, in the same column. Check the order.")
 			}
 			if after >= before {
 				i += after - 1 // what is read next belongs to the same disturbed place
@@ -80,32 +78,17 @@ func BlocksReadTopDown(ctx context.Context, doc *facts.Document) (rule.Result, e
 	return finishQuality(&res), nil
 }
 
-func warnMoved(ctx context.Context, res *rule.Result, b, goal *facts.TextBlock, passes int, early bool) error {
-	others, them := "text block", "that block"
-	if passes > 1 {
-		others, them = fmt.Sprintf("%d text blocks", passes), "those blocks"
-	}
-	tag := "its tag"
-	if t := b.Element.Type; (t == "LI" || t == "TOCI") && b.Element.Parent != goal.Element.Parent {
-		tag = "its tag, or the list around it," // an item cannot stand outside of one
-	}
-	code, key := "read-too-late", "move_before"
-	message := fmt.Sprintf("This %s is read too late: it stands above the %s read just before it, in the same column. Move %s before %s in the structure tree.", b.Element.Type, others, tag, them)
-	if early {
-		code, key = "read-too-early", "move_after"
-		message = fmt.Sprintf("This %s is read too early: it stands below the %s read just after it, in the same column. Move %s after %s in the structure tree.", b.Element.Type, others, tag, them)
-	}
-	at, _, err := goal.Element.Locate(ctx)
-	if err != nil {
-		return err
+func warnOrder(res *rule.Result, b, next *facts.TextBlock, others int, code, message string) {
+	what := next.Element.Type
+	if others > 1 {
+		what = fmt.Sprintf("%d text blocks", others)
 	}
 	res.Counts.Warned++
 	res.Findings = append(res.Findings, rule.Finding{
-		RuleID: res.RuleID, Outcome: rule.OutcomeWarn, Code: code, Message: message,
-		Facts:  map[string]any{"passes_blocks": passes, key: at.StructPath},
+		RuleID: res.RuleID, Outcome: rule.OutcomeWarn, Code: code, Message: fmt.Sprintf(message, b.Element.Type, what),
+		Facts:  map[string]any{"text_blocks": others},
 		Target: elementRegionTarget{elem: b.Element, page: b.Page, seqIndex: 1, bbox: b.Box.BBox()},
 	})
-	return nil
 }
 
 // placeKnown reports whether the place of a block can be compared: it has a word, and all of its
@@ -114,21 +97,10 @@ func placeKnown(b *facts.TextBlock) bool {
 	return !b.Unknown && !b.Split && b.Letters >= wordLetters
 }
 
-// blockAbove reports whether a stands completely above b in the same column. When one of them is in
-// the other, as a paragraph in a list item, neither can move past the other.
+// blockAbove reports whether a stands completely above b in the same column.
 func blockAbove(a, b *facts.TextBlock) bool {
 	return placeKnown(a) && placeKnown(b) &&
-		a.Bottom > b.Top && !facts.OnOneLine(a.Bottom, b.Top, a.Size, b.Size) && oneColumn(a.Box, b.Box) &&
-		!isIn(a.Element, b.Element) && !isIn(b.Element, a.Element)
-}
-
-func isIn(e, outer *facts.Element) bool {
-	for ; e != nil; e = e.Parent {
-		if e == outer {
-			return true
-		}
-	}
-	return false
+		a.Bottom > b.Top && !facts.OnOneLine(a.Bottom, b.Top, a.Size, b.Size) && oneColumn(a.Box, b.Box)
 }
 
 func oneColumn(a, b facts.Rect) bool {
@@ -247,6 +219,13 @@ func readingPages(ctx context.Context, doc *facts.Document, res *rule.Result) (*
 		}
 	}
 	for _, p := range pages {
+		if p.Page == 0 {
+			doubts.addDoc(res, p.Why, "The structure tree refers to content on a page that is not known, so uacheck could not compare its reading order with the layout.")
+			continue
+		}
+		if slices.ContainsFunc(p.Blocks, func(b *facts.TextBlock) bool { return b.Clipped }) {
+			doubts.addPage(res, p.Page, "text-clipped", "A clipping path may hide some of the text on this page, so uacheck could not compare the place of that text with the reading order.")
+		}
 		if p.Why != "" {
 			doubts.addPage(res, p.Page, p.Why, "The content of this page could not be fully read, so uacheck could not compare the reading order with the layout.")
 		}

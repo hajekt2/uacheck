@@ -3,6 +3,7 @@ package quality_test
 import (
 	"context"
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 	"time"
@@ -111,7 +112,7 @@ func TestBlocksReadTopDown(t *testing.T) {
 		{name: "page shown turned", content: three, entries: "/Rotate 90", tags: []pdftest.Element{tag("P", 1), tag("P", 0)}, want: "not_applicable"},
 		{name: "private", content: three, tags: []pdftest.Element{tag("P", 1), group("Private", tag("P", 0)), tag("P", 2)}, want: "pass"},
 
-		{name: "an item and a paragraph in it", content: three, tags: []pdftest.Element{group("L", group("LI", tag("Lbl", 1), group("LBody", tag("P", 0))))}, want: "pass"},
+		{name: "an item with a paragraph above its label", content: three, tags: []pdftest.Element{group("L", group("LI", tag("Lbl", 1), group("LBody", tag("P", 0))))}, want: "warn read-too-early /Document[1]/L[1]/LI[1]"},
 		{name: "replaced as a whole", content: three, tags: []pdftest.Element{{Role: "Div", Entries: "/ActualText (All of it)", Kids: []pdftest.Element{tag("P", 1), tag("P", 0)}}}, want: "not_applicable"},
 		{name: "replaced on its own", content: three, tags: []pdftest.Element{{Role: "P", Entries: "/ActualText (Second)", Content: []int{1}}, tag("P", 0)}, want: "warn read-too-early /Document[1]/P[1]"},
 		{name: "outside the visible page", content: put(0, 200, 300, "Upper text") + put(1, 200, 200, "Lower text"), entries: "/CropBox [0 0 150 400]", tags: []pdftest.Element{tag("P", 1), tag("P", 0)}, want: "not_applicable"},
@@ -123,37 +124,144 @@ func TestBlocksReadTopDown(t *testing.T) {
 	} {
 		res := tt.run(t, quality.BlocksReadTopDown)
 		for _, f := range res.Findings {
-			if f.Outcome == rule.OutcomeWarn && (f.Location.Page != 1 || f.Location.BBox == nil || !strings.Contains(f.Message, "Move its tag")) {
+			if f.Outcome == rule.OutcomeWarn && (f.Location.Page != 1 || f.Location.BBox == nil || !strings.HasSuffix(f.Message, "Check the order.")) {
 				t.Errorf("%s: %+v", tt.name, f)
 			}
 		}
 	}
 }
 
-func TestBlocksReadTopDownSaysWhereTheyBelong(t *testing.T) {
-	res := orderTest{
-		name: "three passed", content: put(0, 20, 300, "First text") + put(1, 20, 250, "Second text") + put(2, 20, 200, "Third text") + put(3, 20, 150, "Fourth text"),
-		tags: []pdftest.Element{tag("P", 3), tag("P", 0), tag("P", 1), tag("P", 2)}, want: "warn read-too-early /Document[1]/P[1]",
-	}.run(t, quality.BlocksReadTopDown)
-	if f := res.Findings[0]; f.Facts["passes_blocks"] != 3 || f.Facts["move_after"] != "/Document[1]/P[4]" || !strings.Contains(f.Message, "3 text blocks") {
-		t.Errorf("got %+v", f)
+// A finding says what is out of order with what. It names no place to move to: the block may
+// be right where it is, and in a list or a group there may be no such place.
+func TestBlocksReadTopDownSaysWhatIsOutOfOrder(t *testing.T) {
+	content := put(0, 20, 300, "First text") + put(1, 20, 250, "Second text") + put(2, 20, 200, "Third text") + put(3, 20, 150, "Fourth text")
+	for _, tt := range []struct {
+		tags    []pdftest.Element
+		message string
+		blocks  int
+	}{
+		{[]pdftest.Element{tag("P", 3), tag("P", 0), tag("P", 1), tag("P", 2)},
+			"This P is read too early: it stands below the 3 text blocks read just after it, in the same column. Check the order.", 3},
+		{[]pdftest.Element{tag("P", 1), tag("P", 2), tag("H1", 0)},
+			"This H1 is read too late: it stands above the 2 text blocks read just before it, in the same column. Check the order.", 2},
+		{[]pdftest.Element{group("L", group("LI", group("LBody", tag("P", 1)))), tag("P", 0)},
+			"This P is read too early: it stands below the P read just after it, in the same column. Check the order.", 1},
+		{[]pdftest.Element{group("L", group("LI", tag("LBody", 2)), group("LI", group("LBody", tag("P", 1)))), tag("H2", 0)},
+			"This LI is read too early: it stands below the 2 text blocks read just after it, in the same column. Check the order.", 2},
+		{[]pdftest.Element{group("Sect", tag("P", 0), tag("P", 2)), group("Div", tag("P", 1))}, // such as a box between two paragraphs
+			"This P is read too early: it stands below the P read just after it, in the same column. Check the order.", 1},
+	} {
+		page := pdftest.Page{Resources: orderFonts, Content: content}
+		res := runQualityRule(t, quality.BlocksReadTopDown, orderPDF([]pdftest.Page{page}, tt.tags))
+		if len(res.Findings) != 1 || res.Findings[0].Message != tt.message || !maps.Equal(res.Findings[0].Facts, map[string]any{"text_blocks": tt.blocks}) {
+			t.Errorf("want %s, got %+v", tt.message, res.Findings)
+		}
 	}
 }
 
-// An item belongs in a list, so it moves with one when the text to pass is not in the same list.
-func TestBlocksReadTopDownSaysWhatToMove(t *testing.T) {
-	content := put(0, 20, 300, "First text") + put(1, 20, 250, "Second text") + put(2, 20, 200, "Third text")
-	for _, tt := range []struct {
-		tags []pdftest.Element
-		want string
-	}{
-		{[]pdftest.Element{group("L", group("LI", tag("LBody", 1)), group("LI", tag("LBody", 0)))}, "Move its tag after that block"},
-		{[]pdftest.Element{group("L", group("LI", tag("LBody", 1))), tag("P", 0)}, "Move its tag, or the list around it, after that block"},
+// Text that a clipping path hides, or may hide, has no place to compare.
+func TestReadingOrderOfClippedText(t *testing.T) {
+	const undecided = "undecided text-clipped page"
+	upper, lower := put(0, 20, 300, "Upper text"), put(1, 20, 200, "Lower text")
+	for _, tt := range []struct{ name, before, want string }{
+		{"no path", "", "warn"},
+		{"rectangle around it", "15 290 100 30 re W n", "warn"},
+		{"around it, even-odd", "15 290 100 30 re W* n", "warn"},
+		{"around it, turned a quarter", "q 0 1 -1 0 0 0 cm 290 -115 30 100 re W n 0 -1 1 0 0 0 cm", "warn"},
+		{"painted, not a clipping path", "0 0 1 1 re f", "warn"},
+		{"a path without W", "0 0 1 1 re n", "warn"},
+		{"rectangle elsewhere", "0 0 1 1 re W n", undecided},
+		{"rectangle elsewhere, painted too", "0 0 1 1 re W f", undecided},
+		{"a thin part of it", "15 303 100 1 re W n", undecided},
+		{"two rectangles that share nothing", "15 290 100 30 re W n 0 0 10 10 re W n", undecided},
+		{"two rectangles in one path", "15 290 100 30 re 15 290 100 30 re W* n", undecided},
+		{"lines that are not joined", "15 290 m 115 290 l 115 320 m 15 320 l W n", undecided},
+		{"curve", "15 290 m 15 390 115 390 115 290 c h W n", undecided},
+		{"empty path", "W n", undecided},
+		{"slanted", "1 0 .5 1 0 0 cm -500 0 1000 400 re W n 1 0 -.5 1 0 0 cm", undecided},
+		{"text as the path", "BT 7 Tr /F 10 Tf 20 100 Td (X) Tj 0 Tr ET", undecided},
 	} {
-		res := orderTest{name: tt.want, content: content, tags: tt.tags, want: "warn read-too-early /Document[1]/L[1]/LI[1]"}.run(t, quality.BlocksReadTopDown)
-		if m := res.Findings[0].Message; !strings.Contains(m, tt.want) {
-			t.Errorf("got %s, want %s", m, tt.want)
+		content := "q " + tt.before + " " + upper + " Q " + lower
+		if strings.HasPrefix(tt.before, "q ") {
+			content = tt.before + " " + upper + " Q " + lower
 		}
+		page := pdftest.Page{Resources: orderFonts, Content: content}
+		for _, check := range []struct {
+			does func(context.Context, *facts.Document) (rule.Result, error)
+			tags []pdftest.Element
+		}{{quality.BlocksReadTopDown, []pdftest.Element{tag("P", 1), tag("P", 0)}}, {quality.LinesReadTopDown, []pdftest.Element{tag("P", 1, 0)}}} {
+			res := runQualityRule(t, check.does, orderPDF([]pdftest.Page{page}, check.tags))
+			if got := says(res); !strings.HasPrefix(got, tt.want) || res.Counts.Passed != 0 {
+				t.Errorf("%s: %s got %s, want %s", tt.name, res.RuleID, got, tt.want)
+			}
+		}
+	}
+}
+
+// The box of a form cuts off what is painted outside of it.
+func TestReadingOrderInAForm(t *testing.T) {
+	for bbox, want := range map[string]string{"/BBox [0 0 300 400]": "warn", "/BBox [0 0 300 250]": "undecided", "": "undecided"} {
+		form := pdftest.Stream("/Type /XObject /Subtype /Form "+bbox+" /Resources << "+orderFonts+" >>", "BT /F 10 Tf 20 300 Td (Upper text) Tj ET")
+		page := pdftest.Page{Resources: orderFonts + " /XObject << /X 9 0 R >>", Content: marked(0, "/X Do") + put(1, 20, 200, "Lower text")}
+		res := runQualityRule(t, quality.BlocksReadTopDown, pdftest.Document([]pdftest.Page{page}, []pdftest.Element{tag("P", 1), tag("P", 0)}, plainHelvetica, form))
+		if string(res.Outcome) != want {
+			t.Errorf("%q: got %s, want %s", bbox, says(res), want)
+		}
+	}
+}
+
+// What is on a page that is not known may be read anywhere, so there is no pass.
+func TestReadingOrderWithAnUnknownPage(t *testing.T) {
+	page := pdftest.Page{Resources: orderFonts, Content: put(0, 20, 300, "Upper text") + put(1, 20, 200, "Lower text") + put(2, 20, 100, "Last text")}
+	lost := pdftest.Element{Role: "P", Entries: "/K [<< /Type /MCR /Pg 8 0 R /MCID 2 >>]"} // that is the font
+	both := pdftest.Element{Role: "P", Content: []int{0, 1}}
+	for _, check := range []func(context.Context, *facts.Document) (rule.Result, error){quality.BlocksReadTopDown, quality.LinesReadTopDown} {
+		for _, tags := range [][]pdftest.Element{{tag("P", 0), tag("P", 1), lost}, {both, lost}, {lost}} {
+			res := runQualityRule(t, check, orderPDF([]pdftest.Page{page}, tags))
+			if got := says(res); got != "undecided page-unknown document" {
+				t.Errorf("%s: %s", res.RuleID, got)
+			}
+		}
+	}
+}
+
+// Two elements go through all pages, and each page has a finding about one of them.
+func TestReadingOrderOfElementsOnManyPages(t *testing.T) {
+	const many = 8_000
+	pages := make([]pdftest.Page, many)
+	var lower, upper strings.Builder
+	for i := range pages {
+		pages[i] = pdftest.Page{Resources: orderFonts, Content: put(0, 20, 200, "Lower text") + put(1, 20, 300, "Upper text")}
+		fmt.Fprintf(&lower, "<< /Type /MCR /Pg %d 0 R /MCID 0 >> ", 9+2*i)
+		fmt.Fprintf(&upper, "<< /Type /MCR /Pg %d 0 R /MCID 1 >> ", 9+2*i)
+	}
+	doc, err := facts.Open(t.Context(), orderPDF(pages, []pdftest.Element{{Role: "P", Entries: "/K [" + lower.String() + "]"}, {Role: "P", Entries: "/K [" + upper.String() + "]"}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := quality.BlocksReadTopDown(t.Context(), doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Counts.Warned != many {
+		t.Fatalf("got %+v", res.Counts)
+	}
+	if _, _, err := res.Findings[0].Target.Locate(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	for range 30 {
+		for _, f := range res.Findings {
+			if _, _, err := f.Target.Locate(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	// It takes a quarter of a second, and three seconds when each one goes through all content.
+	took := time.Since(start)
+	t.Log(took)
+	if took > time.Second {
+		t.Errorf("took %s", took)
 	}
 }
 

@@ -126,6 +126,8 @@ type PaintedItem struct {
 	TextWhy          string
 	HasReadableNonWS bool
 	HasNonWS         bool
+	// Clipped says that a clipping path hides more than half of a text run, or may do so.
+	Clipped bool
 
 	// Font, Size and Baseline say how a text run looks. Size is the font size in the user
 	// space of the page, after all scaling, and Baseline the height of its line there.
@@ -1460,6 +1462,7 @@ type geoGraphicsState struct {
 	hScale    float64
 	leading   float64
 	rise      float64
+	clip      Rect // where the clipping path surely shows everything
 }
 
 func initialGeoGraphicsState() geoGraphicsState {
@@ -1467,7 +1470,33 @@ func initialGeoGraphicsState() geoGraphicsState {
 		ctm:       geoIdentity(),
 		lineWidth: 1.0,
 		hScale:    100.0,
+		clip:      Rect{math.Inf(-1), math.Inf(-1), math.Inf(1), math.Inf(1)},
 	}
+}
+
+// clipTo narrows the clipping path to a rectangle that stands upright on the page. Of any other
+// path, given as no rectangle, it is not known what it shows.
+func (s *geoGraphicsState) clipTo(rectangle [][2]float64) {
+	box, ok := geoRectFromPoints(rectangle, s.ctm)
+	if !ok || !(s.ctm[1] == 0 && s.ctm[2] == 0 || s.ctm[0] == 0 && s.ctm[3] == 0) {
+		s.clip = Rect{}
+		return
+	}
+	s.clip = s.clip.common(box)
+}
+
+func (r Rect) common(other Rect) Rect {
+	return Rect{max(r.X0, other.X0), max(r.Y0, other.Y0), min(r.X1, other.X1), min(r.Y1, other.Y1)}
+}
+
+func (r Rect) corners() [][2]float64 {
+	return [][2]float64{{r.X0, r.Y0}, {r.X1, r.Y0}, {r.X1, r.Y1}, {r.X0, r.Y1}}
+}
+
+// mostlyShows reports whether the clipping path shows half of the box or more each way.
+func (s *geoGraphicsState) mostlyShows(box Rect) bool {
+	shown := box.common(s.clip)
+	return shown.Width() >= box.Width()/2 && shown.Height() >= box.Height()/2
 }
 
 // --- Font Metrics & Simple-Font Decoding ---
@@ -1732,6 +1761,16 @@ func (r *geoReader) scanContext(
 	var gStack []geoGraphicsState
 	tm, tlm := geoIdentity(), geoIdentity()
 	var curPath [][2]float64
+	pathParts, clips := 0, false // of the current path
+	endPath := func() {
+		if clips {
+			if pathParts != 1 || len(curPath) != 4 { // only one "re" gives these
+				curPath = nil
+			}
+			state.clipTo(curPath)
+		}
+		curPath, pathParts, clips = curPath[:0], 0, false
+	}
 	var laterTextBoxWhy string
 
 	markedIdx, textIdx, imageIdx := 0, 0, 0
@@ -1957,14 +1996,19 @@ scanLoop:
 				laterTextBoxWhy = boxWhy
 			}
 			if item != nil {
+				item.Clipped = item.Box != nil && !state.mostlyShows(*item.Box)
 				r.addTextStyle(item, c.Page, span, geoMatrixMul(shownAt, state.ctm))
 				recordFormBox(item.Box)
 				if len(*open) > 0 {
 					r.appendItem(pg, (*open)[len(*open)-1], *item)
 				}
 			}
+			if mode := span.RenderingMode.Value.Integer; mode == nil || *mode >= 4 {
+				state.clip = Rect{} // the text joins the clipping path (ISO 32000-1, 9.3.6)
+			}
 
 		case "m", "l":
+			pathParts++
 			if len(operands) == 2 {
 				if x, okX := syntaxNumber(operands[0]); okX {
 					if y, okY := syntaxNumber(operands[1]); okY && allFinite(x, y) {
@@ -1973,6 +2017,7 @@ scanLoop:
 				}
 			}
 		case "c":
+			pathParts++
 			if len(operands) == 6 {
 				for i := 0; i < 6; i += 2 {
 					x, okX := syntaxNumber(operands[i])
@@ -1983,6 +2028,7 @@ scanLoop:
 				}
 			}
 		case "v", "y":
+			pathParts++
 			if len(operands) == 4 {
 				for i := 0; i < 4; i += 2 {
 					x, okX := syntaxNumber(operands[i])
@@ -1993,6 +2039,7 @@ scanLoop:
 				}
 			}
 		case "re":
+			pathParts++
 			if len(operands) == 4 {
 				x, ok0 := syntaxNumber(operands[0])
 				y, ok1 := syntaxNumber(operands[1])
@@ -2002,11 +2049,11 @@ scanLoop:
 					curPath = append(curPath, [2]float64{x, y}, [2]float64{x + w, y}, [2]float64{x + w, y + h}, [2]float64{x, y + h})
 				}
 			}
-		case "h", "W", "W*":
-			// Close subpath or set clipping path: never aborts on empty path.
+		case "h":
+		case "W", "W*":
+			clips = true // once the path ends
 		case "n":
-			// Clipping path end no-op: clears current path without painting.
-			curPath = curPath[:0]
+			endPath()
 		case "S", "s", "f", "F", "f*", "B", "B*", "b", "b*":
 			// Empty-path paint (e.g. "f s", "re f h") is a harmless no-op.
 			if len(curPath) > 0 {
@@ -2015,8 +2062,8 @@ scanLoop:
 				if len(*open) > 0 {
 					r.appendItem(pg, (*open)[len(*open)-1], item)
 				}
-				curPath = curPath[:0]
 			}
+			endPath()
 		case "sh":
 			// Shading paints within the current clipping path or shading BBox.
 			if len(*open) > 0 {
@@ -2243,6 +2290,13 @@ func (r *geoReader) handleDo(
 		// ISO 32000-1, 8.10.1: save graphics state around Do and concatenate Form Matrix with CTM.
 		formState := state
 		formState.ctm = geoMatrixMul(formMatrix, state.ctm)
+		bbox, _ := r.get(d, "BBox", "array")
+		area, hasArea := readRectArray(r.source, bbox.Array)
+		if hasArea {
+			formState.clipTo(area.corners())
+		} else {
+			formState.clipTo(nil)
+		}
 		active[objRef] = true
 		var subBox Rect
 		subBox.X0 = math.NaN()
@@ -2251,13 +2305,9 @@ func (r *geoReader) handleDo(
 		if !math.IsNaN(subBox.X0) {
 			r.recordXObjectBox(pg.Page, objRef, subBox)
 			recordFormBox(&subBox)
-		} else if bboxVal, bWhy := r.get(d, "BBox", "array"); bWhy == "" && bboxVal.Kind == "array" {
-			if bRect, ok := readRectArray(r.source, bboxVal.Array); ok {
-				if transformed, ok := geoRectFromPoints([][2]float64{
-					{bRect.X0, bRect.Y0}, {bRect.X1, bRect.Y0}, {bRect.X1, bRect.Y1}, {bRect.X0, bRect.Y1},
-				}, formState.ctm); ok {
-					r.recordXObjectBox(pg.Page, objRef, transformed)
-				}
+		} else if hasArea {
+			if transformed, ok := geoRectFromPoints(area.corners(), formState.ctm); ok {
+				r.recordXObjectBox(pg.Page, objRef, transformed)
 			}
 		}
 		return complete

@@ -34,6 +34,8 @@ type TextBlock struct {
 	// know how to order it: it is turned, invisible or written from right to left, or the page
 	// does not have the content that the element lists.
 	Unknown bool
+	// Clipped says that a clipping path hides some of the text, or may do so. It is Unknown too.
+	Clipped bool
 }
 
 // TextLine is a piece of a line that is read without leaving the line and without going back in it.
@@ -50,7 +52,7 @@ type TextLine struct {
 // ReadingPage has the text blocks of one page in reading order. Text that has a place of its own
 // beside the text around it is left out: captions, notes, figures, formulas and forms.
 type ReadingPage struct {
-	Page   int
+	Page   int // 0 for the content on pages that are not known
 	Blocks []*TextBlock
 	// Why is the reason when the content of the page could not be read completely. There are no
 	// blocks then.
@@ -145,13 +147,21 @@ func (d *Document) readPages(ctx context.Context) ([]ReadingPage, error) {
 		page    int
 	}
 	blocks := map[key]*TextBlock{}
+	lost := false
 	read, listed := map[*MarkedSequence]bool{}, map[*MarkedSequence]bool{}
 	for _, c := range tree.contents {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
 		page, owner := g.Page(c.Page), owners[c.element.index]
-		if c.Kind != MarkedContent || owner.element == nil || page == nil || page.Turned != Absent {
+		if c.Kind != MarkedContent || owner.element == nil {
+			continue
+		}
+		if page == nil {
+			lost = true
+			continue
+		}
+		if page.Turned != Absent {
 			continue
 		}
 		if page.ContentWhy != "" || page.Truncated {
@@ -181,6 +191,9 @@ func (d *Document) readPages(ctx context.Context) ([]ReadingPage, error) {
 		}
 	}
 	list := []ReadingPage{}
+	if lost {
+		list = append(list, ReadingPage{Why: WhyNoPage})
+	}
 	for i, p := range pages {
 		kept := p.Blocks[:0]
 		for _, b := range p.Blocks {
@@ -219,6 +232,10 @@ func (b *TextBlock) read(s *MarkedSequence, visible *Rect, done map[*MarkedSeque
 func (b *TextBlock) addRun(item *PaintedItem, visible *Rect) {
 	if !item.HasNonWS && item.TextWhy == "" || item.Box != nil && visible != nil && !item.Box.Overlaps(*visible) {
 		return // nobody sees it
+	}
+	if item.Clipped {
+		b.Unknown, b.Clipped = true, true
+		return
 	}
 	if item.Font == nil || item.Box == nil || visible == nil || writtenFromRight(item.Text) {
 		b.Unknown = true
