@@ -185,8 +185,8 @@ and change no result:
 
 | Set | Files with advice | What it is about |
 | --- | --- | --- |
-| Defect set, layout `plain`, all 238 files | 29 | The page and the tags do have another order. In most of them the nested list stands below the third item and is tagged in the second. |
-| Public corpus of single test cases, 297 files | 0 | |
+| Defect set, layout `plain`, all 238 files | 62 | The page and the tags do have another order. The nested list stands below the third item and is tagged in the second, or the letter lists a phrase before the start of its sentence. |
+| PDF/UA-1 test corpus | 0 | |
 | PDF/UA reference suite | 2 of 10 | 4 places that need no change: a term explained in the margin, a figure read after the text that names it, an introduction in a box, and the caption of a picture beside it. |
 
 **Places.** The defect set has 12 files with the same defect twice. In 8 of them each defect has findings with a
