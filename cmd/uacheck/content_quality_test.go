@@ -62,8 +62,8 @@ func TestContentQualityCLIAndPrivacy(t *testing.T) {
 		t.Fatalf("unexpected stderr: %s", stderr)
 	}
 	rep := decodeReport(t, out)
-	if len(rep.Rules) != 152 {
-		t.Fatalf("catalogue rules = %d, want 152", len(rep.Rules))
+	if len(rep.Rules) != 151 {
+		t.Fatalf("catalogue rules = %d, want 151", len(rep.Rules))
 	}
 
 	qualityIDs := []string{

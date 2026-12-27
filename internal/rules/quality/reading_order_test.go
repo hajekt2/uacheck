@@ -410,7 +410,7 @@ func TestReadingOrderWithoutAnAnswer(t *testing.T) {
 
 // Reading goes from a later page back to a block in the text of an earlier one.
 func TestBlocksReadFromALaterPage(t *testing.T) {
-	text := put(0, 20, 300, "First text") + put(1, 20, 280, "Second text") + put(2, 20, 120, "Text alone") + put(3, 220, 300, "Margin")
+	text := put(0, 20, 300, "First text") + put(1, 20, 280, "Second text") + put(2, 220, 280, "Definition") + put(3, 220, 300, "Term")
 	on := func(role string, page int, content ...int) pdftest.Element {
 		return pdftest.Element{Role: role, Page: page, Content: content}
 	}
@@ -424,8 +424,8 @@ func TestBlocksReadFromALaterPage(t *testing.T) {
 		{"first page last", "", []pdftest.Element{on("P", 1, 0), on("P", 1, 1), on("P", 0, 0), on("P", 0, 1)}, "warn read-after-later-page /P[3]"},
 		// Silent on purpose.
 		{"after a box on its own", "", []pdftest.Element{on("P", 0, 0), on("H2", 1, 3), on("P", 0, 1), on("P", 1, 0), on("P", 1, 1)}, "pass"},
-		{"after a box and a note", "", []pdftest.Element{on("P", 0, 0), on("H2", 1, 3), on("Note", 0, 2), on("P", 0, 1), on("P", 1, 0)}, "pass"},
-		{"box on its own", "", []pdftest.Element{on("P", 0, 0), on("P", 0, 1), on("P", 1, 0), on("P", 0, 2)}, "pass"},
+		{"after a margin and a note", "", []pdftest.Element{on("P", 0, 0), group("Div", on("H2", 1, 3), on("P", 1, 2)), on("Note", 0, 2), on("P", 0, 1), on("P", 1, 0)}, "pass"},
+		{"box beside the text", "", []pdftest.Element{on("P", 0, 0), on("P", 0, 1), on("P", 1, 0), on("P", 0, 2)}, "pass"},
 		{"caption", "", []pdftest.Element{on("P", 0, 0), on("P", 1, 0), on("Caption", 0, 1), on("P", 1, 1)}, "pass"},
 		{"wide sheet", "/MediaBox [0 0 500 400]", []pdftest.Element{on("P", 0, 0), on("P", 1, 0), on("P", 0, 1), on("P", 1, 1)}, "pass"},
 		{"table over two pages", "", []pdftest.Element{group("Table", group("TR", on("TD", 1, 0), on("TD", 0, 1))), on("P", 1, 1)}, "pass"},
@@ -459,6 +459,8 @@ func TestTableCellsReadInOrder(t *testing.T) {
 		{name: "only turned text", content: marked(4, "BT /F 10 Tf 0 1 -1 0 10 280 Tm (Turned) Tj ET"), tags: table(group("TR", tag("TD", 4))), want: "not_applicable"},
 		{name: "content that is not there", content: cells, tags: table(group("TR", tag("TD", 8), tag("TD", 9))), want: "not_applicable"},
 		{name: "one cell", content: cells, tags: table(group("TR", tag("TD", 0))), want: "not_applicable"},
+		{name: "header cell at the right end and values exchanged", content: cells + put(4, 220, 300, "Header"), tags: table(group("TR", tag("TH", 4), tag("TD", 1), tag("TD", 0))), want: "warn cell-read-too-late " + place + "/TR[1]/TD[2]"},
+		{name: "header cell at the right end, left of zero", content: put(0, -280, 300, "Value") + put(1, -180, 300, "Header"), entries: "/MediaBox [-300 0 0 400]", tags: table(group("TR", tag("TH", 1), tag("TD", 0))), want: "pass"},
 		{name: "header cells at the right end", content: cells, tags: table(group("TR", tag("TH", 1), tag("TD", 0)), group("TR", tag("TH", 3), tag("TD", 2))), want: "pass"},
 		{name: "declared direction", content: cells, tags: table(pdftest.Element{Role: "TR", Entries: "/A << /O /Layout /WritingMode /RlTb >>", Kids: []pdftest.Element{tag("TD", 1), tag("TD", 0)}}), want: "not_applicable"},
 		{name: "direction declared around the table", content: cells, tags: []pdftest.Element{{Role: "Sect", Entries: "/A << /O /Layout /WritingMode /RlTb >>", Kids: table(group("TR", tag("TD", 1), tag("TD", 0)))}}, want: "not_applicable"},

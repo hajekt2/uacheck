@@ -82,12 +82,11 @@ func BlocksReadTopDown(ctx context.Context, doc *facts.Document) (rule.Result, e
 	return finishQuality(&res), nil
 }
 
-// pagesReadInOrder reports where the text of a column goes on with a block on an earlier page. Both
-// blocks have to be part of a column.
-// Tables are passed over: a row that goes on on the next page leads back for its next cell. So is
-// what has no place in the text: a page header or footer, and a box or sidebar, which is known by
-// having no other text of its page close above or below it. Pages that are wider than high are
-// passed over too: on the sheet of a folded leaflet, the back stands beside the cover.
+// pagesReadInOrder reports where reading goes on with a block on an earlier page. Both blocks have to
+// be running text: in one column with each other, and with the longest block of their page. Margins,
+// boxes and sidebars stand beside it. Tables are passed over: a row that goes on on the next page
+// leads back for its next cell. So are page headers and footers, and pages that are wider than high:
+// on the sheet of a folded leaflet, the back stands beside the cover.
 func pagesReadInOrder(ctx context.Context, res *rule.Result, geo *facts.ContentGeometry, pages []facts.ReadingPage) error {
 	var blocks []*facts.TextBlock
 	for _, p := range pages {
@@ -100,24 +99,20 @@ func pagesReadInOrder(ctx context.Context, res *rule.Result, geo *facts.ContentG
 			}
 		}
 	}
-	byPage := map[int][]*facts.TextBlock{}
+	longest := map[int]*facts.TextBlock{} // of each page
 	for _, b := range blocks {
-		byPage[b.Page] = append(byPage[b.Page], b)
-	}
-	columns := map[int]*pageColumns{}
-	inColumn := func(b *facts.TextBlock) bool {
-		if columns[b.Page] == nil {
-			columns[b.Page] = newPageColumns(byPage[b.Page])
+		if other := longest[b.Page]; other == nil || b.Letters > other.Letters {
+			longest[b.Page] = b
 		}
-		return columns[b.Page].continues(b)
 	}
+	running := func(b *facts.TextBlock) bool { return oneColumn(b.Box, longest[b.Page].Box) }
 	slices.SortFunc(blocks, func(a, b *facts.TextBlock) int { return cmp.Compare(a.Order, b.Order) })
 	for i := 1; i < len(blocks); i++ {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		later, b := blocks[i-1], blocks[i]
-		if b.Page >= later.Page || !inColumn(b) || !inColumn(later) {
+		if b.Page >= later.Page || !running(b) || !running(later) || !oneColumn(b.Box, later.Box) {
 			continue
 		}
 		res.Counts.Warned++
@@ -191,47 +186,6 @@ func withoutMargins(blocks []*facts.TextBlock, page *facts.PageGeometry) []*fact
 		kept = append(kept, b)
 	}
 	return kept
-}
-
-// closeLines is how far apart the last line of one block and the first line of the next are at most
-// when the two follow each other in a column, in font sizes: an empty line between them.
-const closeLines = 3
-
-// pageColumns finds the blocks of one page that follow each other.
-type pageColumns struct {
-	byTop, byBottom []*facts.TextBlock // from the bottom of the page up
-}
-
-func newPageColumns(blocks []*facts.TextBlock) *pageColumns {
-	c := pageColumns{byTop: slices.Clone(blocks), byBottom: slices.Clone(blocks)}
-	slices.SortStableFunc(c.byTop, func(a, b *facts.TextBlock) int { return cmp.Compare(a.Top, b.Top) })
-	slices.SortStableFunc(c.byBottom, func(a, b *facts.TextBlock) int { return cmp.Compare(a.Bottom, b.Bottom) })
-	return &c
-}
-
-// continues reports whether another block ends close above b or begins close below it, in the same
-// column. It looks at no more than maxPassed of them on each side.
-func (c *pageColumns) continues(b *facts.TextBlock) bool {
-	near := closeLines * b.Size
-	above, _ := slices.BinarySearchFunc(c.byBottom, b.Top, func(a *facts.TextBlock, y float64) int { return cmp.Compare(a.Bottom, y) })
-	for _, a := range c.byBottom[above:min(above+maxPassed, len(c.byBottom))] {
-		if a.Bottom > b.Top+near {
-			break
-		}
-		if a != b && oneColumn(a.Box, b.Box) {
-			return true
-		}
-	}
-	below, _ := slices.BinarySearchFunc(c.byTop, b.Bottom-near, func(a *facts.TextBlock, y float64) int { return cmp.Compare(a.Top, y) })
-	for _, a := range c.byTop[below:min(below+maxPassed, len(c.byTop))] {
-		if a.Top >= b.Bottom {
-			break
-		}
-		if a != b && oneColumn(a.Box, b.Box) {
-			return true
-		}
-	}
-	return false
 }
 
 // LinesReadTopDown compares the order in which the text inside one element is read with its place

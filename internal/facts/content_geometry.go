@@ -125,9 +125,7 @@ type PaintedItem struct {
 
 	Text    string
 	TextWhy string
-	// TextDoubtful says that the page may show other letters or digits than Text: the encoding of
-	// the font and its ToUnicode map do not agree, or there is only the encoding of a font whose
-	// characters are its own.
+	// TextDoubtful says that the page may show other letters or digits than Text.
 	TextDoubtful     bool
 	HasReadableNonWS bool
 	HasNonWS         bool
@@ -1558,8 +1556,8 @@ type geoFont struct {
 	// Simple-font encoding fallback when ToUnicode does not supply Unicode.
 	encodingTable *[256]rune
 	encodingName  string
-	// ownCharacters says that the font has other characters than those of the Latin alphabet
-	// (the Symbolic flag in ISO 32000-1, Table 123), so the name of its encoding proves little.
+	// ownCharacters says that the font has characters of its own (the Symbolic flag in ISO 32000-1,
+	// Table 123), so the name of its encoding proves little.
 	ownCharacters bool
 
 	face *FontFace // nil when it is not known, and for a Type 3 font
@@ -3179,7 +3177,6 @@ func (r *geoReader) parseFont(fontVal value, res *pdf.FontResource) *geoFont {
 	// Set simple-font encoding fallback table.
 	if !f.cid {
 		r.loadSimpleEncoding(f, d)
-		f.ownCharacters = r.hasOwnCharacters(d)
 	}
 
 	// Type3 fonts use FontMatrix + FontBBox + FirstChar/Widths.
@@ -3233,6 +3230,8 @@ func (r *geoReader) loadSimpleMetrics(f *geoFont, d dict) {
 	if descWhy == "" && desc.Kind == "dictionary" {
 		dd := r.newDict(desc)
 		r.readDescriptorMetrics(f, dd)
+		flags, why := r.get(dd, "Flags", "integer")
+		f.ownCharacters = why == "" && flags.Integer != nil && *flags.Integer&(1<<2) != 0
 	} else {
 		// Unembedded standard-14 Type1 font fallback.
 		if f.subtype == "Type1" {
@@ -3242,6 +3241,7 @@ func (r *geoReader) loadSimpleMetrics(f *geoFont, d dict) {
 					f.descent = m.descent
 					f.nominalWidth = m.nominal
 					f.metricsKnown = true
+					f.ownCharacters = base.Name == "Symbol" || base.Name == "ZapfDingbats"
 				}
 			}
 		}
@@ -3576,49 +3576,22 @@ func decodeCode(font *geoFont, code pdf.TextCode) (string, bool) {
 // showsOther reports whether the glyph of a code may be another one than its text says. A composite
 // font names its glyphs nowhere else, and neither does a simple font without an encoding.
 func (f *geoFont) showsOther(code pdf.TextCode, text string) bool {
-	if f == nil || f.cid {
+	switch {
+	case code.Unicode != nil && text == "": // the map gives no character for a glyph
+		return true
+	case f == nil || f.cid:
 		return false
-	}
-	if code.Unicode == nil {
+	case code.Unicode == nil:
 		return f.ownCharacters && len(code.GlyphName) == 0
 	}
-	name := ""
-	if len(code.GlyphName) > 0 {
-		var ok bool
-		if name, ok = decodeGlyphName(string(code.GlyphName)); !ok {
-			return false
-		}
-	} else if f.encodingTable == nil || len(code.Bytes) != 1 {
-		return false
-	} else if r := f.encodingTable[code.Bytes[0]]; r < 0 {
-		return false
-	} else if name = string(r); f.ownCharacters {
-		return false // the map is all that is known
-	}
-	if name == text {
+	code.Unicode = nil
+	name, known := decodeCode(f, code)
+	if !known || name == text || f.ownCharacters && len(code.GlyphName) == 0 && hasGeoNonWS(text) { // the map is all that is known
 		return false
 	}
 	name, text = norm.NFKD.String(name), norm.NFKD.String(text)
-	speaks := func(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) }
-	return name != text && (strings.ContainsFunc(name, speaks) || strings.ContainsFunc(text, speaks))
+	return name != text && strings.ContainsFunc(name+text, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) })
 }
-
-// hasOwnCharacters reports whether a simple font has the Symbolic flag, or is one of the two
-// standard fonts with signs.
-func (r *geoReader) hasOwnCharacters(d dict) bool {
-	if base, why := r.get(d, "BaseFont", "name"); why == "" && (base.Name == "Symbol" || base.Name == "ZapfDingbats") {
-		return true
-	}
-	descriptor, why := r.get(d, "FontDescriptor", "dictionary")
-	if why != "" || descriptor.Kind == "" {
-		return false
-	}
-	flags, why := r.get(r.newDict(descriptor), "Flags", "integer")
-	return why == "" && flags.Integer != nil && *flags.Integer&symbolicFont != 0
-}
-
-// symbolicFont is bit 3 of the font flags.
-const symbolicFont = 1 << 2
 
 func codeBytesToUint32(b []byte) uint32 {
 	var v uint32

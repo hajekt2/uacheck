@@ -3,7 +3,7 @@
 The [vision](vision.md) defines the product goal. This roadmap defines how to test progress toward it.
 Phases marked Done describe what is in this repository. The others describe proposed work. There are no release dates.
 
-**Phases 0 to 4 are complete.** All 152 rules run on the new engine, and the old checks and the bridge to them are
+**Phases 0 to 4 are complete.** All 151 rules run on the new engine, and the old checks and the bridge to them are
 gone. **The current priority is [public release readiness](#public-release-readiness).** Phases 5 and 6 wait until
 after the first public release of the command line program and its use in CI.
 This plan does not approve new dependencies, model weights or publication.
@@ -115,7 +115,7 @@ needed for it.
 
 Ready:
 
-- One native Go program for all 152 rules, with the commands of phases 1 to 4.
+- One native Go program for all 151 rules, with the commands of phases 1 to 4.
 - [Usage](usage.md) with exit codes for CI, the [report schema](../spec/uacheck-report-1.schema.json) and the
   [SARIF mapping](../spec/sarif.md).
 - Public [measurements](#measurements) that anyone with the public files can repeat, and a list of
@@ -178,9 +178,8 @@ Files that should pass:
   238 documents gets another answer than in `plain`.
 - The defect set shows which conditions uacheck covers. It does not show how often it is right about real documents.
 
-**Reading order.** Five rules give advice and change no result: `blocks-read-top-down`, `lines-read-top-down`,
-`table-cells-read-in-order`, `list-label-is-label` and `structure-elements-listed-once`. Measured on 2026-12-27 after
-v0.2.0:
+**Reading order.** Four rules give advice and change no result: `blocks-read-top-down`, `lines-read-top-down`,
+`table-cells-read-in-order` and `structure-elements-listed-once`. Measured on 2026-12-28 after v0.2.1:
 
 | Set | Files with advice | What it is about |
 | --- | --- | --- |
@@ -194,17 +193,17 @@ page, with at most two for each file and rule:
 
 | New finding | Findings | Files | Judged | Right | Doubtful |
 | --- | --- | --- | --- | --- | --- |
-| Block read after a later page | 73 | 27 | 38 | 37 | 1: a caption tagged as a paragraph |
+| Block read after a later page | 66 | 24 | 33 | 32 | 1: a caption tagged as a paragraph |
 | Table cell read too late | 126 | 28 | 36 | 35 | 1: a title and a column heading in one row |
 | Text inside an element, new cases only | 1 | 1 | 1 | 1 | 0 |
-| List label with the text of the item | 1 | 1 | 1 | 1 | 0 |
 
-One finding shows that a rule can be right, and not how often it is. No table row and no exchanged label and body was
-found in the real files. The findings that were there before v0.2.0 were not judged again.
+One finding shows that a rule can be right, and not how often it is. No whole table row
+out of order was found in the real files. The findings that were there before v0.2.0 were not judged again.
 
 The rules stay silent when the evidence is weak. They miss, for example, two columns that are read in the wrong order,
-cells exchanged between two rows, a label that begins with text from the item before it, and blocks that are out of
-order on a page that is wider than high and before or after another page.
+cells exchanged between two rows, and blocks that are out of order on a page that is wider than high and before or
+after another page. A block that is read after a later page is reported only when both blocks stand in the column of
+the longest text of their page. So a short heading at the edge or a narrow column can be missed.
 
 **Replacement texts.** `replacement-text-matches-page` gives advice and changes no result. Measured on 2026-12-28:
 
@@ -214,18 +213,19 @@ order on a page that is wider than high and before or after another page.
 | PDF/UA-1 test corpus | 8 of 297 | 5 texts have other words than the page, such as "Replacement text". 3 are empty over visible text. |
 | PDF/UA reference suite | 0 of 10 | |
 
-In the 600 real files it has 17 findings in 3 files. All were judged, and all are right: 15 amounts in one table that
-are read as nothing, a paragraph that is read as the name of an object, and a text that is cut off. The rule was changed
-after a look at these files, and 3 files are too few to say how often it is right in others.
+In the 600 real files it has 17 findings in 3 files. All were judged on the page, and all are right: 15 amounts in one
+table that are read as nothing, a paragraph that is read as the name of an object, and a text that is cut off. The rule
+was made with these files at hand, and 3 files are too few to say how often it is right in others. None of the 600
+files has another number in the same text, so nothing is known about how often that finding is right.
 
-It does not judge whether an alternative text describes a picture. It misses other words of fewer than four letters,
-a wrong number, date or time that is also written in another form, and a wrong amount beside other changes.
+It does not judge whether an alternative text describes a picture. It misses a single other word, a wrong number that is
+also written in another way or beside other changes, an exchanged day and month, and other words beside an acronym.
 
 **Places.** The defect set has 12 files with the same defect twice. In 8 of them each defect has findings with a
 structure path of its own. In 2, both are reported without separate places: two findings about the document, and one
 finding about a page that counts two. In 1, one is a failure and the other a warning. In 1, both are missed.
 
-**Coverage.** `uacheck rules` lists 152 rules: 94 for conformance and 58 for quality. All 87 conditions of the
+**Coverage.** `uacheck rules` lists 151 rules: 94 for conformance and 57 for quality. All 87 conditions of the
 Matterhorn Protocol that software can decide now have a rule (0 of 87 unchecked).
 
 **Time and memory.** On 8 cores of an AMD Ryzen Threadripper PRO 5965WX under Linux, with a filled

@@ -32,14 +32,14 @@ func TestReferenceXObjectsCLICheckShowExplainAndPrivacy(t *testing.T) {
 	dir := t.TempDir()
 	path := writePDF(t, dir, "refxobj.pdf", cleanWithForm(""))
 
-	// 1. Clean normal Form XObject passes no-reference-xobjects and preserves all 152 catalogue rules.
+	// 1. Clean normal Form XObject passes no-reference-xobjects and preserves all 151 catalogue rules.
 	code, out, log := check("-format", "json", "-rules", path)
 	if code != ExitOK || log != "" {
 		t.Fatalf("clean form check: exit=%d stderr=%q\n%s", code, log, out)
 	}
 	rep := decodeReport(t, out)
-	if len(rep.Rules) != 152 {
-		t.Fatalf("rules count = %d, want 152", len(rep.Rules))
+	if len(rep.Rules) != 151 {
+		t.Fatalf("rules count = %d, want 151", len(rep.Rules))
 	}
 	var cleanRule *report.RuleResult
 	for i := range rep.Rules {

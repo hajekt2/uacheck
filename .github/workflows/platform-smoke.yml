@@ -61,7 +61,7 @@ jobs:
 
           rules_out="$("$bin" rules)"
           printf '%s\n' "$rules_out" | tail -n 3
-          printf '%s\n' "$rules_out" | grep -Fq '94 conformance rules, 58 quality rules. All 87 conditions that software can decide have a rule.'
+          printf '%s\n' "$rules_out" | grep -Fq '94 conformance rules, 57 quality rules. All 87 conditions that software can decide have a rule.'
 
           set +e
           "$bin" check "$pdf" > "${UACHECK_SMOKE_DIR}/check.txt"

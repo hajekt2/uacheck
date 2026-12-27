@@ -13,19 +13,15 @@ import (
 )
 
 func TestReplacementTextMatchesPage(t *testing.T) {
-	const other, number, word, blank = "warn replacement-other-text", "warn replacement-other-number", "warn replacement-other-word", "warn replacement-blank"
+	const other, number, blank = "warn replacement-other-text", "warn replacement-other-number", "warn replacement-blank"
 	for _, tt := range []struct{ name, shown, given, want string }{
 		{"the same", "Total amount 1 250,00", "Total amount 1 250,00", "pass"},
 		{"other amount", "Total amount 1 250,00", "Total amount 1 350,00", number},
 		{"other date", "1/1/2026 - 12/31/2026", "1/1/2016 - 12/31/2026", number},
-		{"a zero more", "Total 1250", "Total 125", number},
-		{"zero", "Total 0.00", "Total 99.00", number},
-		{"parts exchanged", "Total 10.25", "Total 25.10", number},
-		{"other decimals", "Total 1.250,50", "Total 1,250.05", number},
-		{"other section", "Section 1.2", "Section 2.1", number},
 		{"digits exchanged", "Page 12", "Page 21", number},
-		{"other word", "The offer is accepted", "The offer is rejected", word},
-		{"one word", "Approved", "Declined", word},
+		{"numbers exchanged", "From 12 to 15", "From 15 to 12", number},
+		{"other section", "Section 1.2", "Section 1.3", number},
+		{"number beside a date", "No. 17 of 04/07/2026", "No. 19 of 07/04/2026", number},
 		{"another text", "Payment is due before the first day", "See the terms of our partners", other},
 		{"cut off", "Invoice covers delivery, assembly and removal", "Invoice covers", other},
 		{"blank", "1 371,00", `\n`, blank},
@@ -34,6 +30,17 @@ func TestReplacementTextMatchesPage(t *testing.T) {
 		{"letter", "A", "", blank},
 
 		// Silent on purpose.
+		{"a digit more", "Total 1250", "Total 125", "pass"},
+		{"a zero before the point", "Rate .75%", "Rate 0.75%", "pass"},
+		{"other signs", "Total 1.250,50", "Total 1,250.05", "pass"},
+		{"day and month exchanged", "Due on 04/07/2026", "Due on 07/04/2026", "pass"},
+		{"date with spaces", "04. 07. 2026", "07. 04. 2026", "pass"},
+		{"a period exchanged", "01-02-2026 - 03-02-2026", "02-01-2026 - 02-03-2026", "pass"},
+		{"one other word", "The offer is accepted", "The offer is rejected", "pass"},
+		{"two other words", "Approved today", "Declined yesterday", "pass"},
+		{"half of the words", "Annual payment every month without interest", "Annual payment every year", "pass"},
+		{"acronym for many words", "Web Content Accessibility Guidelines", "WCAG", "pass"},
+		{"amount in words", "Total eight hundred fifty seven euro", "Total 857 EUR", "pass"},
 		{"case, spaces and signs", "ANNUAL FEE - 25%", "annual  fee: 25 percent", "pass"},
 		{"hyphen at the end of a line", "inter- national", "international", "pass"},
 		{"spaces that are missing", "Annualfee", "Annual fee", "pass"},
@@ -129,10 +136,13 @@ func TestReplacementTextOfDoubtfulCharacters(t *testing.T) {
 		{"map that agrees", "/Encoding /WinAnsiEncoding /ToUnicode 9 0 R", "<31> <31> <0031>", "(Total 175)", "warn"},
 		{"map with another digit", "/Encoding /WinAnsiEncoding /ToUnicode 9 0 R", "<31> <31> <0039>", "(Total 125)", "not_applicable"},
 		{"map and names that differ", "/Encoding << /BaseEncoding /WinAnsiEncoding /Differences [49 /nine] >> /ToUnicode 9 0 R", "<31> <31> <0031>", "(Total 925)", "not_applicable"},
+		{"map to a space", "/Encoding /WinAnsiEncoding /ToUnicode 9 0 R", "<31> <31> <0020>", "(Total 225)", "not_applicable"},
+		{"map to nothing", "/Encoding /WinAnsiEncoding /ToUnicode 9 0 R", "<31> <31> <0000>", "(Total 225)", "not_applicable"},
+		{"map to a space only", "/Encoding /WinAnsiEncoding /ToUnicode 9 0 R" + own, "<31> <31> <0020>", "(Total 225)", "not_applicable"},
 		{"map only", "/ToUnicode 9 0 R" + own, "<31> <31> <0031>", "(Total 175)", "warn"},
 		{"encoding of a font with signs", "/Encoding /WinAnsiEncoding" + own, "", "(Total 175)", "not_applicable"},
 	} {
-		page := pdftest.Page{Resources: orderFonts, Content: put(0, 20, 300, "Total 125")}
+		page := pdftest.Page{Resources: orderFonts, Content: marked(0, "BT /F 10 Tf 20 300 Td (Total ) Tj (1) Tj (25) Tj ET")}
 		font := tt.font
 		if !strings.Contains(font, "/FontDescriptor") {
 			font += latin
@@ -151,9 +161,10 @@ func TestReplacementTextOfDoubtfulCharacters(t *testing.T) {
 func TestReplacementTextInADamagedDocument(t *testing.T) {
 	page := pdftest.Page{Resources: orderFonts, Content: put(0, 20, 300, "Correct")}
 	right := pdftest.Element{Role: "P", Entries: "/ActualText (Correct)", Content: []int{0}}
-	for name, lost := range map[string]string{
-		"page-unknown":  "/ActualText (Unknown) /K [<< /Type /MCR /Pg 8 0 R /MCID 2 >>]",
-		"duplicate-key": "/ActualText (Unknown) /K [] /K []",
+	for lost, name := range map[string]string{
+		"/ActualText (Unknown) /K [<< /Type /MCR /Pg 8 0 R /MCID 2 >>]":   "page-unknown",
+		"/ActualText (Unknown) /K [9 << /Type /MCR /Pg 8 0 R /MCID 2 >>]": "page-unknown",
+		"/ActualText (Unknown) /K [] /K []":                               "duplicate-key",
 	} {
 		res := runQualityRule(t, quality.ReplacementTextMatchesPage, orderPDF([]pdftest.Page{page}, []pdftest.Element{right, {Role: "P", Entries: lost}}))
 		if res.Outcome != rule.OutcomeUndecided || !hasCode(res, name) {
@@ -176,17 +187,27 @@ func TestReplacementTextOverTwoPages(t *testing.T) {
 // Any number of references may name the same content, which may be there any number of times.
 func TestReplacementTextOfRepeatedContent(t *testing.T) {
 	const many = 20_000
-	page := pdftest.Page{Resources: orderFonts, Content: strings.Repeat(put(0, 20, 300, "Text"), many)}
-	doc, err := facts.Open(t.Context(), orderPDF([]pdftest.Page{page}, []pdftest.Element{tag("P", make([]int, many)...)}))
-	if err != nil {
-		t.Fatal(err)
+	text := put(0, 20, 300, "Text")
+	var owners []pdftest.Element
+	for range many {
+		owners = append(owners, pdftest.Element{Role: "P", Entries: "/ActualText (Text)", Content: []int{0}})
 	}
-	if _, err := doc.ContentGeometry(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	start := time.Now()
-	if _, err := doc.ReplacementTexts(t.Context()); err != nil || time.Since(start) > 2*time.Second {
-		t.Errorf("%v after %s", err, time.Since(start))
+	one := []pdftest.Element{tag("P", make([]int, many)...)}
+	for name, tt := range map[string]struct {
+		content string
+		tags    []pdftest.Element
+	}{"one element": {text, one}, "artifacts": {"/Artifact BMC " + text + " EMC ", one}, "many elements": {text, owners}, "many elements for artifacts": {"/Artifact BMC " + text + " EMC ", owners}} {
+		doc, err := facts.Open(t.Context(), orderPDF([]pdftest.Page{{Resources: orderFonts, Content: strings.Repeat(tt.content, many)}}, tt.tags))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := doc.ContentGeometry(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		start := time.Now()
+		if _, _, err := doc.ReplacementTexts(t.Context()); err != nil || time.Since(start) > 2*time.Second {
+			t.Errorf("%s: %v after %s", name, err, time.Since(start))
+		}
 	}
 }
 

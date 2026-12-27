@@ -7,12 +7,6 @@ var listRules = []Definition{
 		Description: "Every LI element has exactly one LBody directly in it, so readers can tell the item's text from its label. The standard does not require that. NonStruct elements in between and Private elements are ignored.",
 		Remediation: "Put the item's content in a single LBody, next to its Lbl if it has one.",
 	}),
-	quality(Definition{
-		ID:          "list-label-is-label",
-		Title:       "List label holds only a label",
-		Description: "The label (Lbl) of a list item holds its number, mark or term (ISO 32000-1:2008, Table 336) and not the text of the item. Reported are a label with words beside an empty body (LBody), and one beside a body that holds only the mark of the item: a bullet, or a number or letter that continues the label of the item before or after it. A long label, or a body that is a number of another kind, such as a price, is no evidence. Not compared: items with other elements than one label and one body, labels and bodies with an alternative or replacement text, labels that end with a colon and have an empty body, and text that cannot be read.",
-		Remediation: "Put the number or mark of the item in its Lbl and its text in the LBody.",
-	}),
 	conformance(Definition{
 		ID:          "lbl-element-placement",
 		Title:       "Lbl element placement",
