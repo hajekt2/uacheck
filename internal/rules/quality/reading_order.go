@@ -1,6 +1,7 @@
 package quality
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -75,7 +76,54 @@ func BlocksReadTopDown(ctx context.Context, doc *facts.Document) (rule.Result, e
 			res.Counts.Passed++
 		}
 	}
+	if err := pagesReadInOrder(ctx, &res, geo, pages); err != nil {
+		return rule.Result{}, err
+	}
 	return finishQuality(&res), nil
+}
+
+// pagesReadInOrder reports where reading goes from one block straight to one on an earlier page.
+// Tables are passed over: a row that goes on on the next page leads back for its next cell. So is
+// what has no place in the text: a page header or footer, and a box or sidebar, which is known by
+// having no other text of its page close above or below it. Pages that are wider than high are
+// passed over too: on the sheet of a folded leaflet, the back stands beside the cover.
+func pagesReadInOrder(ctx context.Context, res *rule.Result, geo *facts.ContentGeometry, pages []facts.ReadingPage) error {
+	var blocks []*facts.TextBlock
+	for _, p := range pages {
+		if g := geo.Page(p.Page); g != nil && g.VisibleBox != nil && g.VisibleBox.Width() <= g.VisibleBox.Height() {
+			body := g.VisibleBox.BodyArea()
+			for _, b := range p.Blocks {
+				if middle := (b.Top + b.Bottom) / 2; !b.Continued && !b.Table && !b.Unknown && b.Letters >= wordLetters && middle >= body.Y0 && middle <= body.Y1 {
+					blocks = append(blocks, b)
+				}
+			}
+		}
+	}
+	slices.SortFunc(blocks, func(a, b *facts.TextBlock) int { return cmp.Compare(a.Order, b.Order) })
+	columns := map[int]*pageColumns{}
+	for i := 1; i < len(blocks); i++ {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		later, b := blocks[i-1], blocks[i]
+		if b.Page >= later.Page {
+			continue
+		}
+		if columns[b.Page] == nil {
+			columns[b.Page] = newPageColumns(blocks, b.Page)
+		}
+		if !columns[b.Page].continues(b) {
+			continue
+		}
+		res.Counts.Warned++
+		res.Findings = append(res.Findings, rule.Finding{
+			RuleID: res.RuleID, Outcome: rule.OutcomeWarn, Code: "read-after-later-page",
+			Message: fmt.Sprintf("This %s on page %d is read too late: the %s read just before it starts on page %d. Check the order.", b.Element.Type, b.Page, later.Element.Type, later.Page),
+			Facts:   map[string]any{"later_page": later.Page},
+			Target:  elementRegionTarget{elem: b.Element, page: b.Page, seqIndex: 1, bbox: b.Box.BBox()},
+		})
+	}
+	return nil
 }
 
 func warnOrder(res *rule.Result, b, next *facts.TextBlock, others int, code, message string) {
@@ -140,8 +188,56 @@ func withoutMargins(blocks []*facts.TextBlock, page *facts.PageGeometry) []*fact
 	return kept
 }
 
-// LinesReadTopDown compares the order in which the text inside one block is read with its place on
-// the page. It reports text that goes back up in the same column, or back to the left in one line.
+// closeLines is how far apart the last line of one block and the first line of the next are at most
+// when the two follow each other in a column, in font sizes: an empty line between them.
+const closeLines = 3
+
+// pageColumns finds the blocks of one page that follow each other.
+type pageColumns struct {
+	byTop, byBottom []*facts.TextBlock // from the bottom of the page up
+}
+
+func newPageColumns(blocks []*facts.TextBlock, page int) *pageColumns {
+	var c pageColumns
+	for _, b := range blocks {
+		if b.Page == page {
+			c.byTop = append(c.byTop, b)
+		}
+	}
+	c.byBottom = slices.Clone(c.byTop)
+	slices.SortStableFunc(c.byTop, func(a, b *facts.TextBlock) int { return cmp.Compare(a.Top, b.Top) })
+	slices.SortStableFunc(c.byBottom, func(a, b *facts.TextBlock) int { return cmp.Compare(a.Bottom, b.Bottom) })
+	return &c
+}
+
+// continues reports whether another block ends close above b or begins close below it, in the same
+// column. It looks at no more than maxPassed of them on each side.
+func (c *pageColumns) continues(b *facts.TextBlock) bool {
+	near := closeLines * b.Size
+	above, _ := slices.BinarySearchFunc(c.byBottom, b.Top, func(a *facts.TextBlock, y float64) int { return cmp.Compare(a.Bottom, y) })
+	for _, a := range c.byBottom[above:min(above+maxPassed, len(c.byBottom))] {
+		if a.Bottom > b.Top+near {
+			break
+		}
+		if a != b && oneColumn(a.Box, b.Box) {
+			return true
+		}
+	}
+	below, _ := slices.BinarySearchFunc(c.byTop, b.Bottom-near, func(a *facts.TextBlock, y float64) int { return cmp.Compare(a.Top, y) })
+	for _, a := range c.byTop[below:min(below+maxPassed, len(c.byTop))] {
+		if a.Top >= b.Bottom {
+			break
+		}
+		if a != b && oneColumn(a.Box, b.Box) {
+			return true
+		}
+	}
+	return false
+}
+
+// LinesReadTopDown compares the order in which the text inside one element is read with its place
+// on the page. It reports text that goes back up in the same column or back to the left in one
+// line, and a line that is left in the middle and finished later.
 func LinesReadTopDown(ctx context.Context, doc *facts.Document) (rule.Result, error) {
 	res := rule.Result{RuleID: "lines-read-top-down"}
 	_, pages, err := readingPages(ctx, doc, &res)
@@ -149,13 +245,13 @@ func LinesReadTopDown(ctx context.Context, doc *facts.Document) (rule.Result, er
 		return rule.Result{}, err
 	}
 	for _, p := range pages {
-		for _, b := range p.Blocks {
+		for _, b := range p.Parts {
 			if err := ctx.Err(); err != nil {
 				return rule.Result{}, err
 			}
 			var lines []facts.TextLine
 			for _, l := range b.Lines {
-				if l.Letters >= wordLetters {
+				if l.Letters+l.Digits >= wordLetters {
 					lines = append(lines, l)
 				}
 			}
@@ -171,14 +267,19 @@ func LinesReadTopDown(ctx context.Context, doc *facts.Document) (rule.Result, er
 					}
 				}
 			}
+			what := "a part of it is read too late, after text that stands below it or to its right"
 			if jumps == 0 {
-				res.Counts.Passed++
-				continue
+				if first = interrupted(lines); first == 0 {
+					res.Counts.Passed++
+					continue
+				}
+				jumps = 1
+				what = "the first half of a line is read, then text from other lines, and only then the rest of the line"
 			}
 			res.Counts.Warned++
 			res.Findings = append(res.Findings, rule.Finding{
 				RuleID: res.RuleID, Outcome: rule.OutcomeWarn, Code: "text-read-backwards",
-				Message: fmt.Sprintf("The text inside this %s is not read in the order in which it stands on the page: a part of it is read too late, after text that stands below it or to its right. Put the content of the element into the order of the lines.", b.Element.Type),
+				Message: fmt.Sprintf("The text inside this %s is not read in the order in which it stands on the page: %s. Put the content of the element into the order of the lines.", b.Element.Type, what),
 				Facts:   map[string]any{"pieces": len(lines), "jumps_back": jumps},
 				Target:  elementRegionTarget{elem: b.Element, page: b.Page, seqIndex: 1, bbox: lines[first].Box.BBox()},
 			})
@@ -189,9 +290,51 @@ func LinesReadTopDown(ctx context.Context, doc *facts.Document) (rule.Result, er
 
 func goesBack(from, to facts.TextLine) bool {
 	if facts.OnOneLine(from.Baseline, to.Baseline, from.Size, to.Size) {
-		return to.First.X1 <= from.Last.X0
+		return facts.LeftOf(to.First, from.Last, to.Size)
 	}
 	return to.Baseline > from.Baseline && oneColumn(from.Box, to.Box)
+}
+
+const (
+	// touching is the widest gap between two words of one line, as a share of the font size. A
+	// space has a quarter of it, and justified text up to twice as much. Columns are further apart.
+	touching = 0.6
+	// sameLine is how far the baselines of one line are apart at most, as a share of the font size.
+	sameLine = 0.1
+)
+
+// interrupted returns the first piece that goes on right where another one ends in the same line,
+// although other text is read between the two. It returns 0 when there is none.
+func interrupted(lines []facts.TextLine) int {
+	if len(lines) < 3 {
+		return 0
+	}
+	order := make([]int, len(lines))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortStableFunc(order, func(a, b int) int {
+		return cmp.Or(cmp.Compare(lines[b].Baseline, lines[a].Baseline), cmp.Compare(lines[a].Box.X0, lines[b].Box.X0))
+	})
+	found := 0
+	for from := 0; from < len(order); {
+		to := from + 1
+		for to < len(order) && lines[order[from]].Baseline-lines[order[to]].Baseline <= sameLine*lines[order[from]].Size {
+			to++
+		}
+		row := order[from:to]
+		slices.SortStableFunc(row, func(a, b int) int { return cmp.Compare(lines[a].Box.X0, lines[b].Box.X0) })
+		for i := 1; i < len(row); i++ {
+			left, right := lines[row[i-1]], lines[row[i]]
+			size := min(left.Size, right.Size)
+			gap := right.Box.X0 - left.Box.X1
+			if row[i] > row[i-1]+1 && gap >= -size/4 && gap <= touching*size && (found == 0 || row[i] < found) {
+				found = row[i]
+			}
+		}
+		from = to
+	}
+	return found
 }
 
 // readingPages returns the pages that can be compared, and adds what could not be read to the
@@ -218,12 +361,13 @@ func readingPages(ctx context.Context, doc *facts.Document, res *rule.Result) (*
 			doubts.addDoc(res, gap.Reason, "Part of the structure tree could not be read, so uacheck does not know the whole reading order.")
 		}
 	}
+	clipped := func(b *facts.TextBlock) bool { return b.Clipped }
 	for _, p := range pages {
 		if p.Page == 0 {
 			doubts.addDoc(res, p.Why, "The structure tree refers to content on a page that is not known, so uacheck could not compare its reading order with the layout.")
 			continue
 		}
-		if slices.ContainsFunc(p.Blocks, func(b *facts.TextBlock) bool { return b.Clipped }) {
+		if slices.ContainsFunc(p.Blocks, clipped) || slices.ContainsFunc(p.Parts, clipped) {
 			doubts.addPage(res, p.Page, "text-clipped", "A clipping path may hide some of the text on this page, so uacheck could not compare the place of that text with the reading order.")
 		}
 		if p.Why != "" {

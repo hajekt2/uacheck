@@ -16,11 +16,11 @@ func TestTextContrastCatalogueAndExecutionOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	defs := catalogue.Definitions()
-	if len(defs) != 149 {
-		t.Fatalf("catalogue has %d rules, want 149", len(defs))
+	if len(defs) != 151 {
+		t.Fatalf("catalogue has %d rules, want 151", len(defs))
 	}
-	if len(rules) != 149 {
-		t.Fatalf("got %d rules with a check, want 149", len(rules))
+	if len(rules) != 151 {
+		t.Fatalf("got %d rules with a check, want 151", len(rules))
 	}
 	doc, err := facts.Open(t.Context(), contrastFile(-300, "0 g BT /Text 12 Tf 10 50 Td (Hi) Tj ET"))
 	if err != nil {
