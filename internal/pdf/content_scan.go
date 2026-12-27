@@ -33,6 +33,7 @@ type ContentScanner struct {
 	// flate is the Flate reader every extent read of this scanner resets, so one
 	// history buffer serves every image of the streams it scans.
 	flate inlineFlate
+	store operandStore
 	// tooDeep reports that the lexer stopped at the depth limit.
 	tooDeep bool
 }
@@ -51,7 +52,7 @@ func (s *ContentScanner) SetDecodeBudget(remaining *int64) {
 // bound on the work.
 func NewContentScanner(data []byte, budget *int) *ContentScanner {
 	s := &ContentScanner{budget: budget, decoded: DefaultLimits().Bytes}
-	s.l = contentLexer{data: data, charge: s.charge, maxRetained: DefaultLimits().Nodes}
+	s.l = contentLexer{data: data, charge: s.charge, maxRetained: DefaultLimits().Nodes, store: &s.store}
 	return s
 }
 
@@ -142,14 +143,19 @@ func (s *ContentScanner) Values() int { return s.l.retained }
 // at the end of the stream. Operands left over at the end, a malformed operand
 // or a token that is neither an operand nor an operator is an error, because
 // tokenizing damaged content is not claimed here.
+//
+// The operands are lent until the next call: the list, the members of an array in it and
+// the bytes of a string in either are overwritten then. A caller that keeps one of them
+// has to copy it. Names, numbers and everything in a dictionary can be kept.
 func (s *ContentScanner) Next() (operator string, operands []SyntaxValue, ok bool, err error) {
 	s.l.retained = 0
+	s.store.next()
 	for {
 		if !s.l.space() {
 			return "", nil, false, ErrContentBudget
 		}
 		if s.l.pos >= len(s.l.data) {
-			if len(operands) > 0 {
+			if len(s.store.operands) > 0 {
 				return "", nil, false, errors.New("trailing_operands")
 			}
 			return "", nil, false, nil
@@ -159,23 +165,21 @@ func (s *ContentScanner) Next() (operator string, operands []SyntaxValue, ok boo
 		}
 		at := s.l.pos
 		if !contentOperand(s.l.data[at]) {
-			word := s.l.word()
-			switch word {
+			word := s.l.token()
+			switch string(word) {
 			case "":
 				return "", nil, false, errors.New("token_invalid")
 			case "true", "false", "null":
 				s.l.pos = at
 			default:
-				return word, operands, true, nil
+				return operatorName(word), s.store.operands, true, nil
 			}
 		}
-		v, err := s.l.value(0)
-		if err != nil {
+		if err := s.l.operand(); err != nil {
 			if s.tooDeep || s.budget != nil && *s.budget <= 0 {
 				return "", nil, false, ErrContentBudget
 			}
 			return "", nil, false, err
 		}
-		operands = append(operands, v)
 	}
 }

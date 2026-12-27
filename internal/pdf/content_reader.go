@@ -27,6 +27,18 @@ type contentReader struct {
 	fontsOnly     bool
 	glyphs        map[glyphUse]bool // of the current page or stream
 	named, forms  int               // resources that were looked up by name, and forms painted
+	stores        []*operandStore   // that no content uses now; a form is read within another
+	spans         []TextSpan        // of the contents that are being read, the inner ones last
+}
+
+func (c *contentReader) takeStore() *operandStore {
+	n := len(c.stores)
+	if n == 0 {
+		return &operandStore{}
+	}
+	store := c.stores[n-1]
+	c.stores = c.stores[:n-1]
+	return store
 }
 
 type contentResources struct {
@@ -93,6 +105,32 @@ func (d *Document) ContentSyntaxWithLimits(ctx context.Context, structure *Struc
 // of the caller. When there are too few, the result says Stopped.
 func (d *Document) PageContent(ctx context.Context, pages []Page, steps *ContentSteps) (*ContentFacts, error) {
 	return d.somePages(ctx, pages, &pagesRead{steps: steps})
+}
+
+// PageContentFor is PageContent for several readers of the same pages. Each has steps of
+// its own and pays all that the read costs, so that it gets what it would get alone. They
+// share a result where that is certain, so they must not modify it.
+func (d *Document) PageContentFor(ctx context.Context, pages []Page, readers ...*ContentSteps) ([]*ContentFacts, error) {
+	results := make([]*ContentFacts, len(readers))
+	cost := 0
+	for i, steps := range readers {
+		// What a refused stream costs depends on what the reader has paid for before, and
+		// where a read stops on the steps that are left.
+		if i > 0 && !results[0].Stopped && len(readers[0].refused) == 0 && steps.Left >= cost {
+			results[i] = results[0]
+			steps.Left -= cost
+			continue
+		}
+		before := steps.Left
+		content, err := d.PageContent(ctx, pages, steps)
+		if err != nil {
+			return nil, err
+		}
+		if results[i] = content; i == 0 {
+			cost = before - steps.Left
+		}
+	}
+	return results, nil
 }
 
 // PageFonts reads with which font and rendering mode the content of some pages shows
@@ -210,12 +248,7 @@ func (d *Document) contentSyntax(ctx context.Context, structure *StructureFacts,
 	if c.trace {
 		c.f.Schema = "content-2"
 	}
-	for _, source := range d.Objects {
-		if !g.charge(0) {
-			break
-		}
-		g.sources[source.Object] = source
-	}
+	g.readSources(d.Objects)
 	// Font work has separate limits for nodes and bytes. A refused font must not
 	// hide later operators or change existing structure/content linkage. Only the
 	// steps are shared: when they are used up, fonts and content both stop.
@@ -402,11 +435,16 @@ func (c *contentReader) context(page Ref, form *Ref, at *ContentPosition, raw, o
 	if c.keepData {
 		c.f.Contexts[i].Data = data
 	}
-	p.l = contentLexer{data: data, charge: c.g.charge, maxRetained: c.limits.Work, accept: func() bool { return c.g.spend(stepsPerValue) }}
+	p.l = contentLexer{data: data, charge: c.g.charge, maxRetained: c.limits.Work, accept: func() bool { return c.g.spend(stepsPerValue) }, store: c.takeStore()}
 	for _, stream := range c.f.Contexts[i].Streams {
 		p.l.ends = append(p.l.ends, stream.Start+stream.Length)
 	}
+	spans := len(c.spans)
 	p.parse()
+	c.f.Contexts[i].Text = append(c.f.Contexts[i].Text, c.spans[spans:]...)
+	clear(c.spans[spans:])
+	c.spans = c.spans[:spans]
+	c.stores = append(c.stores, p.l.store)
 	c.fonts.misnested = c.fonts.misnested || len(p.marks) > 0
 }
 

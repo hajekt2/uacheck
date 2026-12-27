@@ -3,6 +3,7 @@ package contrast
 import (
 	"fmt"
 	"math"
+	"sync"
 
 	"ua1.dev/uacheck/internal/raster"
 )
@@ -123,14 +124,27 @@ func luminance(red, green, blue float64) float64 {
 		float64(weightBlue*linearChannel(blue))
 }
 
+// pixelChannels has linearChannel of every value that a channel of a pixel can have.
+var pixelChannels = sync.OnceValue(func() *[256]float64 {
+	var table [256]float64
+	for value := range table {
+		table[value] = linearChannel(float64(value) / channelMax)
+	}
+	return &table
+})
+
+func pixelLuminance(pixel [3]uint8) float64 {
+	table := pixelChannels()
+	return float64(weightRed*table[pixel[0]]) +
+		float64(weightGreen*table[pixel[1]]) +
+		float64(weightBlue*table[pixel[2]])
+}
+
 func contrastRatio(pixel [3]uint8, text [3]float64) float64 {
-	pixelLuminance := luminance(
-		float64(pixel[0])/channelMax,
-		float64(pixel[1])/channelMax,
-		float64(pixel[2])/channelMax,
-	)
-	textLuminance := luminance(text[0], text[1], text[2])
-	lighter, darker := pixelLuminance, textLuminance
+	return luminanceRatio(pixelLuminance(pixel), luminance(text[0], text[1], text[2]))
+}
+
+func luminanceRatio(lighter, darker float64) float64 {
 	if lighter < darker {
 		lighter, darker = darker, lighter
 	}
@@ -178,6 +192,7 @@ func sampleSites(
 			return glyphSample{}, false
 		}
 	}
+	textLuminance := luminance(text[0], text[1], text[2])
 	var out glyphSample
 	for index, site := range sites {
 		column, row, retained := samplePixel(site.X, site.Y, width, height)
@@ -186,7 +201,7 @@ func sampleSites(
 		}
 		red, green, blue := bm.RGB(column, row)
 		pixel := [3]uint8{red, green, blue}
-		ratio := contrastRatio(pixel, text)
+		ratio := luminanceRatio(pixelLuminance(pixel), textLuminance)
 		if !isFinite(ratio) {
 			return glyphSample{}, false
 		}

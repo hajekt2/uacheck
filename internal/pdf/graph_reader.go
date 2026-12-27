@@ -75,12 +75,7 @@ func (d *Document) StructureSyntaxWithLimits(ctx context.Context, limits GraphLi
 	}}
 	g.w.ctx, g.w.nodes = ctx, 0
 	g.w.limits.Depth, g.w.limits.Nodes = limits.Depth, limits.Work
-	for _, source := range d.Objects {
-		if !g.charge(0) {
-			break
-		}
-		g.sources[source.Object] = source
-	}
+	g.readSources(d.Objects)
 	g.observe(d.CatalogRef)
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -110,6 +105,16 @@ func (g *graphReader) charge(depth int) bool {
 	return g.err == nil
 }
 
+// readSources indexes where the objects are.
+func (g *graphReader) readSources(objects []ObjectSource) {
+	for _, source := range objects {
+		if !g.charge(0) {
+			break
+		}
+		g.sources[source.Object] = source
+	}
+}
+
 func (g *graphReader) diagnostic(code, path string, ref *Ref) {
 	g.facts.Complete = false
 	g.record(code, path, ref)
@@ -132,38 +137,57 @@ func (g *graphReader) record(code, path string, ref *Ref) {
 // Count repeated scalar copies, even when their physical source was cached.
 // Work and node ceilings alone cannot bound repeated large attribute strings.
 func (g *graphReader) copyBytes(data []byte) []byte {
-	if g.err != nil {
+	if !g.claimBytes(len(data)) {
 		return nil
 	}
-	if int64(len(data)) > g.w.limits.Bytes-g.copiedBytes {
-		g.err = errGraphByteLimit
-		return nil
-	}
-	g.copiedBytes += int64(len(data))
 	return append([]byte{}, data...)
 }
 
-func (g *graphReader) object(ref Ref, path string) SyntaxValue {
-	if v, ok := g.cache[ref]; ok {
-		return v
+// claimBytes counts a copy of n bytes and reports whether it is within the limit.
+func (g *graphReader) claimBytes(n int) bool {
+	if g.err != nil {
+		return false
 	}
-	if !g.charge(0) {
-		return SyntaxValue{Kind: "unverified"}
+	if int64(n) > g.w.limits.Bytes-g.copiedBytes {
+		g.err = errGraphByteLimit
+		return false
 	}
+	g.copiedBytes += int64(n)
+	return true
+}
+
+// syntax returns the object as the file writes it. The document keeps those that it has
+// read. Reading one again costs the same, and does it when a limit could end the read.
+func (g *graphReader) syntax(ref Ref, path string) (SyntaxValue, bool) {
+	limits := &g.w.doc.reader.limits
+	shared := g.w.cpu.Encrypt == nil && g.w.limits.Depth == limits.Depth && g.w.limits.Bytes == limits.Bytes
+	if shared {
+		if entry, kept := g.w.doc.cachedSyntax(ref); kept && entry.verified && g.w.pay(entry.cost) {
+			g.identities[ref] = true
+			return entry.value, true
+		}
+	}
+	m := g.w.measure()
+	defer func() {
+		if g.w.metered {
+			m.cost()
+		}
+	}()
 	ok, err := g.w.effectiveReferenceMatches(*types.NewIndirectRef(ref.Object, ref.Generation), 0)
 	if err != nil {
 		g.err = err
 	}
 	if !ok || err != nil {
-		return SyntaxValue{Kind: "unverified"}
+		return SyntaxValue{}, false
 	}
 	g.identities[ref] = true
 	p := objectRawProof{w: &g.w, cache: map[Ref]objectRawNode{}}
 	node, known, err := p.object(ref)
 	if err != nil || !known {
 		g.err = err
-		return SyntaxValue{Kind: "unverified"}
+		return SyntaxValue{}, false
 	}
+	proof := g.w.nodes
 	v, err := syntaxValue(&g.w, node, 0)
 	if err != nil {
 		var syntaxError objectRawSyntaxError
@@ -173,10 +197,29 @@ func (g *graphReader) object(ref Ref, path string) SyntaxValue {
 		} else {
 			g.err = err
 		}
-		return SyntaxValue{Kind: "unverified"}
+		return SyntaxValue{}, false
 	}
 	if node.kind == 's' {
 		v.Kind = "stream"
+	}
+	if own := g.w.nodes - proof; shared && own <= min(limits.Nodes, maxSyntaxObjectNodes) {
+		if cost := m.cost(); cost.nodes-own <= limits.Nodes {
+			g.w.doc.addSyntax(ref, v, cost)
+		}
+	}
+	return v, true
+}
+
+func (g *graphReader) object(ref Ref, path string) SyntaxValue {
+	if v, ok := g.cache[ref]; ok {
+		return v
+	}
+	if !g.charge(0) {
+		return SyntaxValue{Kind: "unverified"}
+	}
+	v, ok := g.syntax(ref, path)
+	if !ok {
+		return SyntaxValue{Kind: "unverified"}
 	}
 	// Uncompressed strings in raw syntax are ciphertext. Pair only string slots
 	// with the already decrypted parser object after verifying its identity.
@@ -225,7 +268,7 @@ func pairPlainStrings(p plainStringPairer, v SyntaxValue, plain types.Object, de
 		var err error
 		switch plain := plain.(type) {
 		case types.StringLiteral:
-			v.Bytes, err = unescapeLiteralString(plain.Value())
+			v.Bytes = appendLiteralString(nil, []byte(plain.Value()))
 		case types.HexLiteral:
 			v.Bytes, err = plain.Bytes()
 		default:
@@ -279,9 +322,11 @@ func (g *graphReader) value(v SyntaxValue, depth int, compact ...bool) GraphValu
 	case "integer":
 		r.Integer = copyPointer(v.Integer)
 	case "real":
-		r.Real = &v.Number
+		number := v.Number // a pointer into v would move all of it to the heap
+		r.Real = &number
 	case "boolean":
-		r.Boolean = &v.Boolean
+		boolean := v.Boolean
+		r.Boolean = &boolean
 	case "array":
 		for _, item := range v.Array {
 			if g.err != nil {

@@ -15,6 +15,7 @@ type contentParser struct {
 	pageResources      contentResources
 	active             map[Ref]bool
 	stack              []int
+	marked             []int // a copy of stack for the texts, or nil after a change
 	text               bool
 	textDepth          int
 	compat             int
@@ -41,6 +42,23 @@ var contentSignatures = map[string]string{
 	"BT": "", "ET": "", "Tc": "n", "Tw": "n", "Tz": "n", "TL": "n", "Tf": "/n", "Tr": "i", "Ts": "n", "Td": "nn", "TD": "nn", "Tm": "nnnnnn", "T*": "", "Tj": "s", "TJ": "a", "'": "s", "\"": "nns",
 	"CS": "/", "cs": "/", "SC": "*", "SCN": "*", "sc": "*", "scn": "*", "G": "n", "g": "n", "RG": "nnn", "rg": "nnn", "K": "nnnn", "k": "nnnn", "sh": "/", "Do": "/",
 	"MP": "/", "DP": "/p", "BMC": "/", "BDC": "/p", "EMC": "", "BX": "", "EX": "", "d0": "nn", "d1": "nnnnnn", "BI": "",
+}
+
+// operatorNames has the operators by their own spelling, so that reading one of them needs
+// no memory.
+var operatorNames = func() map[string]string {
+	names := map[string]string{"ID": "ID", "EI": "EI"}
+	for name := range contentSignatures {
+		names[name] = name
+	}
+	return names
+}()
+
+func operatorName(word []byte) string {
+	if name, known := operatorNames[string(word)]; known {
+		return name
+	}
+	return string(word)
 }
 
 func (p *contentParser) position(offset int) ContentPosition {
@@ -91,33 +109,31 @@ func (p *contentParser) endPosition(offset int) ContentPosition {
 }
 
 func (p *contentParser) parse() {
-	var operands []SyntaxValue
+	store := p.l.store
+	store.next()
 	start := 0
 	for p.l.space() && p.l.pos < len(p.l.data) && p.c.g.err == nil {
 		at := p.l.pos
-		if len(operands) == 0 {
+		if len(store.operands) == 0 {
 			start = at
 		}
 		if contentOperand(p.l.data[at]) {
-			v, err := p.l.value(0)
-			if err != nil {
+			if err := p.l.operand(); err != nil {
 				p.fail(err.Error(), at)
 				return
 			}
-			operands = append(operands, v)
 			continue
 		}
-		op := p.l.word()
+		op := operatorName(p.l.token())
 		if op == "true" || op == "false" || op == "null" {
 			p.l.pos = at
-			v, err := p.l.value(0)
-			if err != nil {
+			if err := p.l.operand(); err != nil {
 				p.fail(err.Error(), at)
 				return
 			}
-			operands = append(operands, v)
 			continue
 		}
+		operands := store.operands
 		if !p.c.g.spend(1) {
 			p.fail("content_limit", at)
 			return
@@ -128,7 +144,8 @@ func (p *contentParser) parse() {
 				if !p.record(op, operands, start, false) {
 					return
 				}
-				operands, p.l.retained = nil, 0
+				store.next()
+				p.l.retained = 0
 				continue
 			}
 			p.fail("unknown_operator", at)
@@ -144,13 +161,14 @@ func (p *contentParser) parse() {
 		if !p.operator(op, operands, start) {
 			return
 		}
-		operands, p.l.retained = nil, 0
+		store.next()
+		p.l.retained = 0
 	}
 	if p.c.g.err != nil {
 		p.fail("content_limit", p.l.pos)
 		return
 	}
-	if len(operands) > 0 {
+	if len(store.operands) > 0 {
 		p.fail("trailing_operands", p.l.pos)
 	}
 	if len(p.stack) > 0 {
@@ -280,7 +298,7 @@ func (p *contentParser) operator(op string, args []SyntaxValue, start int) bool 
 			m.ArtifactSubtype = p.c.g.field(properties, "Subtype", "content/properties", "name", 0)
 		}
 		ctx := &p.c.f.Contexts[p.index]
-		p.stack = append(p.stack, len(ctx.Marked))
+		p.stack, p.marked = append(p.stack, len(ctx.Marked)), nil
 		ctx.Marked = append(ctx.Marked, m)
 	case "EMC":
 		if p.c.fontsOnly {
@@ -297,7 +315,7 @@ func (p *contentParser) operator(op string, args []SyntaxValue, start int) bool 
 		}
 		end := p.endPosition(p.l.pos)
 		p.c.f.Contexts[p.index].Marked[p.stack[len(p.stack)-1]].End = &end
-		p.stack = p.stack[:len(p.stack)-1]
+		p.stack, p.marked = p.stack[:len(p.stack)-1], nil
 	case "BT":
 		if p.text {
 			p.fail("text_nested", start)
@@ -327,7 +345,10 @@ func (p *contentParser) operator(op string, args []SyntaxValue, start int) bool 
 		p.c.fonts.replaced = p.replacement()
 		p.c.fonts.render = renderVisibility(p.renderingMode)
 		strings := p.c.fonts.text(p.font, op, args)
-		ctx.Text = append(ctx.Text, TextSpan{Operator: op, Start: pos, End: p.endPosition(p.l.pos), Marked: append([]int{}, p.stack...), Font: p.font, RenderingMode: p.renderingMode, Strings: strings})
+		if p.marked == nil {
+			p.marked = append(make([]int, 0, len(p.stack)), p.stack...)
+		}
+		p.c.spans = append(p.c.spans, TextSpan{Operator: op, Start: pos, End: p.endPosition(p.l.pos), Marked: p.marked, Font: p.font, RenderingMode: p.renderingMode, Strings: strings})
 		if len(p.stack) > 0 {
 			ctx.TextInside++
 		} else {

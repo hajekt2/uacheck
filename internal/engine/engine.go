@@ -226,6 +226,7 @@ func Run(ctx context.Context, doc *facts.Document) ([]rule.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	doc.ExpectContentGeometry()
 	return run(ctx, catalogue.Definitions(), runOrder(rules), doc)
 }
 

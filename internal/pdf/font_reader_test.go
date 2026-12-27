@@ -33,17 +33,15 @@ func simpleFont() string {
 	return "<< /Type /Font /Subtype /Type1 /BaseFont /Helve#74ica /Encoding << /BaseEncoding /WinAnsiEncoding /Differences [65 /A#23x /B 90 /Z] >> /FirstChar 65 /LastChar 66 /Widths [1 2] /FontDescriptor 9 0 R /ToUnicode 7 0 R >>"
 }
 
-// TestMergeTJStrings checks that strings with no number between them join, that a number
+// TestJoinTJStrings checks that strings with no number between them join, that a number
 // separates them, and that an item of another type does neither.
-func TestMergeTJStrings(t *testing.T) {
+func TestJoinTJStrings(t *testing.T) {
 	text := func(s string) SyntaxValue { return SyntaxValue{Kind: "string", Bytes: []byte(s)} }
 	number := func(n int64) SyntaxValue { return SyntaxValue{Kind: "integer", Integer: &n} }
 	other := SyntaxValue{Kind: "name", Name: "X"}
 	joined := func(values []SyntaxValue) string {
 		out := ""
-		for _, v := range mergeTJStrings(values) {
-			out += string(v.Bytes) + "|"
-		}
+		new(fontReader).joinTJStrings(values, func(text []byte) { out += string(text) + "|" })
 		return out
 	}
 	for _, tc := range []struct {
@@ -53,6 +51,7 @@ func TestMergeTJStrings(t *testing.T) {
 	}{
 		{"two strings join", []SyntaxValue{text("A"), text("B")}, "AB|"},
 		{"a number ends the run", []SyntaxValue{text("A"), number(1), text("B")}, "A|B|"},
+		{"three strings join", []SyntaxValue{text("A"), text("B"), text("C"), number(1), text("D"), text("E")}, "ABC|DE|"},
 		{"another class neither starts nor ends a run", []SyntaxValue{text("A"), other, text("B")}, "AB|"},
 		{"another class alone starts no run", []SyntaxValue{other}, ""},
 		{"adjacent numbers deliver no text", []SyntaxValue{number(1), number(2)}, ""},

@@ -70,6 +70,7 @@ type Tree struct {
 	gap      *Gap
 	contents []*Content // of all elements, in document order
 	places   *places
+	document *Document // that has the tree, nil for a tree alone
 	// Element.Attribute reads on demand.
 	source      *source
 	rootRef     *pdf.Ref
@@ -157,6 +158,7 @@ func (d *Document) Tree(ctx context.Context) (*Tree, error) {
 		if err != nil {
 			return nil, err
 		}
+		tree.document = d
 		d.tree = tree
 	}
 	d.tree.source.ctx, d.tree.source.stop = ctx, nil

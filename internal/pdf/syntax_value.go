@@ -71,6 +71,7 @@ func (d *Document) SyntaxObject(ctx context.Context, ref Ref) (SyntaxValue, erro
 	defer cancel()
 	w := *d.reader
 	w.ctx, w.nodes = ctx, 0
+	m := w.measure()
 	ok, err := w.effectiveReferenceMatches(*types.NewIndirectRef(ref.Object, ref.Generation), 0)
 	if err != nil {
 		return d.failedSyntax(ref, err)
@@ -88,7 +89,7 @@ func (d *Document) SyntaxObject(ctx context.Context, ref Ref) (SyntaxValue, erro
 		d.storeSyntax(ref, SyntaxValue{Kind: "unverified"}, nil)
 		return SyntaxValue{Kind: "unverified"}, nil
 	}
-	ordinary := min(w.limits.Nodes, maxSyntaxObjectNodes)
+	proof, ordinary := w.nodes, min(w.limits.Nodes, maxSyntaxObjectNodes)
 	w.nodes, w.limits.Nodes = 0, ordinary+min(d.syntaxCache.largeWork(len(node.data)), math.MaxInt-ordinary)
 	defer func() { d.syntaxCache.spendLargeWork(w.nodes - ordinary) }()
 	v, err := syntaxValue(&w, node, 0)
@@ -98,6 +99,8 @@ func (d *Document) SyntaxObject(ctx context.Context, ref Ref) (SyntaxValue, erro
 	if err != nil {
 		return d.failedSyntax(ref, err)
 	}
+	cost := m.cost()
+	cost.nodes += proof
 	// Stored strings in raw syntax are ciphertext in an encrypted document. Pair
 	// every string slot with the already decrypted parser object, as the graph
 	// reader does, and report an unavailable pairing as an unverified value so no
@@ -122,7 +125,7 @@ func (d *Document) SyntaxObject(ctx context.Context, ref Ref) (SyntaxValue, erro
 			return d.failedSyntax(ref, stopped)
 		}
 	}
-	d.storeSyntax(ref, v, nil)
+	d.keepSyntax(ref, syntaxCacheEntry{value: v, cost: cost, verified: true})
 	return v, nil
 }
 
@@ -145,6 +148,10 @@ const maxSyntaxObjectNodes = 100_000
 // spend beyond the ordinary budget of one object. Every value costs at least two
 // units and keeps about 200 bytes, so this bounds the memory as well.
 const maxLargeSyntaxWork = 1 << 19
+
+// maxGraphSyntaxWork bounds the work of the objects that graph readers add to those that
+// SyntaxObject keeps, and with it their memory.
+const maxGraphSyntaxWork = 1 << 18
 
 // largeWork returns the work an object of this size may spend beyond the ordinary
 // budget: one unit for each stored byte. A reference in a long array takes at
@@ -186,12 +193,44 @@ func (d *Document) storeSyntax(ref Ref, value SyntaxValue, err error) {
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return
 	}
+	d.keepSyntax(ref, syntaxCacheEntry{value: value, err: err})
+}
+
+func (d *Document) keepSyntax(ref Ref, entry syntaxCacheEntry) {
 	d.syntaxCache.mu.Lock()
 	defer d.syntaxCache.mu.Unlock()
 	if d.syntaxCache.values == nil {
 		d.syntaxCache.values = make(map[Ref]syntaxCacheEntry)
 	}
-	d.syntaxCache.values[ref] = syntaxCacheEntry{value: value, err: err}
+	d.syntaxCache.values[ref] = entry
+}
+
+// forgetSyntaxCosts makes the graph readers read all objects again.
+func (d *Document) forgetSyntaxCosts() {
+	if d.syntaxCache == nil {
+		return
+	}
+	d.syntaxCache.mu.Lock()
+	defer d.syntaxCache.mu.Unlock()
+	for ref, entry := range d.syntaxCache.values {
+		entry.verified = false
+		d.syntaxCache.values[ref] = entry
+	}
+}
+
+// addSyntax keeps an object that a graph reader has read, while there is room.
+func (d *Document) addSyntax(ref Ref, value SyntaxValue, cost readCost) {
+	c := d.syntaxCache
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, kept := c.values[ref]; kept || c.values == nil || cost.nodes > maxGraphSyntaxWork-c.graphSpent {
+		return
+	}
+	c.graphSpent += cost.nodes
+	c.values[ref] = syntaxCacheEntry{value: value, cost: cost, verified: true}
 }
 
 // SyntaxTrailers preserves every reached trailer/xref dictionary, including
@@ -862,7 +901,7 @@ func syntaxValue(w *walker, node objectRawNode, depth int) (SyntaxValue, error) 
 		v.Source = bytes.Clone(node.data)
 		var err error
 		if node.kind == '(' {
-			v.Bytes, err = unescapeLiteralString(string(node.data[1 : len(node.data)-1]))
+			v.Bytes = appendLiteralString(nil, node.data[1:len(node.data)-1])
 		} else {
 			// ISO 32000-1 7.3.4.3: ignore PDF whitespace and pad the
 			// final low nibble with zero when the digit count is odd.

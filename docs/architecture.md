@@ -34,7 +34,10 @@ Each layer imports only layers below it.
   structure tree means for it, and how findings become an outcome.
 - `internal/facts` computes what several rules need, once per document: the structure tree walk, resolved roles, page
   content, navigation and fonts.
-- `internal/pdf`, `internal/fontprog` and `internal/raster` read bytes. They know nothing about rules.
+- `internal/pdf`, `internal/fontprog` and `internal/raster` read bytes. They know nothing about rules. A `pdf.Document`
+  keeps a bounded amount of what it has parsed and decoded, because many facts start from the same objects and pages. A
+  reader that gets a kept result still pays its full work, so what was read before never decides where a limit ends a
+  read (`internal/pdf/read_cost.go`).
 - `internal/rule` holds the types every layer shares: definitions, results, findings and the verdict. It imports the
   standard library only, so anything may import it.
 

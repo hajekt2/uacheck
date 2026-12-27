@@ -70,7 +70,8 @@ func ReadWithLimits(ctx context.Context, data []byte, limits Limits) (*Document,
 		refusedStreams:          map[Ref]int64{},
 		refusedLimitStreams:     map[Ref]int64{},
 		syntaxCache:             &syntaxObjectCache{values: make(map[Ref]syntaxCacheEntry)},
-		objectStreamPrologCache: &objectStreamPrologCache{values: make(map[int][]byte)}}
+		objectStreamPrologCache: &objectStreamPrologCache{values: make(map[int][]byte)},
+		decoded:                 &decodedStreams{values: make(map[Ref]decodedStream)}}
 	w := &walker{ctx: ctx, cpu: cpu, limits: limits, checkInput: data, doc: doc, pages: map[Ref]bool{}, active: map[Ref]bool{}}
 	if cpu.Encrypt != nil {
 		encryptionWalker := *w
@@ -262,8 +263,9 @@ type walker struct {
 	// The walk resolves them with the parser, so they reach no syntax cache and
 	// PageTreeReferences needs them kept here.
 	treeRefs []Ref
-	// work is set for a content read.
-	work *contentWork
+	// work is set for a content read, and while a meter counts.
+	work    *contentWork
+	metered bool
 	// rawTooLong is set when a raw syntax read reaches its byte limit.
 	rawTooLong bool
 }

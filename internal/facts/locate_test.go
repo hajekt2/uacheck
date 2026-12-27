@@ -1430,3 +1430,7 @@ func TestContentAfterRepeatedMCID(t *testing.T) {
 		}
 	}
 }
+
+func (r *passageReader) read(pages []pdf.Page) error {
+	return readTogether(r.ctx, r.doc, r.batches(pages))
+}

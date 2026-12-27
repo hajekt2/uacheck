@@ -143,8 +143,8 @@ func TestRenderPageTextOffMatchesRecordedMeasurement(t *testing.T) {
 
 // TestRenderRemovesTextLikeTheTextOperatorDoes is the equivalence check: a page
 // with the text-showing operators stripped from its content stream renders the
-// same as the same page with its text objects removed. It fails when the page
-// object removal breaks.
+// same as the same page with its text objects hidden. It fails when the hiding
+// breaks.
 func TestRenderRemovesTextLikeTheTextOperatorDoes(t *testing.T) {
 	for _, fixture := range loadFixtures(t) {
 		requireMatchesStrippedReference(t, fixture.Object, fixture.ID)
@@ -152,9 +152,8 @@ func TestRenderRemovesTextLikeTheTextOperatorDoes(t *testing.T) {
 }
 
 // TestRenderRemovesEveryTextObject covers pages where text is not a single last
-// object. Removing shifts the objects after the removed one, so a forward loop
-// skips objects and finally fails; the synthetic fixtures cannot show that because
-// each holds one text object, last.
+// object. Code that removes objects can skip the one after a removed object; the
+// synthetic fixtures cannot show that because each holds one text object, last.
 func TestRenderRemovesEveryTextObject(t *testing.T) {
 	form := "q 0 0 200 200 re f Q\n" +
 		"BT /F1 12 Tf 0 g 1 0 0 1 20 150 Tm (F1) Tj (F2) Tj (F3) Tj ET\n" +
@@ -383,7 +382,7 @@ func TestCloseReleasesThePool(t *testing.T) {
 }
 
 // TestRenderRemovesTextInsideForms checks the form recursion: the text lives
-// inside a Form XObject, where page-level removal alone leaves it painted.
+// inside a Form XObject, where hiding the page objects alone leaves it painted.
 func TestRenderRemovesTextInsideForms(t *testing.T) {
 	form := streamObject("<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> >> ",
 		"BT /F1 24 Tf 0 g 1 0 0 1 20 100 Tm (Form text) Tj ET")
@@ -548,11 +547,10 @@ func isDelimiter(c byte) bool {
 	}
 }
 
-// TestRenderTextRemovalDoesNotGrowGuestMemory guards the object destroy call.
-// Removing an object hands its ownership to the caller. A removed object that is
-// not destroyed stays allocated in the long-lived worker, so the guest's linear
-// memory grows with every render. Measured with destroyObject disabled: memory
-// grows from 18.0 to 22.7 MiB over the 50 renders; with destroy it stays at 18.0.
+// TestRenderTextRemovalDoesNotGrowGuestMemory guards that a closed page frees its
+// hidden text objects. An object that is not freed stays allocated in the
+// long-lived worker, so the guest's linear memory grows with every render: 1,500
+// leaked objects a render grow it from 18.0 to 22.7 MiB over the 50 renders.
 func TestRenderTextRemovalDoesNotGrowGuestMemory(t *testing.T) {
 	var content strings.Builder
 	content.WriteString("BT /F1 12 Tf 0 g\n")
@@ -578,7 +576,7 @@ func TestRenderTextRemovalDoesNotGrowGuestMemory(t *testing.T) {
 		}
 	}
 	if grown := guestMemorySize(t); grown > warm {
-		t.Fatalf("guest memory grew from %d to %d bytes over 50 renders: removed text objects are not destroyed", warm, grown)
+		t.Fatalf("guest memory grew from %d to %d bytes over 50 renders: hidden text objects are not freed", warm, grown)
 	}
 }
 

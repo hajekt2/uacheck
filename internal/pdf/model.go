@@ -111,6 +111,7 @@ type Document struct {
 	// These cache pointers are initialized by Read and shared by Document copies.
 	syntaxCache             *syntaxObjectCache
 	objectStreamPrologCache *objectStreamPrologCache
+	decoded                 *decodedStreams
 	// refusedStreams has the largest byte limit at which a stream could not be
 	// decoded, so that a stream used in many places is not tried in each of them.
 	// refusedLimitStreams records those refusals caused by a byte limit.
@@ -133,15 +134,28 @@ type syntaxObjectCache struct {
 	values map[Ref]syntaxCacheEntry
 	// largeSpent is the part of maxLargeSyntaxWork this document has used.
 	largeSpent int
+	// graphSpent is the part of maxGraphSyntaxWork this document has used.
+	graphSpent int
 }
 
 type syntaxCacheEntry struct {
 	value SyntaxValue
 	err   error
+	// cost is what a graph reader pays for the value. It is known only when verified is
+	// set: the identity of the object is proven and it was read without an error.
+	cost     readCost
+	verified bool
 }
 
 // objectStreamPrologCache avoids decoding the same object-stream header repeatedly.
 type objectStreamPrologCache struct {
 	mu     sync.Mutex
 	values map[int][]byte
+	slots  map[int][]prologSlot
+}
+
+// prologSlot is an entry in the prolog of an object stream.
+type prologSlot struct {
+	object int      // or -1 when it is no number
+	cost   readCost // of reading the prolog up to and with it
 }

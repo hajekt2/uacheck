@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/types"
@@ -57,6 +58,69 @@ func (p *objectRawProof) objectStreamProlog(objectNumber int, osd types.ObjectSt
 		cache.values[objectNumber] = prolog
 	}
 	return prolog, err
+}
+
+// inProlog reports whether the prolog of an object stream, which has count objects, names
+// the object at the index. That takes all numbers up to there.
+func (p *objectRawProof) inProlog(stream int, prolog []byte, count, index, object int) (bool, error) {
+	if p.budget == nil && p.w.doc != nil && int64(len(prolog)) < min(p.w.limits.Bytes, maxObjectScan) {
+		slots := p.w.doc.objectStreamPrologCache.slotsOf(p.w, stream, prolog, count)
+		if index < len(slots) && p.w.pay(slots[index].cost) {
+			return slots[index].object == object, nil
+		}
+	}
+	lex := objectRawLexer{w: p.w, budget: p.budget, data: prolog}
+	for i := 0; ; i++ {
+		number, err := lex.word()
+		if err != nil {
+			return false, err
+		}
+		if _, err := lex.word(); err != nil {
+			return false, err
+		}
+		if i == index {
+			parsed, err := strconv.Atoi(number)
+			return err == nil && parsed == object, nil
+		}
+	}
+}
+
+// slotsOf reads a prolog once for all objects in the stream, because each reader proves
+// each of them. It takes nothing from the walker: who uses an entry pays for it.
+func (c *objectStreamPrologCache) slotsOf(w *walker, stream int, prolog []byte, count int) []prologSlot {
+	if c == nil {
+		return nil
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if slots, ok := c.slots[stream]; ok {
+		return slots
+	}
+	free := walker{ctx: w.ctx, limits: w.limits, work: &contentWork{steps: &ContentSteps{Left: math.MaxInt}}}
+	free.limits.Nodes = math.MaxInt
+	m := free.measure()
+	lex := objectRawLexer{w: &free, data: prolog}
+	slots := make([]prologSlot, 0, min(count, len(prolog)))
+	for len(slots) < count && lex.pos < len(prolog) {
+		number, err := lex.word()
+		if err == nil {
+			_, err = lex.word()
+		}
+		if err != nil { // the context ended
+			return nil
+		}
+		slot := prologSlot{object: -1}
+		if parsed, err := strconv.Atoi(number); err == nil {
+			slot.object = parsed
+		}
+		slot.cost = m.cost()
+		slots = append(slots, slot)
+	}
+	if c.slots == nil {
+		c.slots = map[int][]prologSlot{}
+	}
+	c.slots[stream] = slots
+	return slots
 }
 
 type objectRawLexer struct {
@@ -146,13 +210,28 @@ func (l *objectRawLexer) word() (string, error) {
 // a slash they are the name: white space there ends it, so "/ A" is the empty name
 // and a word (ISO 32000-1, 7.3.5).
 func (l *objectRawLexer) regular() (string, error) {
+	token, err := l.token()
+	return string(token), err
+}
+
+// token is regular without a copy.
+func (l *objectRawLexer) token() ([]byte, error) {
 	start := l.pos
-	for l.pos < len(l.data) && !rawPDFDelimiter(l.data[l.pos]) {
+	for l.pos < len(l.data) && !pdfDelimiters[l.data[l.pos]] {
 		if err := l.step(); err != nil {
-			return "", err
+			return nil, err
 		}
 	}
-	return string(l.data[start:l.pos]), nil
+	return l.data[start:l.pos], nil
+}
+
+// objectNumber reads a number of a reference, or reports false.
+func objectNumber(token []byte) (int, bool) {
+	if len(token) == 0 || token[0] > '9' { // most tokens are words
+		return 0, false
+	}
+	n, err := strconv.Atoi(string(token))
+	return n, err == nil && n >= 0
 }
 
 // Skip nested lexical values without interpreting their hex/text/stream payloads.
@@ -257,15 +336,15 @@ func (l *objectRawLexer) value(depth int) (objectRawNode, error) {
 		if err := l.step(); err != nil {
 			return n, err
 		}
-		if _, err := l.regular(); err != nil {
+		if _, err := l.token(); err != nil {
 			return n, err
 		}
 	default:
-		word, err := l.word()
+		word, err := l.token()
 		if err != nil {
 			return n, err
 		}
-		if word == "" {
+		if len(word) == 0 {
 			// The PDF reader can discard an isolated closing delimiter in an
 			// unselected slot. Preserve it as opaque input so raw census of
 			// neighboring selected fields does not turn that discard into a
@@ -280,19 +359,23 @@ func (l *objectRawLexer) value(depth int) (objectRawNode, error) {
 		} else {
 			// Reference lookahead must not consume the next independent array value.
 			after := l.pos
-			object, e := strconv.Atoi(word)
-			if e == nil && object >= 0 {
-				generationWord, err := l.word()
+			if object, ok := objectNumber(word); ok {
+				if err := l.space(); err != nil {
+					return n, err
+				}
+				word, err := l.token()
 				if err != nil {
 					return n, err
 				}
-				generation, e := strconv.Atoi(generationWord)
-				if e == nil && generation >= 0 {
-					end, err := l.word()
+				if generation, ok := objectNumber(word); ok {
+					if err := l.space(); err != nil {
+						return n, err
+					}
+					end, err := l.token()
 					if err != nil {
 						return n, err
 					}
-					if end == "R" {
+					if string(end) == "R" {
 						n.kind = 'r'
 						n.ref = &Ref{Object: object, Generation: generation}
 					} else {
@@ -354,19 +437,8 @@ func (p *objectRawProof) object(ref Ref) (objectRawNode, bool, error) {
 		if err != nil {
 			return objectRawNode{}, false, err
 		}
-		lex := objectRawLexer{w: p.w, budget: p.budget, data: prolog}
-		for i := 0; i <= index; i++ {
-			number, err := lex.word()
-			if err != nil {
-				return objectRawNode{}, false, err
-			}
-			if _, err := lex.word(); err != nil {
-				return objectRawNode{}, false, err
-			}
-			parsedNumber, parseErr := strconv.Atoi(number)
-			if i == index && (parseErr != nil || parsedNumber != ref.Object) {
-				return objectRawNode{}, false, nil
-			}
+		if named, err := p.inProlog(*entry.ObjectStream, prolog, len(osd.ObjArray), index, ref.Object); err != nil || !named {
+			return objectRawNode{}, false, err
 		}
 	} else {
 		if entry.Offset == nil || *entry.Offset < 0 || *entry.Offset >= int64(len(p.w.checkInput)) {
@@ -440,19 +512,8 @@ func (p *objectRawProof) physicalIdentity(ref Ref) (bool, error) {
 		if err != nil {
 			return false, err
 		}
-		lex := objectRawLexer{w: p.w, budget: p.budget, data: prolog}
-		for i := 0; i <= index; i++ {
-			number, err := lex.word()
-			if err != nil {
-				return false, err
-			}
-			if _, err := lex.word(); err != nil {
-				return false, err
-			}
-			parsedNumber, parseErr := strconv.Atoi(number)
-			if i == index && (parseErr != nil || parsedNumber != ref.Object) {
-				return false, nil
-			}
+		if named, err := p.inProlog(*entry.ObjectStream, prolog, len(osd.ObjArray), index, ref.Object); err != nil || !named {
+			return false, err
 		}
 		return true, nil
 	}

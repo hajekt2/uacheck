@@ -370,6 +370,13 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 	budget := contentScanLimit
 	scanner := pdf.NewContentScanner(holder.data, &budget)
 	var runs []pdfRun
+	if depth == 0 { // most texts of a page are in its own content
+		shows := 0
+		for _, codes := range w.decoded {
+			shows += len(codes)
+		}
+		runs = make([]pdfRun, 0, shows)
+	}
 	var stack []textState
 	var marked []markedSlot
 	inheritedArtifact := inherited.artifactOpen()
@@ -968,6 +975,13 @@ func sixNumbersValue(v pdf.SyntaxValue) (matrix, bool) {
 }
 
 func joinAdjacentStrings(items []pdf.SyntaxValue) []pdf.SyntaxValue {
+	adjacent := false
+	for i := 1; i < len(items) && !adjacent; i++ {
+		adjacent = items[i-1].Kind == "string" && items[i].Kind == "string"
+	}
+	if !adjacent {
+		return items
+	}
 	joined := make([]pdf.SyntaxValue, 0, len(items))
 	var run []byte
 	open := false
