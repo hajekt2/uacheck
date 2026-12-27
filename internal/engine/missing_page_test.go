@@ -73,12 +73,12 @@ func TestMissingPageKeepsOtherAnswers(t *testing.T) {
 	}
 	always := map[string]answer{
 		"figure-alternative-text":     {fail, rule.Counts{Failed: 2}, "fail alternative-text-empty, fail alternative-text-missing"},
-		"content-tagged-or-artifact":  {fail, rule.Counts{Passed: 5, Failed: 2}, "fail untagged-text, fail untagged-path"},
 		"artifact-content-not-tagged": {pass, rule.Counts{Passed: 3}, ""},
 		// The file, its structure and the page: a missing page link is no matter of syntax.
 		"pdf-syntax": {pass, rule.Counts{Passed: 3}, ""},
 	}
 	known := map[string]answer{
+		"content-tagged-or-artifact":           {fail, rule.Counts{Passed: 5, Failed: 2}, "fail untagged-text, fail untagged-path"},
 		"figure-bounding-box":                  {fail, rule.Counts{Failed: 2}, "fail bounding-box-missing, fail bounding-box-missing"},
 		"structure-elements-well-formed":       {pass, rule.Counts{Passed: 7}, ""},
 		"structure-elements-know-their-parent": {pass, rule.Counts{Passed: 4}, ""},
@@ -86,6 +86,7 @@ func TestMissingPageKeepsOtherAnswers(t *testing.T) {
 	}
 	missing := func(wellFormedCode string) map[string]answer {
 		return map[string]answer{
+			"content-tagged-or-artifact":           {fail, rule.Counts{Passed: 5, Failed: 2}, "fail untagged-text, fail untagged-path, undecided page-unknown"},
 			"figure-bounding-box":                  {fail, rule.Counts{Failed: 1}, "fail bounding-box-missing, undecided figure-pages-unknown"},
 			"structure-elements-well-formed":       {rule.OutcomeWarn, rule.Counts{Passed: 6, Warned: 1}, "warn " + wellFormedCode},
 			"structure-elements-know-their-parent": {pass, rule.Counts{Passed: 4}, ""},
@@ -158,7 +159,11 @@ func TestLooseContentIsCountedCompletely(t *testing.T) {
 					totalItems += n
 				}
 			}
-			if len(r.Findings) != 2*tt.pages || totalItems != failed || len(r.Dropped) != 0 {
+			findings := 2 * tt.pages
+			if page == "" {
+				findings++ // it is not known which text the element means
+			}
+			if len(r.Findings) != findings || totalItems != failed || len(r.Dropped) != 0 {
 				t.Errorf("%+v, page %q: findings %d (items=%d, want %d), dropped %v", tt, page, len(r.Findings), totalItems, failed, r.Dropped)
 			}
 		}

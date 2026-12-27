@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"ua1.dev/uacheck/internal/pdf"
 )
@@ -130,9 +131,11 @@ type ContentMarking struct {
 	TaggedInArtifactGaps     []ContentMarkingGap
 	TaggedInArtifactGapDrops int
 
-	// marked has the sequences that let content pass because the parent tree names an element for
-	// them, for UnlistedContent.
-	marked []markedLeaf
+	// Both are for UnlistedText. Unlisted has the sequences that let content pass because the
+	// parent tree names an element for them, while no element is known to list them, and why that
+	// is not certain. Repeated has those that an element lists and that are there again.
+	unlisted map[markedLeaf]string
+	repeated map[markedLeaf]bool
 
 	forms   formMarks   // for FormUses
 	choices *choices    // for FormUses
@@ -156,7 +159,11 @@ func (d *Document) ContentMarking(ctx context.Context) (*ContentMarking, error) 
 	if d.contentMarking != nil {
 		return d.contentMarking, nil
 	}
-	out, err := readContentMarking(ctx, d.PDF)
+	tree, err := d.Tree(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := readContentMarking(ctx, d.PDF, tree.contentListing())
 	if err != nil {
 		return nil, err
 	}
@@ -192,6 +199,7 @@ type mcFrame struct {
 	isArtifact bool
 	mcid       *int // set when BDC has integer MCID in page stream
 	inForm     bool
+	stream     pdf.Ref // the form that has the sequence, or that the frame stands for as a whole
 	assoc      State
 	assocWhy   string
 	elemRef    *pdf.Ref
@@ -277,7 +285,8 @@ type contentMarkingReader struct {
 	budgetHit    bool
 
 	parentIndex
-	links *structureLinks // only for the content of appearances
+	links   *structureLinks // only for the content of appearances
+	listing *contentListing // only for the content of pages
 	// What all contents that the reader reads share. Without choices nobody asks for them.
 	choices   *choices
 	looseLeft *int
@@ -360,8 +369,9 @@ func (r *contentMarkingReader) startPage() {
 	r.pageDroppedUntaggedGaps, r.pageDroppedArtifactGaps, r.pageDroppedTaggedGaps = nil, nil, nil
 }
 
-func readContentMarking(ctx context.Context, doc *pdf.Document) (*ContentMarking, error) {
+func readContentMarking(ctx context.Context, doc *pdf.Document, listing *contentListing) (*ContentMarking, error) {
 	r := newContentMarkingReader(ctx, doc, maxMarkingSteps)
+	r.listing, r.out.unlisted, r.out.repeated = listing, map[markedLeaf]string{}, map[markedLeaf]bool{}
 
 	if !r.pageTreeComplete() {
 		if err := r.stopped(); err != nil {
@@ -1017,6 +1027,11 @@ func (r *contentMarkingReader) scanStream(
 	inPath := false
 	inlineState := 0 // 0=none, 1=after BI, 2=after ID
 	compatDepth := 0
+	var form pdf.Ref
+	if formRef != nil {
+		form = *formRef
+	}
+	numbers := map[int]bool{}
 
 	for r.stopped() == nil && !r.budgetHit {
 		op, operands, more, err := scanner.Next()
@@ -1210,6 +1225,13 @@ func (r *contentMarkingReader) scanStream(
 			if formRef != nil {
 				r.links.mark(*formRef, &frame)
 				r.out.forms.mark(*formRef, frame, r.looseLeft)
+			}
+			frame.stream = form
+			if leaf := (markedLeaf{pageNum, form, frame.number}); frame.numbered && r.listing.has(leaf) {
+				if numbers[frame.number] {
+					r.out.repeated[leaf] = true
+				}
+				numbers[frame.number] = true
 			}
 			*stack = append(*stack, frame)
 			r.checkMarkedStart(pageNum, formRef, formOrd, *stack)
@@ -1500,6 +1522,7 @@ func (r *contentMarkingReader) invokeXObject(
 				})
 			} else {
 				r.out.TaggedPassed++
+				r.checkListed(pageNum, append(slices.Clip(*stack), mcFrame{assoc: Present, stream: xobjRef}))
 			}
 		case Unknown:
 			// Inside an Artifact it still passes 01-005; otherwise 01-005 is undecided
@@ -1570,6 +1593,7 @@ func (r *contentMarkingReader) invokeXObject(
 			}
 			*stack = append(*stack, mcFrame{
 				inForm:  true,
+				stream:  xobjRef,
 				assoc:   Present,
 				elemRef: objAssoc.elemRef,
 			})
@@ -1621,30 +1645,33 @@ func stackOwners(stack []mcFrame) (hasArtifact, hasTagged bool, owner *mcFrame, 
 	return hasArtifact, hasTagged, owner, hasUnknownTagged, unknownWhy
 }
 
-// markedLeaf is a marked-content sequence around content. Stream is the form that has the content,
-// and zero for the page.
-type markedLeaf struct {
-	page   int
-	stream pdf.Ref
-	mcid   int
-}
-
-func (m *ContentMarking) addMarked(page int, form *pdf.Ref, frame *mcFrame) {
-	leaf := markedLeaf{page: page, mcid: frame.number}
-	if form != nil && frame.inForm {
-		leaf.stream = *form
+// checkListed is for content that the parent tree gives to an element. It notes what no element
+// lists. The last frame is that of the innermost element.
+func (r *contentMarkingReader) checkListed(pageNum int, stack []mcFrame) {
+	if r.listing == nil {
+		return
 	}
-	if n := len(m.marked); n == 0 || m.marked[n-1] != leaf {
-		m.marked = append(m.marked, leaf)
+	state, why := r.listing.lists(pageNum, stack)
+	if state == Present {
+		return
+	}
+	_, _, owner, _, _ := stackOwners(stack)
+	if !owner.numbered {
+		r.addUntaggedGap(pageNum, cmp.Or(why, WhyUnlistedObject), 0)
+		return
+	}
+	leaf := markedLeaf{pageNum, owner.stream, owner.number}
+	if before, ok := r.out.unlisted[leaf]; !ok || before != "" {
+		r.out.unlisted[leaf] = why
 	}
 }
 
 func (r *contentMarkingReader) checkLeaf(pageNum int, formRef *pdf.Ref, formOrd int, kind ContentLeafKind, stack []mcFrame) {
-	hasArt, hasTag, owner, hasUnknownTag, unknownWhy := stackOwners(stack)
+	hasArt, hasTag, _, hasUnknownTag, unknownWhy := stackOwners(stack)
 	if hasArt || hasTag {
 		r.out.LeavesPassed++
 		if !hasArt {
-			r.out.addMarked(pageNum, formRef, owner)
+			r.checkListed(pageNum, stack)
 		}
 		return
 	}

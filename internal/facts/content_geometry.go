@@ -126,8 +126,10 @@ type PaintedItem struct {
 	TextWhy          string
 	HasReadableNonWS bool
 	HasNonWS         bool
-	// Painted says whether the rendering mode of a text run paints it.
-	Painted State
+	// Shown says whether a text run can be seen, as far as its rendering mode, the clipping path
+	// and the visible page tell. ShownWhy is the reason when that is not known.
+	Shown    State
+	ShownWhy string
 
 	// Font, Size and Baseline say how a text run looks. Size is the font size in the user
 	// space of the page, after all scaling, and Baseline the height of its line there.
@@ -1462,10 +1464,12 @@ type geoGraphicsState struct {
 	hScale    float64
 	leading   float64
 	rise      float64
+	clip      geoClip
 }
 
-func initialGeoGraphicsState() geoGraphicsState {
+func initialGeoGraphicsState(pg *PageGeometry) geoGraphicsState {
 	return geoGraphicsState{
+		clip:      pageClip(pg),
 		ctm:       geoIdentity(),
 		lineWidth: 1.0,
 		hScale:    100.0,
@@ -1650,7 +1654,7 @@ func (r *geoReader) readPages(pages []pdf.Page) error {
 			r.resCache = map[pdf.Ref]geoCachedResources{}
 			r.propCache = map[geoPropKey]geoMarkedProps{}
 			r.pageItems = 0
-			state := initialGeoGraphicsState()
+			state := initialGeoGraphicsState(pg)
 			var open []*MarkedSequence
 			active := map[pdf.Ref]bool{}
 			itemCounter := 0
@@ -1734,6 +1738,13 @@ func (r *geoReader) scanContext(
 	var gStack []geoGraphicsState
 	tm, tlm := geoIdentity(), geoIdentity()
 	var curPath [][2]float64
+	clips, curved, textClips := false, false, false // by the current path and the current text object
+	endPath := func() {
+		if clips {
+			state.clip = state.clip.to(curPath, curved, state.ctm)
+		}
+		curPath, clips, curved = curPath[:0], false, false
+	}
 	var laterTextBoxWhy string
 
 	markedIdx, textIdx, imageIdx := 0, 0, 0
@@ -1791,6 +1802,9 @@ scanLoop:
 			laterTextBoxWhy = ""
 		case "ET":
 			laterTextBoxWhy = ""
+			if textClips { // from here on (ISO 32000-1, 9.3.6)
+				state.clip.why, textClips = WhyClipped, false
+			}
 		case "Tf":
 			if len(operands) == 2 {
 				if sz, ok := syntaxNumber(operands[1]); ok && allFinite(sz) {
@@ -1959,7 +1973,9 @@ scanLoop:
 				laterTextBoxWhy = boxWhy
 			}
 			if item != nil {
-				item.Painted = paintedText(span.RenderingMode)
+				if r.showText(item, c.Page, span, state.clip) {
+					textClips = true
+				}
 				r.addTextStyle(item, c.Page, span, geoMatrixMul(shownAt, state.ctm))
 				recordFormBox(item.Box)
 				if len(*open) > 0 {
@@ -1976,6 +1992,7 @@ scanLoop:
 				}
 			}
 		case "c":
+			curved = true
 			if len(operands) == 6 {
 				for i := 0; i < 6; i += 2 {
 					x, okX := syntaxNumber(operands[i])
@@ -1986,6 +2003,7 @@ scanLoop:
 				}
 			}
 		case "v", "y":
+			curved = true
 			if len(operands) == 4 {
 				for i := 0; i < 4; i += 2 {
 					x, okX := syntaxNumber(operands[i])
@@ -2005,11 +2023,11 @@ scanLoop:
 					curPath = append(curPath, [2]float64{x, y}, [2]float64{x + w, y}, [2]float64{x + w, y + h}, [2]float64{x, y + h})
 				}
 			}
-		case "h", "W", "W*":
-			// Close subpath or set clipping path: never aborts on empty path.
+		case "h":
+		case "W", "W*":
+			clips = true // once the path ends
 		case "n":
-			// Clipping path end no-op: clears current path without painting.
-			curPath = curPath[:0]
+			endPath()
 		case "S", "s", "f", "F", "f*", "B", "B*", "b", "b*":
 			// Empty-path paint (e.g. "f s", "re f h") is a harmless no-op.
 			if len(curPath) > 0 {
@@ -2018,8 +2036,8 @@ scanLoop:
 				if len(*open) > 0 {
 					r.appendItem(pg, (*open)[len(*open)-1], item)
 				}
-				curPath = curPath[:0]
 			}
+			endPath()
 		case "sh":
 			// Shading paints within the current clipping path or shading BBox.
 			if len(*open) > 0 {
@@ -2246,6 +2264,9 @@ func (r *geoReader) handleDo(
 		// ISO 32000-1, 8.10.1: save graphics state around Do and concatenate Form Matrix with CTM.
 		formState := state
 		formState.ctm = geoMatrixMul(formMatrix, state.ctm)
+		bbox, _ := r.get(d, "BBox", "array")
+		area, hasArea := readRectArray(r.source, bbox.Array)
+		formState.clip = state.clip.to(area.corners(), !hasArea, formState.ctm)
 		active[objRef] = true
 		var subBox Rect
 		subBox.X0 = math.NaN()
@@ -2254,13 +2275,9 @@ func (r *geoReader) handleDo(
 		if !math.IsNaN(subBox.X0) {
 			r.recordXObjectBox(pg.Page, objRef, subBox)
 			recordFormBox(&subBox)
-		} else if bboxVal, bWhy := r.get(d, "BBox", "array"); bWhy == "" && bboxVal.Kind == "array" {
-			if bRect, ok := readRectArray(r.source, bboxVal.Array); ok {
-				if transformed, ok := geoRectFromPoints([][2]float64{
-					{bRect.X0, bRect.Y0}, {bRect.X1, bRect.Y0}, {bRect.X1, bRect.Y1}, {bRect.X0, bRect.Y1},
-				}, formState.ctm); ok {
-					r.recordXObjectBox(pg.Page, objRef, transformed)
-				}
+		} else if hasArea {
+			if transformed, ok := geoRectFromPoints(area.corners(), formState.ctm); ok {
+				r.recordXObjectBox(pg.Page, objRef, transformed)
 			}
 		}
 		return complete

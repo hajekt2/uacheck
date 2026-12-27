@@ -11,14 +11,15 @@ import (
 	"ua1.dev/uacheck/internal/rules/structure"
 )
 
-// markedPDF is like pdftest.Tagged, but its pages have StructParents. Object 8 is the form Fm.
+// markedPDF is like pdftest.Tagged, but its pages have StructParents. Object 8 is the form Fm. F is a
+// simple font and T a Type 3 font.
 func markedPDF(root string, contents []string, objects ...string) []byte {
 	var kids strings.Builder
 	var pages []string
 	for i, content := range contents {
 		fmt.Fprintf(&kids, "%d 0 R ", 5+2*i)
 		pages = append(pages,
-			fmt.Sprintf("<< /Type /Page /Parent 2 0 R /StructParents %d /Contents %d 0 R /Resources << /Font << /F 4 0 R >> /XObject << /Fm 8 0 R >> >> >>", 10*i, 6+2*i),
+			fmt.Sprintf("<< /Type /Page /Parent 2 0 R /StructParents %d /Contents %d 0 R /Resources << /Font << /F 4 0 R /T %d 0 R >> /XObject << /Fm 8 0 R >> >> >>", 10*i, 6+2*i, 5+2*len(contents)+len(objects)),
 			pdftest.Stream("", content))
 	}
 	return pdftest.Serialize(slices.Concat([]string{
@@ -26,7 +27,10 @@ func markedPDF(root string, contents []string, objects ...string) []byte {
 		fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d /MediaBox [0 0 200 200] >>", kids.String(), len(contents)),
 		"<< /Type /StructTreeRoot " + root + " >>",
 		"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-	}, pages, objects))
+	}, pages, objects, []string{
+		fmt.Sprintf("<< /Type /Font /Subtype /Type3 /FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] /FirstChar 97 /LastChar 97 /Widths [1000] /Encoding << /Differences [97 /a] >> /CharProcs << /a %d 0 R >> /Resources << >> >>", 6+2*len(contents)+len(objects)),
+		pdftest.Stream("", "1000 0 d0 0 0 1000 1000 re f"),
+	}))
 }
 
 // Content belongs to the structure tree when an element refers to it. The parent tree names an
@@ -37,10 +41,11 @@ func TestTextThatNoElementLists(t *testing.T) {
 		lost  = "/P << /MCID 1 >> BDC %s EMC"
 		text  = "BT /F 12 Tf 20 80 Td (Two) Tj ET"
 		// The paragraph is object 7, and object 8 is for the tests.
-		root    = "/K 7 0 R /ParentTree << /Nums [0 [7 0 R 7 0 R 7 0 R] 1 [7 0 R]] >>"
+		root    = "/K 7 0 R /ParentTree << /Nums [0 [7 0 R 7 0 R 7 0 R] 1 [7 0 R] 2 [7 0 R 7 0 R] 3 7 0 R] >>"
 		element = "<< /Type /StructElem /S /P /P 3 0 R /Pg 5 0 R /K %s >>"
 	)
 	form := pdftest.Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 200] /StructParents 1 /Resources << /Font << /F 4 0 R >> >>", "/P << /MCID 0 >> BDC "+text+" EMC")
+	whole := strings.Replace(form, "/StructParents 1", "/StructParent 3", 1)
 	for _, tt := range []struct {
 		name, content, kids string
 		object              string
@@ -70,13 +75,39 @@ func TestTextThatNoElementLists(t *testing.T) {
 
 		{"form listed by its stream", "EMC /Fm Do /Artifact BMC", "[0 << /Type /MCR /Pg 5 0 R /Stm 8 0 R /MCID 0 >>]", form, "pass", rule.Counts{Passed: 2}},
 		{"form listed as a whole", "EMC /Fm Do /Artifact BMC", "[0 << /Type /OBJR /Pg 5 0 R /Obj 8 0 R >>]", form, "pass", rule.Counts{Passed: 2}},
-		{"form listed by the page", "EMC /Fm Do /Artifact BMC", "0", form, "pass", rule.Counts{Passed: 2}},
+		// A number alone means the content of the page (ISO 32000-1, 14.7.4.2).
+		{"form listed by the page", "EMC /Fm Do /Artifact BMC", "0", form, "fail text-not-in-structure-tree", rule.Counts{Passed: 1, Failed: 1}},
 		{"form not listed", "EMC /Fm Do /Artifact BMC", "[1]", form, "fail text-not-in-structure-tree text-not-in-structure-tree", rule.Counts{Failed: 2}},
+		{"form in an unlisted form", "EMC /Fm Do /Artifact BMC", "[0 << /Type /MCR /Pg 5 0 R /Stm 8 0 R /MCID 0 >>]",
+			pdftest.Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 200] /StructParents 2 /Resources << /XObject << /In 9 0 R >> >>", "/P << /MCID 1 >> BDC /In Do EMC"),
+			"fail text-not-in-structure-tree", rule.Counts{Passed: 1, Failed: 1}},
+		{"form that only the parent tree has", "EMC /Fm Do /Artifact BMC", "0", whole, "undecided object-not-in-structure-tree", rule.Counts{Passed: 2}},
+		{"form in a listed sequence", "/Fm Do", "[0 1]", whole, "pass", rule.Counts{Passed: 2}},
+
+		{"the stream of the page", text, "[0 << /Type /MCR /Pg 5 0 R /Stm 6 0 R /MCID 1 >>]", "", "pass", rule.Counts{Passed: 2}},
+		{"the stream of the page without the page", text, "[0 << /S /P /K << /Type /MCR /Stm 6 0 R /MCID 1 >> >>]", "", "undecided page-unknown", rule.Counts{Passed: 2}},
+		{"a page that is none", text, "[0 << /Type /MCR /Pg 4 0 R /MCID 1 >>]", "", "undecided page-unknown", rule.Counts{Passed: 2}},
+		{"two texts with one number", "EMC /P << /MCID 0 >> BDC " + text, "0", "", "undecided mcid-repeated", rule.Counts{Passed: 2}},
+		{"a number again for nothing", "EMC /P << /MCID 0 >> BDC", "0", "", "pass", rule.Counts{Passed: 1}},
+
+		// Only mode 3 hides text in a Type 3 font (ISO 32000-1, 9.3.6).
+		{"glyphs of a Type 3 font", "BT 7 Tr /T 12 Tf 20 80 Td (a) Tj ET", "0", "", "fail text-not-in-structure-tree", rule.Counts{Passed: 1, Failed: 1}},
+		{"invisible glyphs of a Type 3 font", "BT 3 Tr /T 12 Tf 20 80 Td (a) Tj ET", "0", "", "pass", rule.Counts{Passed: 2}},
+
+		{"clipped away", "q 0 0 1 1 re W n " + text + " Q", "0", "", "pass", rule.Counts{Passed: 2}},
+		{"in a clip", "q 10 70 100 30 re W n " + text + " Q", "0", "", "fail text-not-in-structure-tree", rule.Counts{Passed: 1, Failed: 1}},
+		{"in a clip drawn with lines", "q 10 70 m 110 70 l 110 100 l 10 100 l h W* n " + text + " Q", "0", "", "fail text-not-in-structure-tree", rule.Counts{Passed: 1, Failed: 1}},
+		{"in two clips", "q 10 70 5 30 re W n 100 70 5 30 re W n " + text + " Q", "0", "", "pass", rule.Counts{Passed: 2}},
+		{"at the edge of a clip", "q 10 70 15 30 re W n " + text + " Q", "0", "", "undecided text-clipped", rule.Counts{Passed: 2}},
+		{"in a clip of another shape", "q 10 70 m 110 70 l 110 100 l h W n " + text + " Q", "0", "", "undecided text-clipped", rule.Counts{Passed: 2}},
+		{"after a clip of text", "q BT 7 Tr /F 12 Tf 20 80 Td (Two) Tj ET 0 Tr " + text + " Q", "0", "", "undecided text-clipped", rule.Counts{Passed: 3}},
+		{"after a clip", "q 0 0 1 1 re W n Q " + text, "0", "", "fail text-not-in-structure-tree", rule.Counts{Passed: 1, Failed: 1}},
+		{"outside the area of its form", "EMC /Fm Do /Artifact BMC", "0", strings.Replace(form, "[0 0 200 200]", "[0 0 200 50]", 1), "pass", rule.Counts{Passed: 2}},
 	} {
 		if tt.object == "" {
 			tt.object = "null"
 		}
-		data := markedPDF(root, []string{shown + fmt.Sprintf(lost, tt.content)}, fmt.Sprintf(element, tt.kids), tt.object)
+		data := markedPDF(root, []string{shown + fmt.Sprintf(lost, tt.content)}, fmt.Sprintf(element, tt.kids), tt.object, form)
 		res := runAndValidate(t, structure.ContentTaggedOrArtifact, data)
 		got := []string{string(res.Outcome)}
 		for _, f := range res.Findings {

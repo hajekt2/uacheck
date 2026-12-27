@@ -91,21 +91,11 @@ func boldName(name string) bool {
 	return false
 }
 
-// paintedText says whether text in a rendering mode is painted: mode 3 leaves it out, and mode 7
-// only clips with it.
-func paintedText(mode pdf.GraphSlot) State {
-	painted := rendered(mode, Present)
-	if painted == Present && *mode.Value.Integer == 7 {
-		return Absent
-	}
-	return painted
-}
-
 // addTextStyle fills Font, Size and Baseline of a text run. The matrix leads from the
 // text space at the start of the run to the page.
 func (r *geoReader) addTextStyle(item *PaintedItem, page pdf.Ref, span pdf.TextSpan, m geoMatrix) {
 	if span.Font.Resource == nil || span.Font.Size == nil || *span.Font.Resource >= len(r.content.Fonts.Resources) ||
-		item.Painted != Present {
+		rendered(span.RenderingMode, Present) != Present || *span.RenderingMode.Value.Integer == 7 {
 		return
 	}
 	font, why := r.loadFont(page, *span.Font.Resource)
