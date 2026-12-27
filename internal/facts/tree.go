@@ -3,7 +3,6 @@ package facts
 import (
 	"bytes"
 	"context"
-	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -220,7 +219,6 @@ type treeReader struct {
 	// unless what lists them is listed again elsewhere.
 	inPrivate     []repeat
 	pages         map[pdf.Ref]int
-	pageStreams   map[pdf.Ref][]int // see pagesOf
 	strings       map[stringKey]Entry
 	suspectArrays map[suspectArrayKey]bool // malformed /Obj arrays already walked
 	suspectObjRef map[pdf.Ref]bool         // indirect /Obj arrays already walked
@@ -731,40 +729,7 @@ func (r *treeReader) contentReference(e *Element, d dict) {
 	if stream.Kind == "" { // in the content of the page
 		stream.ref = nil
 	}
-	page := r.page(e, d)
-	if stream.ref != nil {
-		// The content of a page may be named as a stream too, although it needs no Stm (ISO
-		// 32000-1, Table 324). Its numbers are those of the page.
-		if pages := r.pagesOf(*stream.ref); len(pages) > 0 {
-			stream.ref = nil
-			if !slices.Contains(pages, page) {
-				page = 0
-			}
-		}
-	}
-	r.markedContent(e, id, page, stream.ref)
-}
-
-// pagesOf returns the pages that have a stream in their Contents.
-func (r *treeReader) pagesOf(stream pdf.Ref) []int {
-	if r.pageStreams == nil {
-		r.pageStreams = map[pdf.Ref][]int{}
-		for i, page := range r.doc.Pages {
-			d, _ := r.resolve(reference(page.ObjectRef), "dictionary")
-			contents, _ := r.get(r.newDict(d), "Contents", "stream", "array")
-			parts := []value{contents}
-			for _, raw := range contents.Array {
-				part, _ := r.resolve(raw, "stream")
-				parts = append(parts, part)
-			}
-			for _, part := range parts {
-				if part.Kind == "stream" && part.ref != nil {
-					r.pageStreams[*part.ref] = append(r.pageStreams[*part.ref], i+1)
-				}
-			}
-		}
-	}
-	return r.pageStreams[stream]
+	r.markedContent(e, id, r.page(e, d), stream.ref)
 }
 
 func (r *treeReader) objectReference(e *Element, d dict) {

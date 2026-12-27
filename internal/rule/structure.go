@@ -39,7 +39,7 @@ var structureRules = []Definition{
 	conformance(Definition{
 		ID:          "content-tagged-or-artifact",
 		Title:       "All content is tagged or an artifact",
-		Description: "Every piece of page content either belongs to the structure tree or is marked as an artifact. Content belongs to the structure tree when a structure element refers to it (ISO 32000-1, 14.7.4); an entry in the parent tree alone is not enough. Visible text without such a reference fails. For images and drawings without one the answer is undecided, because they may show nothing of their own.",
+		Description: "Every piece of page content either belongs to the structure tree or is marked as an artifact. Content belongs to the structure tree when a structure element refers to it (ISO 32000-1, 14.7.4); an entry in the parent tree alone is not enough. Text without such a reference fails, whether it can be seen or not. For images and drawings with an entry in the parent tree only, the answer is undecided, because they may show nothing of their own.",
 		Clause:      "7.1", Conditions: []string{"01-005"},
 		Remediation: "Tag meaningful content with a structure element and mark decoration, headers and footers as artifacts.",
 	}),

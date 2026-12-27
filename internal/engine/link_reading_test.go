@@ -117,7 +117,7 @@ func TestFiguresWithoutAPageLeaveRulesUndecided(t *testing.T) {
 		"structure-elements-well-formed":     {rule.OutcomeWarn, rule.Counts{Passed: 9, Warned: 3}},
 		parentTree:                           {rule.OutcomeUndecided, rule.Counts{Passed: 2}},
 		"document-title-not-path":            nothingToCheck,
-		"content-tagged-or-artifact":         {rule.OutcomeFail, rule.Counts{Passed: 6, Failed: 2}},
+		"content-tagged-or-artifact":         {rule.OutcomeFail, rule.Counts{Passed: 3, Failed: 2}},
 		"marked-content-sits-legal-position": nothingToCheck,
 		"artifact-content-not-tagged":        passes(5),
 	})
