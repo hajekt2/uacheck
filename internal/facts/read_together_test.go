@@ -30,6 +30,7 @@ func TestTextsAndGeometryReadTogether(t *testing.T) {
 		return doc
 	}
 	together, alone := open(), open()
+	together.ExpectContentGeometry()
 	tree, err := together.Tree(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -67,10 +68,12 @@ func TestTextsAndGeometryReadTogether(t *testing.T) {
 	if !reflect.DeepEqual(together.contentGeometry.Pages, geometry.Pages) || len(geometry.Pages) != len(pages) {
 		t.Error("the geometry differs when the texts are read with it")
 	}
-	alone.contentGeometry = geometry // so that the texts are read alone
 	want, err := tree.passages(t.Context())
 	if err != nil {
 		t.Fatal(err)
+	}
+	if alone.contentGeometry != nil {
+		t.Fatal("the geometry was read for nobody")
 	}
 	for i := range want {
 		if !reflect.DeepEqual(texts[i], want[i]) || string(want[i].text) == "" {

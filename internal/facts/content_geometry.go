@@ -340,6 +340,7 @@ func (d *Document) ContentGeometry(ctx context.Context) (*ContentGeometry, error
 	}
 	// Nearly every document needs the text of its elements too, and that has the same pages
 	// to read. So this reads both.
+	d.ExpectContentGeometry()
 	if len(tree.contents) > 0 {
 		if _, err := tree.located(ctx); err != nil {
 			return nil, err
@@ -651,6 +652,15 @@ func (g *ContentGeometry) mergedBox(key geoElementMCIDKey, seqs []*MarkedSequenc
 	}
 	g.mcidBoxes[key] = out
 	return out
+}
+
+// ExpectContentGeometry says that ContentGeometry will be asked for. The first reader of the
+// texts of the elements then reads the geometry along. Without this call it reads only the
+// pages that have elements.
+func (d *Document) ExpectContentGeometry() {
+	if d != nil {
+		d.expectGeometry = true
+	}
 }
 
 // buildContentGeometry builds ContentGeometry for doc.

@@ -112,8 +112,6 @@ type Document struct {
 	syntaxCache             *syntaxObjectCache
 	objectStreamPrologCache *objectStreamPrologCache
 	decoded                 *decodedStreams
-	content                 *keptContent
-	sources                 map[int]ObjectSource // the Objects by their number, for readSources
 	// refusedStreams has the largest byte limit at which a stream could not be
 	// decoded, so that a stream used in many places is not tried in each of them.
 	// refusedLimitStreams records those refusals caused by a byte limit.

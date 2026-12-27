@@ -42,6 +42,7 @@ type Document struct {
 	catalogLanguage    *CatalogLanguage
 	contentLanguage    *ContentLanguage
 	contentGeometry    *ContentGeometry
+	expectGeometry     bool
 	contentMarking     *ContentMarking
 	readingPages       []ReadingPage
 	formUses           *FormUses

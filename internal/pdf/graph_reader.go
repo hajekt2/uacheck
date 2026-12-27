@@ -105,20 +105,8 @@ func (g *graphReader) charge(depth int) bool {
 	return g.err == nil
 }
 
-// readSources indexes where the objects are. All readers of a document share one index,
-// and each pays for all objects, or reads as many as it can pay for.
+// readSources indexes where the objects are.
 func (g *graphReader) readSources(objects []ObjectSource) {
-	doc := g.w.doc
-	if doc.sources == nil {
-		doc.sources = make(map[int]ObjectSource, len(objects))
-		for _, source := range objects {
-			doc.sources[source.Object] = source
-		}
-	}
-	if g.err == nil && g.w.pay(readCost{nodes: len(objects), steps: len(objects)}) {
-		g.sources = doc.sources
-		return
-	}
 	for _, source := range objects {
 		if !g.charge(0) {
 			break

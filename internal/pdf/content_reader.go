@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"slices"
 	"strings"
 )
 
@@ -263,20 +262,34 @@ func (d *Document) contentSyntax(ctx context.Context, structure *StructureFacts,
 	}
 	c.fonts = &fontReader{g: fg, programsOnly: read.fontsOnly, notes: read.notes, f: &FontFacts{Complete: true, Resources: []FontResource{}, Pages: []PageFontCounts{}, Diagnostics: []GraphDiagnostic{}}, seen: map[string]int{}, mapWork: fontMapWorkFactor * min(limits.Work, math.MaxInt/fontMapWorkFactor)}
 	c.f.Fonts = c.fonts.f
-	shared := read.streams == nil && c.keepable(d.Pages)
-	if !shared || !c.takeContent() {
-		c.keepData = keepData || shared
-		m := g.w.measure()
-		c.pages(d.Pages, read.streams)
-		if shared {
-			c.keepContent(m.cost())
+	for _, page := range d.Pages {
+		if !g.charge(0) {
+			break
 		}
-	}
-	if shared && !keepData {
-		c.f.Contexts = slices.Clone(c.f.Contexts)
-		for i := range c.f.Contexts {
-			c.f.Contexts[i].Data = nil
+		c.glyphs = nil
+		path := fmt.Sprintf("pages/%d", page.Index)
+		slot, v := g.slot(SyntaxValue{Kind: "reference", Ref: &page.ObjectRef}, path, "dictionary", 0, true)
+		if slot.State != "present" {
+			c.diag("page_source_unavailable", path, nil)
+			continue
 		}
+		resources, rs := c.pageResources(v, path)
+		pageResources := contentResources{value: resources, slot: rs, ofPage: true}
+		if read.streams != nil {
+			for i, ref := range read.streams[page.ObjectRef] {
+				if g.err != nil {
+					break
+				}
+				c.glyphs = nil
+				c.fonts.startPage(page.Index+1, &ref)
+				raw, path := SyntaxValue{Kind: "reference", Ref: &ref}, fmt.Sprintf("%s/streams/%d", path, i)
+				_, stream := g.slot(raw, path, "stream", 0, true)
+				c.context(page.ObjectRef, &ref, nil, raw, stream, c.formResources(stream, path, pageResources), pageResources, path, 0, map[Ref]bool{}, TextFont{State: "unset"}, renderingMode(0))
+			}
+			continue
+		}
+		c.fonts.startPage(page.Index+1, nil)
+		c.context(page.ObjectRef, nil, nil, v.Dict["Contents"], v, pageResources, pageResources, path, 0, map[Ref]bool{}, TextFont{State: "unset"}, renderingMode(0))
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -315,40 +328,6 @@ func (d *Document) contentSyntax(ctx context.Context, structure *StructureFacts,
 		return nil, err
 	}
 	return c.f, nil
-}
-
-// pages reads the content of the pages, or the streams for them.
-func (c *contentReader) pages(pages []Page, streams map[Ref][]Ref) {
-	g := c.g
-	for _, page := range pages {
-		if !g.charge(0) {
-			break
-		}
-		c.glyphs = nil
-		path := fmt.Sprintf("pages/%d", page.Index)
-		slot, v := g.slot(SyntaxValue{Kind: "reference", Ref: &page.ObjectRef}, path, "dictionary", 0, true)
-		if slot.State != "present" {
-			c.diag("page_source_unavailable", path, nil)
-			continue
-		}
-		resources, rs := c.pageResources(v, path)
-		pageResources := contentResources{value: resources, slot: rs, ofPage: true}
-		if streams != nil {
-			for i, ref := range streams[page.ObjectRef] {
-				if g.err != nil {
-					break
-				}
-				c.glyphs = nil
-				c.fonts.startPage(page.Index+1, &ref)
-				raw, path := SyntaxValue{Kind: "reference", Ref: &ref}, fmt.Sprintf("%s/streams/%d", path, i)
-				_, stream := g.slot(raw, path, "stream", 0, true)
-				c.context(page.ObjectRef, &ref, nil, raw, stream, c.formResources(stream, path, pageResources), pageResources, path, 0, map[Ref]bool{}, TextFont{State: "unset"}, renderingMode(0))
-			}
-			continue
-		}
-		c.fonts.startPage(page.Index+1, nil)
-		c.context(page.ObjectRef, nil, nil, v.Dict["Contents"], v, pageResources, pageResources, path, 0, map[Ref]bool{}, TextFont{State: "unset"}, renderingMode(0))
-	}
 }
 
 func (c *contentReader) diag(code, path string, pos *ContentPosition) {

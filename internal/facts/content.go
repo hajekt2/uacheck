@@ -240,9 +240,9 @@ func (t *Tree) passages(ctx context.Context) ([]*passage, error) {
 }
 
 // readContent hands the content of the pages to the reader. The geometry of the content
-// needs the same pages, so it is read along unless it is known.
+// needs the same pages, so it is read along when someone expects it.
 func (t *Tree) readContent(ctx context.Context, passages *pageBatches) error {
-	if t.document == nil || t.document.contentGeometry != nil {
+	if t.document == nil || !t.document.expectGeometry || t.document.contentGeometry != nil {
 		return readTogether(ctx, t.source.doc, passages)
 	}
 	geometry, err := newGeoReader(ctx, t.document.PDF, t)

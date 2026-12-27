@@ -11,7 +11,7 @@ import (
 
 // forgetReads makes the document keep nothing of what it has read.
 func forgetReads(d *Document) {
-	d.syntaxCache, d.objectStreamPrologCache, d.decoded, d.content = nil, nil, nil, nil
+	d.syntaxCache, d.objectStreamPrologCache, d.decoded = nil, nil, nil
 }
 
 func sharedReadDocuments(t *testing.T) map[string][]byte {
@@ -68,15 +68,9 @@ func TestSharedReadsCostTheSame(t *testing.T) {
 					t.Fatal(err)
 				}
 				const all = 1 << 20
-				for limit, step := 1, 1; limit < all; limit, step = limit+step, 1+limit/60 {
+				for limit := 1; limit < all; limit += 1 + limit/60 {
 					forgetReads(alone)
 					want, wantErr := read(alone, t.Context(), limit)
-					// Every other time there is the content of a whole read to continue from.
-					if after.content = nil; step%2 == 0 {
-						if _, err := after.PageContent(t.Context(), after.Pages, &ContentSteps{Left: all}); err != nil || after.content == nil {
-							t.Fatal("the content was not kept", err)
-						}
-					}
 					got, gotErr := read(after, t.Context(), limit)
 					if errorString(gotErr) != errorString(wantErr) || got.left != want.left || !reflect.DeepEqual(got.facts, want.facts) {
 						t.Fatalf("with a limit of %d: %d left and %v after another reader, %d and %v alone", limit, got.left, gotErr, want.left, wantErr)
