@@ -225,7 +225,7 @@ func pairPlainStrings(p plainStringPairer, v SyntaxValue, plain types.Object, de
 		var err error
 		switch plain := plain.(type) {
 		case types.StringLiteral:
-			v.Bytes, err = unescapeLiteralString(plain.Value())
+			v.Bytes = appendLiteralString(nil, []byte(plain.Value()))
 		case types.HexLiteral:
 			v.Bytes, err = plain.Bytes()
 		default:

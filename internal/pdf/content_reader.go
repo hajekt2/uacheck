@@ -27,6 +27,17 @@ type contentReader struct {
 	fontsOnly     bool
 	glyphs        map[glyphUse]bool // of the current page or stream
 	named, forms  int               // resources that were looked up by name, and forms painted
+	stores        []*operandStore   // that no content uses now; a form is read within another
+}
+
+func (c *contentReader) takeStore() *operandStore {
+	n := len(c.stores)
+	if n == 0 {
+		return &operandStore{}
+	}
+	store := c.stores[n-1]
+	c.stores = c.stores[:n-1]
+	return store
 }
 
 type contentResources struct {
@@ -402,11 +413,12 @@ func (c *contentReader) context(page Ref, form *Ref, at *ContentPosition, raw, o
 	if c.keepData {
 		c.f.Contexts[i].Data = data
 	}
-	p.l = contentLexer{data: data, charge: c.g.charge, maxRetained: c.limits.Work, accept: func() bool { return c.g.spend(stepsPerValue) }}
+	p.l = contentLexer{data: data, charge: c.g.charge, maxRetained: c.limits.Work, accept: func() bool { return c.g.spend(stepsPerValue) }, store: c.takeStore()}
 	for _, stream := range c.f.Contexts[i].Streams {
 		p.l.ends = append(p.l.ends, stream.Start+stream.Length)
 	}
 	p.parse()
+	c.stores = append(c.stores, p.l.store)
 	c.fonts.misnested = c.fonts.misnested || len(p.marks) > 0
 }
 

@@ -862,7 +862,7 @@ func syntaxValue(w *walker, node objectRawNode, depth int) (SyntaxValue, error) 
 		v.Source = bytes.Clone(node.data)
 		var err error
 		if node.kind == '(' {
-			v.Bytes, err = unescapeLiteralString(string(node.data[1 : len(node.data)-1]))
+			v.Bytes = appendLiteralString(nil, node.data[1:len(node.data)-1])
 		} else {
 			// ISO 32000-1 7.3.4.3: ignore PDF whitespace and pad the
 			// final low nibble with zero when the digit count is odd.

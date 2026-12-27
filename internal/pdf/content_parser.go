@@ -43,6 +43,23 @@ var contentSignatures = map[string]string{
 	"MP": "/", "DP": "/p", "BMC": "/", "BDC": "/p", "EMC": "", "BX": "", "EX": "", "d0": "nn", "d1": "nnnnnn", "BI": "",
 }
 
+// operatorNames has the operators by their own spelling, so that reading one of them needs
+// no memory.
+var operatorNames = func() map[string]string {
+	names := map[string]string{"ID": "ID", "EI": "EI"}
+	for name := range contentSignatures {
+		names[name] = name
+	}
+	return names
+}()
+
+func operatorName(word []byte) string {
+	if name, known := operatorNames[string(word)]; known {
+		return name
+	}
+	return string(word)
+}
+
 func (p *contentParser) position(offset int) ContentPosition {
 	streams := p.c.f.Contexts[p.index].Streams
 	i := sort.Search(len(streams), func(i int) bool { return offset < streams[i].Start+streams[i].Length })
@@ -91,33 +108,31 @@ func (p *contentParser) endPosition(offset int) ContentPosition {
 }
 
 func (p *contentParser) parse() {
-	var operands []SyntaxValue
+	store := p.l.store
+	store.next()
 	start := 0
 	for p.l.space() && p.l.pos < len(p.l.data) && p.c.g.err == nil {
 		at := p.l.pos
-		if len(operands) == 0 {
+		if len(store.operands) == 0 {
 			start = at
 		}
 		if contentOperand(p.l.data[at]) {
-			v, err := p.l.value(0)
-			if err != nil {
+			if err := p.l.operand(); err != nil {
 				p.fail(err.Error(), at)
 				return
 			}
-			operands = append(operands, v)
 			continue
 		}
-		op := p.l.word()
+		op := operatorName(p.l.token())
 		if op == "true" || op == "false" || op == "null" {
 			p.l.pos = at
-			v, err := p.l.value(0)
-			if err != nil {
+			if err := p.l.operand(); err != nil {
 				p.fail(err.Error(), at)
 				return
 			}
-			operands = append(operands, v)
 			continue
 		}
+		operands := store.operands
 		if !p.c.g.spend(1) {
 			p.fail("content_limit", at)
 			return
@@ -128,7 +143,8 @@ func (p *contentParser) parse() {
 				if !p.record(op, operands, start, false) {
 					return
 				}
-				operands, p.l.retained = nil, 0
+				store.next()
+				p.l.retained = 0
 				continue
 			}
 			p.fail("unknown_operator", at)
@@ -144,13 +160,14 @@ func (p *contentParser) parse() {
 		if !p.operator(op, operands, start) {
 			return
 		}
-		operands, p.l.retained = nil, 0
+		store.next()
+		p.l.retained = 0
 	}
 	if p.c.g.err != nil {
 		p.fail("content_limit", p.l.pos)
 		return
 	}
-	if len(operands) > 0 {
+	if len(store.operands) > 0 {
 		p.fail("trailing_operands", p.l.pos)
 	}
 	if len(p.stack) > 0 {
