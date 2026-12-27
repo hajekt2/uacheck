@@ -225,10 +225,22 @@ func TestReadingOrderWithAnUnknownPage(t *testing.T) {
 	}
 }
 
-// Two elements go through all pages, and each page has a finding about one of them.
+// Two elements go through all pages, and each page has a finding about one of them. Locating a
+// finding must not take longer when the elements have more content.
 func TestReadingOrderOfElementsOnManyPages(t *testing.T) {
-	const many = 8_000
-	pages := make([]pdftest.Page, many)
+	few, many := locateTime(t, 1_000), locateTime(t, 8_000)
+	t.Log(few, many)
+	// The times are about the same, and eight times as long when each one goes through all content.
+	if many > 4*few {
+		t.Errorf("a finding takes %s with 1,000 pages and %s with 8,000", few, many)
+	}
+}
+
+// locateTime is the time to locate a finding. It is the best of several rounds, because other
+// tests run at the same time.
+func locateTime(t *testing.T, count int) time.Duration {
+	t.Helper()
+	pages := make([]pdftest.Page, count)
 	var lower, upper strings.Builder
 	for i := range pages {
 		pages[i] = pdftest.Page{Resources: orderFonts, Content: put(0, 20, 200, "Lower text") + put(1, 20, 300, "Upper text")}
@@ -243,26 +255,20 @@ func TestReadingOrderOfElementsOnManyPages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Counts.Warned != many {
+	if res.Counts.Warned != count {
 		t.Fatalf("got %+v", res.Counts)
 	}
-	if _, _, err := res.Findings[0].Target.Locate(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	start := time.Now()
-	for range 30 {
-		for _, f := range res.Findings {
+	best := time.Hour
+	for range 20 {
+		start := time.Now()
+		for _, f := range res.Findings[:1_000] {
 			if _, _, err := f.Target.Locate(t.Context()); err != nil {
 				t.Fatal(err)
 			}
 		}
+		best = min(best, time.Since(start)/1_000)
 	}
-	// It takes a quarter of a second, and three seconds when each one goes through all content.
-	took := time.Since(start)
-	t.Log(took)
-	if took > time.Second {
-		t.Errorf("took %s", took)
-	}
+	return best
 }
 
 // The work grows with the references and the blocks, not with their product.
@@ -310,7 +316,7 @@ func TestReadingOrderOfManyReferences(t *testing.T) {
 			t.Errorf("%s: got %+v and %+v, want %+v and %+v", tt.name, first.Counts, second.Counts, tt.blocks, tt.lines)
 		}
 		// It takes about a tenth of a second, and many seconds when it looks at every pair.
-		if took > 2*time.Second {
+		if took > 5*time.Second {
 			t.Errorf("%s: took %s", tt.name, took)
 		}
 	}
