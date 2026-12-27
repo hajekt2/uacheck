@@ -357,12 +357,13 @@ reports 141.
 
 ## Platforms
 
-uacheck is tested on Linux. For macOS and Windows the code and its tests compile, but they have not run on such a
-computer yet. What each is written to do:
+uacheck is tested on Linux. On macOS and Windows a smaller set of tests passed on 2026-12-27, for v0.2.0: the main
+commands, the PDF reader, the page renderer and the handling of worker processes. Ctrl+C has not been tried by hand
+there. What each is written to do:
 
 | | Linux | macOS | Windows |
 | --- | --- | --- | --- |
-| State | Tested | Compiles, not run yet | Compiles, not run yet |
+| State | Tested | Main parts tested | Main parts tested |
 | Pipes and devices named as input | Refused | Refused | Refused, first by name |
 | Time limit or interrupt | Kills the process group of the worker | The same | Ends the worker and its job object |
 | uacheck itself is killed | The worker ends too | The worker finishes its file | The worker ends too, unless Windows refused the job object |

@@ -2,7 +2,7 @@
 
 ## uacheck
 
-uacheck v0.1.0 is open source under the [Apache License, Version 2.0](../LICENSE), selected on 2026-12-26.
+uacheck is open source under the [Apache License, Version 2.0](../LICENSE), selected on 2026-12-26.
 [NOTICE](../NOTICE) sums up the attributions that a copy has to keep. For a binary release, `make notices` collects
 uacheck's licence and notice, the Go standard library licence, every linked Go module's licence and notice files, and the
 data and PDFium notices into `build/THIRD-PARTY-NOTICES.txt`. The licence covers the work of this project. It does not

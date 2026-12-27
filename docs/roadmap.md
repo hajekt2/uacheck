@@ -142,15 +142,13 @@ Needs the owner and legal:
   does not ship an upstream PDFium Git commit hash - received owner sign-off from Tomas Hajek on 2026-12-27; see
   [licences](licenses.md#open-before-a-public-release).)
 
-Also open: tests on macOS and Windows. The code and its tests compile for both, and a manual-dispatch
-`Platform Smoke` GitHub Actions workflow (`.github/workflows/platform-smoke.yml`) is ready to verify both, but only
-Linux has been run so far ([platforms](usage.md#platforms)).
+The `Platform Smoke` GitHub Actions workflow (`.github/workflows/platform-smoke.yml`) passed on macOS and Windows on
+2026-12-27. The full test suite has run on Linux only ([platforms](usage.md#platforms)).
 
 ## Measurements
 
-Measured on 2026-12-26, on public files only. Accuracy below was measured with the 134 rules prior to the link
-contents, metadata language and simple-font ToUnicode policy updates; places, time and memory were measured with the
-129 rules of 2026-12-26. [Conformance testing](conformance-testing.md) explains the columns and how to repeat
+Measured on public files only. Accuracy, reading order and coverage are those of v0.2.0 with its 149 rules, measured on
+2026-12-27. Places, time and memory were measured on 2026-12-26 with 129 rules. [Conformance testing](conformance-testing.md) explains the columns and how to repeat
 the scores:
 
 ```sh
@@ -162,20 +160,20 @@ make conformance CORPUS=/path/to/verapdf-ua1 REFSUITE=/path/to/reference-suite
 
 | Set | Files | Caught | Another rule fails | Undecided | Missed |
 | --- | --- | --- | --- | --- | --- |
-| Defect set, layout `plain` | 154 | 130 (84%) | 3 | 1 | 20 |
-| veraPDF PDF/UA-1 corpus | 156 | 137 (88%) | 1 | 1 | 17 |
+| Defect set, layout `plain` | 154 | 149 (97%) | 3 | 1 | 1 |
+| veraPDF PDF/UA-1 corpus | 156 | 147 (94%) | 1 | 1 | 7 |
 
 Files that should pass:
 
 | Set | Files | Clean | Undecided | False alarms |
 | --- | --- | --- | --- | --- |
-| Defect set, layout `plain` | 70 | 68 | 2 | 0 |
+| Defect set, layout `plain` | 70 | 67 | 3 | 0 |
 | veraPDF PDF/UA-1 corpus | 141 | 133 | 4 | 4 |
-| PDF/UA reference suite | 10 | 6 | 4 | 0 |
+| PDF/UA reference suite | 10 | 9 | 1 | 0 |
 
-- Every miss and false alarm is in the [list](../scripts/conformance/expectations.json) with its reason. All 20
-  misses in the defect set and 14 of the 17 in the corpus are gaps to close. In the other 3, and in the 4 false
-  alarms, the text of the standard supports uacheck and not the label.
+- Every miss and false alarm is in the [list](../scripts/conformance/expectations.json) with its reason. The miss
+  in the defect set and 4 of the 7 in the corpus are gaps to close. In the other 3, and in the 4 false alarms, the text
+  of the standard supports uacheck and not the label.
 - The 14 disputed files of the defect set are not scored. In the layouts `renum`, `objstm` and `recomp`, none of the
   238 documents gets another answer than in `plain`.
 - The defect set shows which conditions uacheck covers. It does not show how often it is right about real documents.
