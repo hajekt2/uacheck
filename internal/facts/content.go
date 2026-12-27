@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"math/bits"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -222,7 +223,7 @@ func (t *Tree) passages(ctx context.Context) ([]*passage, error) {
 			pages = append(pages, page)
 		}
 	}
-	if err := r.read(pages); err != nil {
+	if err := t.readContent(ctx, r.batches(pages)); err != nil {
 		return nil, err
 	}
 	if err := r.stopped(); err != nil {
@@ -236,6 +237,26 @@ func (t *Tree) passages(ctx context.Context) ([]*passage, error) {
 		}
 	}
 	return list, nil
+}
+
+// readContent hands the content of the pages to the reader. The geometry of the content
+// needs the same pages, so it is read along unless it is known.
+func (t *Tree) readContent(ctx context.Context, passages *pageBatches) error {
+	if t.document == nil || t.document.contentGeometry != nil {
+		return readTogether(ctx, t.source.doc, passages)
+	}
+	geometry, err := newGeoReader(ctx, t.document.PDF, t)
+	if err != nil {
+		return err
+	}
+	pages := geometry.batches(t.document.PDF.Pages)
+	if err := readTogether(ctx, t.source.doc, passages, pages); err != nil {
+		return err
+	}
+	if t.document.contentGeometry, err = geometry.finish(pages.pages); err != nil {
+		return err
+	}
+	return nil
 }
 
 type passageReader struct {
@@ -260,10 +281,9 @@ type passageReader struct {
 	objects map[pdf.Ref]pdf.Ref
 }
 
-func (r *passageReader) read(pages []pdf.Page) error {
+func (r *passageReader) batches(pages []pdf.Page) *pageBatches {
 	r.objects = map[pdf.Ref]pdf.Ref{}
-	content := func(pages []pdf.Page) (*pdf.ContentFacts, error) { return r.doc.PageContent(r.ctx, pages, &r.steps) }
-	_, err := inBatches(pages, &r.steps, content, func(pages []pdf.Page, content *pdf.ContentFacts, early bool) {
+	return newPageBatches(pages, &r.steps, func(pages []pdf.Page, content *pdf.ContentFacts, early bool) {
 		r.content, r.next = content, 0
 		r.ends = map[string]pdf.ContentDiagnostic{}
 		for _, d := range content.Diagnostics {
@@ -279,37 +299,94 @@ func (r *passageReader) read(pages []pdf.Page) error {
 			}
 		}
 	})
-	return err
 }
 
-// inBatches reads the pages with one function and hands the result to the other, which
-// also learns whether the reader stopped early. The content reader stops at a work
+// pageBatches divides the pages for one reader of their content. Use gets each batch, and
+// also learns whether the content reader stopped early. The content reader stops at a work
 // limit that holds for one call, however many pages it covers, so a batch that
 // reaches it is halved until every page has had the whole limit for itself. A
 // size that was too large is tried again after four reads: at once would waste
 // every second read of a long document, and never would let one page with much
-// content make all later batches small. It returns the pages for which no steps were
-// left.
+// content make all later batches small.
+type pageBatches struct {
+	pages      []pdf.Page // that were not read
+	steps      *pdf.ContentSteps
+	use        func(pages []pdf.Page, content *pdf.ContentFacts, early bool)
+	size, good int
+}
+
+func newPageBatches(pages []pdf.Page, steps *pdf.ContentSteps, use func([]pdf.Page, *pdf.ContentFacts, bool)) *pageBatches {
+	return &pageBatches{pages: pages, steps: steps, use: use, size: 16}
+}
+
+// next returns the pages to read next. There are none at the end, or when no steps are left.
+func (b *pageBatches) next() []pdf.Page {
+	if b.steps.Left <= 0 {
+		return nil
+	}
+	b.size = min(b.size, len(b.pages))
+	return b.pages[:b.size]
+}
+
+// read takes the content of the pages that next returned.
+func (b *pageBatches) read(content *pdf.ContentFacts) {
+	early := stoppedEarly(content)
+	if b.size > 1 && early {
+		b.size, b.good = b.size/2, 0
+		return
+	}
+	b.use(b.pages[:b.size], content, early)
+	b.pages = b.pages[b.size:]
+	if b.good++; b.good == 4 || early { // the latter was a page alone
+		b.size, b.good = b.size*2, 0
+	}
+}
+
+// inBatches reads the pages with one function and hands the result to the other. It returns
+// the pages for which no steps were left.
 func inBatches(pages []pdf.Page, steps *pdf.ContentSteps, read func([]pdf.Page) (*pdf.ContentFacts, error), use func([]pdf.Page, *pdf.ContentFacts, bool)) ([]pdf.Page, error) {
-	batch, good := 16, 0
-	for len(pages) > 0 && steps.Left > 0 {
-		batch = min(batch, len(pages))
-		content, err := read(pages[:batch])
+	b := newPageBatches(pages, steps, use)
+	for {
+		batch := b.next()
+		if len(batch) == 0 {
+			return b.pages, nil
+		}
+		content, err := read(batch)
 		if err != nil {
 			return nil, err
 		}
-		early := stoppedEarly(content)
-		if batch > 1 && early {
-			batch, good = batch/2, 0
-			continue
+		b.read(content)
+	}
+}
+
+// readTogether reads the content of pages for several readers. Those that are at the same
+// batch share it, so that it is parsed only once and no content waits for another reader.
+func readTogether(ctx context.Context, doc *pdf.Document, readers ...*pageBatches) error {
+	for {
+		var batch []pdf.Page // the one that comes first
+		for _, r := range readers {
+			if next := r.next(); len(next) > 0 && (batch == nil || next[0].Index < batch[0].Index) {
+				batch = next
+			}
 		}
-		use(pages[:batch], content, early)
-		pages = pages[batch:]
-		if good++; good == 4 || early { // the latter was a page alone
-			batch, good = batch*2, 0
+		if batch == nil {
+			return nil
+		}
+		var same []*pageBatches
+		var steps []*pdf.ContentSteps
+		for _, r := range readers {
+			if slices.Equal(r.next(), batch) {
+				same, steps = append(same, r), append(steps, r.steps)
+			}
+		}
+		contents, err := doc.PageContentFor(ctx, batch, steps...)
+		if err != nil {
+			return err
+		}
+		for i, r := range same {
+			r.read(contents[i])
 		}
 	}
-	return pages, nil
 }
 
 // stoppedEarly reports whether the reader gave up for a reason that also

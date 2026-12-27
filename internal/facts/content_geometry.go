@@ -334,7 +334,21 @@ func (d *Document) ContentGeometry(ctx context.Context) (*ContentGeometry, error
 	if d.contentGeometry != nil {
 		return d.contentGeometry, nil
 	}
-	g, err := buildContentGeometry(ctx, d)
+	tree, err := d.Tree(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// Nearly every document needs the text of its elements too, and that has the same pages
+	// to read. So this reads both.
+	if len(tree.contents) > 0 {
+		if _, err := tree.located(ctx); err != nil {
+			return nil, err
+		}
+		if d.contentGeometry != nil {
+			return d.contentGeometry, nil
+		}
+	}
+	g, err := buildContentGeometry(ctx, d.PDF, tree)
 	if err != nil {
 		return nil, err
 	}
@@ -640,40 +654,49 @@ func (g *ContentGeometry) mergedBox(key geoElementMCIDKey, seqs []*MarkedSequenc
 }
 
 // buildContentGeometry builds ContentGeometry for doc.
-func buildContentGeometry(ctx context.Context, d *Document) (*ContentGeometry, error) {
-	tree, err := d.Tree(ctx)
+func buildContentGeometry(ctx context.Context, doc *pdf.Document, tree *Tree) (*ContentGeometry, error) {
+	reader, err := newGeoReader(ctx, doc, tree)
 	if err != nil {
 		return nil, err
 	}
-	src := &source{ctx: ctx, doc: d.PDF}
+	pages := reader.batches(doc.Pages)
+	if err := readTogether(ctx, doc, pages); err != nil {
+		return nil, err
+	}
+	return reader.finish(pages.pages)
+}
+
+// newGeoReader reads what the geometry needs besides the content of the pages.
+func newGeoReader(ctx context.Context, doc *pdf.Document, tree *Tree) (*geoReader, error) {
+	src := &source{ctx: ctx, doc: doc}
 	g := &ContentGeometry{
-		Pages:         make([]*PageGeometry, len(d.PDF.Pages)),
+		Pages:         make([]*PageGeometry, len(doc.Pages)),
 		seqByKey:      map[geoMCIDKey][]*MarkedSequence{},
 		ownerFormSeqs: map[geoOwnerMCIDKey][]*MarkedSequence{},
 		xobjectBoxes:  map[geoXObjectKey]Rect{},
 		annotRects:    map[pdf.Ref]geoAnnotRect{},
 		mcidBoxes:     map[geoElementMCIDKey]geoMergedBox{},
 		elemByRef:     make(map[pdf.Ref]*Element, len(tree.Elements)),
-		pageByRef:     make(map[pdf.Ref]int, len(d.PDF.Pages)),
-		pdf:           d.PDF,
+		pageByRef:     make(map[pdf.Ref]int, len(doc.Pages)),
+		pdf:           doc,
 	}
 	for _, e := range tree.Elements {
 		if e.Ref != nil {
 			g.elemByRef[*e.Ref] = e
 		}
 	}
-	for i, p := range d.PDF.Pages {
+	for i, p := range doc.Pages {
 		g.pageByRef[p.ObjectRef] = i + 1
 	}
 
 	// Verify page-tree completeness so malformed/truncated page trees yield undecided.
-	g.PageTreeWhy = checkPageTreeCompleteness(src, d.PDF)
+	g.PageTreeWhy = checkPageTreeCompleteness(src, doc)
 	if err := src.stopped(); err != nil {
 		return nil, err
 	}
 
 	// Read page boxes, StructParents, and annotation rects for each page.
-	for i, page := range d.PDF.Pages {
+	for i, page := range doc.Pages {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
@@ -691,8 +714,7 @@ func buildContentGeometry(ctx context.Context, d *Document) (*ContentGeometry, e
 	}
 	g.ParentTreeWhy = pt.why
 
-	// Scan page content streams in batches using pdf.Document.PageContent.
-	reader := &geoReader{
+	return &geoReader{
 		source:            src,
 		g:                 g,
 		pt:                pt,
@@ -706,14 +728,7 @@ func buildContentGeometry(ctx context.Context, d *Document) (*ContentGeometry, e
 		propCache:         map[geoPropKey]geoMarkedProps{},
 		strings:           map[stringKey]geoStringEntry{},
 		formStructParents: map[pdf.Ref]geoFormStructParents{},
-	}
-	if err := reader.readPages(d.PDF.Pages); err != nil {
-		return nil, err
-	}
-	if err := src.stopped(); err != nil {
-		return nil, err
-	}
-	return g, nil
+	}, nil
 }
 
 // checkPageTreeCompleteness verifies that the Catalog and /Pages tree are readable
@@ -1652,11 +1667,8 @@ type geoReader struct {
 	totalText         int
 }
 
-func (r *geoReader) readPages(pages []pdf.Page) error {
-	read := func(batch []pdf.Page) (*pdf.ContentFacts, error) {
-		return r.doc.PageContent(r.ctx, batch, &r.steps)
-	}
-	leftover, err := inBatches(pages, &r.steps, read, func(batch []pdf.Page, content *pdf.ContentFacts, early bool) {
+func (r *geoReader) batches(pages []pdf.Page) *pageBatches {
+	return newPageBatches(pages, &r.steps, func(batch []pdf.Page, content *pdf.ContentFacts, early bool) {
 		r.content, r.next = content, 0
 		r.ends = map[string]pdf.ContentDiagnostic{}
 		for _, diag := range content.Diagnostics {
@@ -1697,8 +1709,12 @@ func (r *geoReader) readPages(pages []pdf.Page) error {
 			}
 		}
 	})
-	if err != nil {
-		return err
+}
+
+// finish returns the geometry. Leftover has the pages for which no steps were left.
+func (r *geoReader) finish(leftover []pdf.Page) (*ContentGeometry, error) {
+	if err := r.stopped(); err != nil {
+		return nil, err
 	}
 	if len(leftover) > 0 {
 		r.g.BudgetHit = true
@@ -1710,7 +1726,7 @@ func (r *geoReader) readPages(pages []pdf.Page) error {
 			pg.Truncated = true
 		}
 	}
-	return nil
+	return r.g, nil
 }
 
 func (r *geoReader) scanContext(

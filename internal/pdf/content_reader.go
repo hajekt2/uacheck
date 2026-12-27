@@ -106,6 +106,32 @@ func (d *Document) PageContent(ctx context.Context, pages []Page, steps *Content
 	return d.somePages(ctx, pages, &pagesRead{steps: steps})
 }
 
+// PageContentFor is PageContent for several readers of the same pages. Each has steps of
+// its own and pays all that the read costs, so that it gets what it would get alone. They
+// share a result where that is certain, so they must not modify it.
+func (d *Document) PageContentFor(ctx context.Context, pages []Page, readers ...*ContentSteps) ([]*ContentFacts, error) {
+	results := make([]*ContentFacts, len(readers))
+	cost := 0
+	for i, steps := range readers {
+		// What a refused stream costs depends on what the reader has paid for before, and
+		// where a read stops on the steps that are left.
+		if i > 0 && !results[0].Stopped && len(readers[0].refused) == 0 && steps.Left >= cost {
+			results[i] = results[0]
+			steps.Left -= cost
+			continue
+		}
+		before := steps.Left
+		content, err := d.PageContent(ctx, pages, steps)
+		if err != nil {
+			return nil, err
+		}
+		if results[i] = content; i == 0 {
+			cost = before - steps.Left
+		}
+	}
+	return results, nil
+}
+
 // PageFonts reads with which font and rendering mode the content of some pages shows
 // text, and which programs these fonts have. When streams is not nil, it reads those of
 // each page instead of its content, such as the appearances of annotations. Each is read
