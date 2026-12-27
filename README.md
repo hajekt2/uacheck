@@ -35,7 +35,7 @@ documents than the five other open-source checkers in a [public benchmark](https
 names them. "Next best" is the one that notices most after uacheck, with its own false alarms.
 
 The author of uacheck made the benchmark, and anyone can repeat most of it. It also shows where uacheck is behind: three
-checkers score a little higher on the plain rules of PDF/UA-1, and uacheck is the slowest on one core.
+checkers score a little higher on the plain rules of PDF/UA-1, and several are much faster.
 
 ## What it claims
 
