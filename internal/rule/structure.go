@@ -82,6 +82,12 @@ var structureRules = []Definition{
 		Remediation: "Re-export the file or repair the structure tree with a tagging tool.",
 	}),
 	quality(Definition{
+		ID:          "structure-elements-listed-once",
+		Title:       "Structure elements are listed once",
+		Description: "The structure tree leads to every structure element once: no parent lists a child twice, and no two parents share a child (ISO 32000-1, 14.7.2, Table 323). Assistive technology can read an element that is listed again, and everything in it, a second time. An element without any content does not count, and neither does what a Private element lists. A loop in the tree is left to structure-elements-well-formed.",
+		Remediation: "Remove the extra references to the element from the K entries, and keep the one at the place where the content belongs.",
+	}),
+	quality(Definition{
 		ID:          "document-structure-root",
 		Title:       "Document element is the structure root",
 		Description: "Practical advice on where a Document element sits: directly at the top of the structure tree (without a NonStruct wrapper), not nested inside another element (ISO 32000-1, 14.8.4.2). A file without a Document element, such as a fragment with another root, and multiple top-level Document elements are not reported. One directly in a table, table row or row group, list item, table of contents or Ruby is left to the conformance rules for those. Placement attributes are not read.",

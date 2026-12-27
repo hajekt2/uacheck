@@ -14,6 +14,7 @@ const (
 	ruleParentTreeMatchesPages = "parent-tree-matches-pages"
 	ruleElementsKnowParent     = "structure-elements-know-their-parent"
 	ruleElementsWellFormed     = "structure-elements-well-formed"
+	ruleElementsListedOnce     = "structure-elements-listed-once"
 
 	// maxReportedAnnotPages caps how many page numbers are serialized into
 	// an objr-annotation-wrong-page finding's facts when an annotation is
@@ -755,6 +756,79 @@ func StructureElementsKnowTheirParent(ctx context.Context, doc *facts.Document) 
 			nil)
 	}
 
+	return out.finish(), nil
+}
+
+// StructureElementsListedOnce checks that the K entries lead to every structure element once.
+// Each one belongs to one parent (ISO 32000-1:2008, 14.7.2, Table 323), and everything in an
+// element that is listed again is read again. A loop belongs to StructureElementsWellFormed.
+//
+// The standards have no condition of their own for this, so it is a quality rule.
+func StructureElementsListedOnce(ctx context.Context, doc *facts.Document) (rule.Result, error) {
+	si, err := doc.StructureIntegrity(ctx)
+	if err != nil {
+		return rule.Result{}, err
+	}
+	out := integrityOutcome{result: rule.Result{RuleID: ruleElementsListedOnce}}
+	if si.CatalogUnknown || si.RootState == facts.Unknown {
+		out.reportRootUnknown(si, "whether structure elements are listed once")
+		return out.finish(), nil
+	}
+	if si.RootState == facts.Absent {
+		return out.finish(), nil
+	}
+
+	private := map[*facts.IntegrityElement]bool{}
+	links := map[*facts.IntegrityElement][]*facts.IntegrityParentLink{}
+	for _, e := range si.Elements { // parents first
+		private[e] = e.SName == "Private" || private[e.Parent]
+	}
+	for _, link := range si.ParentLinks {
+		// Nobody reads what a Private element has (ISO 32000-1, Table 333).
+		if !link.IsCycle && !private[link.Parent] {
+			links[link.Child] = append(links[link.Child], link)
+		}
+	}
+	// An element without any content is not read, however often it is listed.
+	content := map[*facts.IntegrityElement]bool{}
+	for _, e := range slices.Backward(si.Elements) {
+		if content[e] || len(e.NumericMCIDs)+len(e.MCRKids)+len(e.OBJRKids) > 0 {
+			content[e], content[e.Parent] = true, true
+		}
+	}
+	for _, e := range si.Elements {
+		if err := ctx.Err(); err != nil {
+			return rule.Result{}, err
+		}
+		listed := links[e]
+		if len(listed) < 2 || !content[e] {
+			out.pass()
+			continue
+		}
+		sameParent := !slices.ContainsFunc(listed, func(link *facts.IntegrityParentLink) bool { return link.Parent != listed[0].Parent })
+		where := "its parent lists it more than once"
+		if !sameParent {
+			where = "more than one parent lists it"
+		}
+		out.warn(e.Target(""), "element-listed-again",
+			fmt.Sprintf("The structure tree leads to this element %d times, because %s. Assistive technology can read it and everything in it each time. Keep the reference at the place where the content belongs, and remove the others from the K entries.", len(listed), where),
+			map[string]any{"times_listed": len(listed), "same_parent": sameParent})
+	}
+
+	for i, gap := range si.Gaps {
+		if !gap.HidesElements {
+			continue
+		}
+		var target rule.Target
+		if gap.Element != nil {
+			target = gap.Element.Target(fmt.Sprintf("gap:%d", i+1))
+		} else {
+			target = si.ContainerTarget("structure-root", fmt.Sprintf("gap:%d", i+1), si.RootRef, i+1)
+		}
+		out.undecided(target, gap.Reason,
+			"Part of the structure tree could not be read here, so uacheck does not know whether an element is listed again there.",
+			nil)
+	}
 	return out.finish(), nil
 }
 
