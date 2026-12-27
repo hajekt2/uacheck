@@ -1,0 +1,87 @@
+{
+  "cases": [
+    {
+      "id": "true",
+      "catalog": "/ViewerPreferences << /DisplayDocTitle true >>",
+      "expected": "pass"
+    },
+    {
+      "id": "false",
+      "catalog": "/ViewerPreferences << /DisplayDocTitle false >>",
+      "expected": "fail display-doc-title-false"
+    },
+    {
+      "id": "missing-entry",
+      "catalog": "/ViewerPreferences <<  >>",
+      "expected": "fail display-doc-title-missing"
+    },
+    {
+      "id": "null-entry",
+      "catalog": "/ViewerPreferences << /DisplayDocTitle null >>",
+      "expected": "fail display-doc-title-missing"
+    },
+    {
+      "id": "indirect-true",
+      "catalog": "/ViewerPreferences 6 0 R",
+      "objects": [
+        "<< /DisplayDocTitle true >>"
+      ],
+      "expected": "pass"
+    },
+    {
+      "id": "indirect-false",
+      "catalog": "/ViewerPreferences 6 0 R",
+      "objects": [
+        "<< /DisplayDocTitle false >>"
+      ],
+      "expected": "fail display-doc-title-false"
+    },
+    {
+      "id": "indirect-missing-entry",
+      "catalog": "/ViewerPreferences 6 0 R",
+      "objects": [
+        "<<  >>"
+      ],
+      "expected": "fail display-doc-title-missing"
+    },
+    {
+      "id": "missing-dictionary",
+      "catalog": "",
+      "expected": "fail viewer-preferences-missing"
+    },
+    {
+      "id": "null-dictionary",
+      "catalog": "/ViewerPreferences null",
+      "expected": "fail viewer-preferences-missing"
+    },
+    {
+      "id": "wrong-type-dictionary",
+      "catalog": "/ViewerPreferences [true]",
+      "expected": "undecided wrong-type"
+    },
+    {
+      "id": "wrong-type-boolean",
+      "catalog": "/ViewerPreferences << /DisplayDocTitle (true) >>",
+      "expected": "undecided wrong-type"
+    },
+    {
+      "id": "duplicate-key",
+      "catalog": "/ViewerPreferences << /DisplayDocTitle true /DisplayDocTitle false >>",
+      "expected": "undecided duplicate-key"
+    },
+    {
+      "id": "cyclic-reference",
+      "catalog": "/ViewerPreferences 6 0 R",
+      "objects": [
+        "6 0 R"
+      ],
+      "expected": "undecided object-unreadable"
+    },
+    {
+      "id": "damaged-dictionary",
+      "catalog": "/ViewerPreferences 90 0 R",
+      "damaged": true,
+      "expected": "undecided object-missing"
+    }
+  ]
+}

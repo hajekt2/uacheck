@@ -1,0 +1,34 @@
+package rule
+
+var qualityRules = []Definition{
+	quality(Definition{
+		ID:          "text-contrast",
+		Title:       "Text contrast is sufficient",
+		Description: "Visible text stands out from its background by at least 4.5:1, or 3:1 for large text (18 points, or 14 points bold, and larger), so people with low vision can read it. Text marked as an artifact, whitespace-only text, invisible text (rendering mode 3), and text hidden behind a full-page covering image are ignored. Backgrounds are checked for up to 100 pages per document, and drawing stops after a page that takes more than 20 seconds or three failed draws.",
+		Remediation: "Darken the text or lighten the background until the ratio is at least 4.5:1, or 3:1 for text of 18 points (14 points bold) and larger.",
+	}),
+	quality(Definition{
+		ID:          "body-text-not-artifact",
+		Title:       "Body text is not an artifact",
+		Description: "Text with letters in the body area of the page (the visible page box inset by 15% from top and bottom, exempting text covered by a figure with alternative text) is tagged rather than marked as an artifact that assistive technology skips.",
+		Remediation: "Tag the text as a paragraph or other structure element.",
+	}),
+	quality(Definition{
+		ID:          "tagged-content-stays-on-page",
+		Title:       "Tagged content is on the page",
+		Description: "Tagged non-artifact content overlaps the visible area of its page (CropBox clipped to MediaBox), so assistive technology does not read content hidden off the page.",
+		Remediation: "Move the content onto the page, or mark it as an artifact if it is not meant to be read.",
+	}),
+	quality(Definition{
+		ID:          "tagged-text-not-only-whitespace",
+		Title:       "Tags do not hold only whitespace",
+		Description: "Text-bearing structure elements (H, H1 to H6, P, Lbl, Quote, Note, Reference, BibEntry, Code, Annot, L, Table, Caption, and BlockQuote) contain readable text, alternative or replacement text, or visual content rather than being empty or holding only whitespace.",
+		Remediation: "Delete the empty tag, or mark the whitespace as an artifact.",
+	}),
+	quality(Definition{
+		ID:          "link-like-text-tagged-link",
+		Title:       "Web and email addresses are links",
+		Description: "Visible tagged text matching a web address or email address pattern sits inside a Link structure element so readers can recognize and follow it.",
+		Remediation: "Make the address a real link and tag it with a Link element.",
+	}),
+}

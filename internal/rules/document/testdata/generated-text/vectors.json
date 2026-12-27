@@ -1,0 +1,89 @@
+{
+  "cases": [
+    {
+      "id": "title-absent",
+      "title": null,
+      "expected": "not_applicable"
+    },
+    {
+      "id": "title-empty",
+      "title": "",
+      "expected": "not_applicable"
+    },
+    {
+      "id": "title-whitespace",
+      "title": "   ",
+      "expected": "not_applicable"
+    },
+    {
+      "id": "title-tab-newline",
+      "title": "\t\n",
+      "expected": "not_applicable"
+    },
+    {
+      "id": "title-nbsp-only",
+      "title": "\u00a0",
+      "expected": "not_applicable"
+    },
+    {
+      "id": "title-drive-path",
+      "title": "C:\\report.pdf",
+      "expected": "warn title-is-path info"
+    },
+    {
+      "id": "title-bare-filename",
+      "title": "report.pdf",
+      "expected": "warn title-is-path info"
+    },
+    {
+      "id": "title-four-letter-extension",
+      "title": "report.html",
+      "expected": "warn title-is-path info"
+    },
+    {
+      "id": "title-unc-two-backslash",
+      "title": "server\\\\report",
+      "expected": "warn title-is-path info"
+    },
+    {
+      "id": "title-file-protocol",
+      "title": "file:///tmp/report.pdf",
+      "expected": "warn title-is-path info"
+    },
+    {
+      "id": "title-uppercase-protocol-no-extension",
+      "title": "FILE:///report",
+      "expected": "pass"
+    },
+    {
+      "id": "title-descriptive",
+      "title": "Annual report 2026",
+      "expected": "pass"
+    },
+    {
+      "id": "title-descriptive-with-space-and-extension",
+      "title": "Annual report 2026.pdf",
+      "expected": "pass"
+    },
+    {
+      "id": "title-short-extension",
+      "title": "report.xy",
+      "expected": "pass"
+    },
+    {
+      "id": "title-digit-extension",
+      "title": "report.123",
+      "expected": "warn title-is-path info"
+    },
+    {
+      "id": "title-period-only",
+      "title": ".pdf",
+      "expected": "warn title-is-path info"
+    },
+    {
+      "id": "title-trimmed-filename",
+      "title": "  report.pdf  ",
+      "expected": "warn title-is-path info"
+    }
+  ]
+}

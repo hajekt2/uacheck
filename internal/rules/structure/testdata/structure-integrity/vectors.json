@@ -1,0 +1,1505 @@
+{
+  "cases": [
+    {
+      "id": "pages-consistent-mcid",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "pages-no-content-no-tree",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "pages-empty-root",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "pages-absent-root",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "pages-missing-tree",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:parent-tree-missing"
+        ]
+      }
+    },
+    {
+      "id": "pages-private-descendant-tree-required",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] >>",
+        "<< /Type /StructElem /S /Private /P 4 0 R /Pg 3 0 R /K [6 0 R] >>",
+        "<< /Type /StructElem /S /P /P 5 0 R /Pg 7 0 R /K [0] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Nums [] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 2
+        },
+        "codes": [
+          "warn:parent-tree-missing",
+          "warn:page-missing-struct-parents"
+        ]
+      }
+    },
+    {
+      "id": "pages-page-key-missing",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:page-missing-struct-parents"
+        ]
+      }
+    },
+    {
+      "id": "pages-page-dedup",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0 1] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:page-missing-struct-parents"
+        ]
+      }
+    },
+    {
+      "id": "pages-two-pages-missing",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [5 0 R 6 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [0] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 2
+        },
+        "codes": [
+          "warn:page-missing-struct-parents",
+          "warn:page-missing-struct-parents"
+        ]
+      }
+    },
+    {
+      "id": "pages-no-tree-page-dedup",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0 1] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 2
+        },
+        "codes": [
+          "warn:parent-tree-missing",
+          "warn:page-missing-struct-parents"
+        ]
+      }
+    },
+    {
+      "id": "pages-missing-entry",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:parent-tree-entry-missing"
+        ]
+      }
+    },
+    {
+      "id": "pages-key-dedup",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0 1] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:parent-tree-entry-missing"
+        ]
+      }
+    },
+    {
+      "id": "pages-same-key-two-pages",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R 6 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [0] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Nums [] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:parent-tree-entry-missing"
+        ]
+      }
+    },
+    {
+      "id": "pages-different-keys",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R 6 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [0] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 2
+        },
+        "codes": [
+          "warn:parent-tree-entry-missing",
+          "warn:parent-tree-entry-missing"
+        ]
+      }
+    },
+    {
+      "id": "pages-mcr-null-entry-dedup",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0 1] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 null] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:parent-tree-entry-missing"
+        ]
+      }
+    },
+    {
+      "id": "pages-nonarray-per-kid",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0 1] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 42] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 2
+        },
+        "codes": [
+          "warn:parent-tree-entry-not-array",
+          "warn:parent-tree-entry-not-array"
+        ]
+      }
+    },
+    {
+      "id": "pages-short-array",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0 1] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 []] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 2
+        },
+        "codes": [
+          "warn:parent-tree-mcid-missing",
+          "warn:parent-tree-mcid-missing"
+        ]
+      }
+    },
+    {
+      "id": "pages-null-slot",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [null]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:parent-tree-mcid-null"
+        ]
+      }
+    },
+    {
+      "id": "pages-wrong-dictionary",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0 0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 2
+        },
+        "codes": [
+          "warn:parent-tree-mcid-mismatch",
+          "warn:parent-tree-mcid-mismatch"
+        ]
+      }
+    },
+    {
+      "id": "pages-invalid-slot",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0 0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [42]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 2
+        },
+        "codes": [
+          "warn:parent-tree-slot-wrong-type",
+          "warn:parent-tree-slot-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "pages-annotation-dictionary-slot",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [9 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:parent-tree-mcid-mismatch"
+        ]
+      }
+    },
+    {
+      "id": "pages-matching-dictionary-wrong-type",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /Wrong /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "pages-annotation-outside-annots",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /Type /OBJR /Obj 9 0 R /Pg 3 0 R >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 5 0 R] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:objr-annotation-not-on-page"
+        ]
+      }
+    },
+    {
+      "id": "pages-annotation-no-tree-with-key",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /Type /OBJR /Obj 9 0 R /Pg 3 0 R >> << /Type /OBJR /Obj 9 0 R /Pg 3 0 R >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 3
+        },
+        "codes": [
+          "warn:parent-tree-missing",
+          "warn:objr-annotation-not-on-page",
+          "warn:objr-annotation-not-on-page"
+        ]
+      }
+    },
+    {
+      "id": "pages-annotation-no-key",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /Type /OBJR /Obj 9 0 R /Pg 3 0 R >> << /Type /OBJR /Obj 9 0 R /Pg 3 0 R >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 2
+        },
+        "codes": [
+          "warn:objr-annotation-not-on-page",
+          "warn:objr-missing-struct-parent",
+          "warn:objr-annotation-not-on-page",
+          "warn:objr-missing-struct-parent"
+        ]
+      }
+    },
+    {
+      "id": "pages-annotation-missing-entry",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /Type /OBJR /Obj 9 0 R /Pg 3 0 R >> << /Type /OBJR /Obj 9 0 R /Pg 3 0 R >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 2
+        },
+        "codes": [
+          "warn:objr-annotation-not-on-page",
+          "warn:parent-tree-objr-entry-missing",
+          "warn:objr-annotation-not-on-page",
+          "warn:parent-tree-objr-entry-missing"
+        ]
+      }
+    },
+    {
+      "id": "pages-annotation-wrong-entry",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /Type /OBJR /Obj 9 0 R /Pg 3 0 R >> << /Type /OBJR /Obj 9 0 R /Pg 3 0 R >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 6 0 R] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 2
+        },
+        "codes": [
+          "warn:objr-annotation-not-on-page",
+          "warn:parent-tree-objr-mismatch",
+          "warn:objr-annotation-not-on-page",
+          "warn:parent-tree-objr-mismatch"
+        ]
+      }
+    },
+    {
+      "id": "pages-annotation-null-entry",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /Type /OBJR /Obj 9 0 R /Pg 3 0 R >> << /Type /OBJR /Obj 9 0 R /Pg 3 0 R >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 null] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 2
+        },
+        "codes": [
+          "warn:objr-annotation-not-on-page",
+          "warn:parent-tree-objr-entry-null",
+          "warn:objr-annotation-not-on-page",
+          "warn:parent-tree-objr-entry-null"
+        ]
+      }
+    },
+    {
+      "id": "pages-annotation-array-entry",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /Type /OBJR /Obj 9 0 R /Pg 3 0 R >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:objr-annotation-not-on-page",
+          "warn:parent-tree-objr-entry-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "pages-mixed-kid-order",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0 << /Type /OBJR /Obj 9 0 R /Pg 3 0 R >> 1] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 42] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 3
+        },
+        "codes": [
+          "warn:parent-tree-entry-not-array",
+          "warn:parent-tree-entry-not-array",
+          "warn:objr-annotation-not-on-page",
+          "warn:parent-tree-objr-entry-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "pages-missing-tree-annotation-no-key",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /Type /OBJR /Obj 9 0 R /Pg 3 0 R >> << /Type /OBJR /Obj 9 0 R /Pg 3 0 R >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 3
+        },
+        "codes": [
+          "warn:parent-tree-missing",
+          "warn:objr-annotation-not-on-page",
+          "warn:objr-missing-struct-parent",
+          "warn:objr-annotation-not-on-page",
+          "warn:objr-missing-struct-parent"
+        ]
+      }
+    },
+    {
+      "id": "pages-nonannotation-objr-target",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /Type /OBJR /Obj 3 0 R >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:objr-missing-struct-parent"
+        ]
+      }
+    },
+    {
+      "id": "pages-negative-mcid",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [-1] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      },
+      "well_formed": {
+        "outcome": "warn",
+        "counts": {
+          "passed": 1,
+          "warned": 1
+        },
+        "codes": [
+          "warn:mcid-invalid"
+        ]
+      }
+    },
+    {
+      "id": "pages-wrong-type-tree",
+      "rule": "parent-tree-matches-pages",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree false >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:parent-tree-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "uplink-consistent-leaf",
+      "rule": "structure-elements-know-their-parent",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "uplink-missing-parent",
+      "rule": "structure-elements-know-their-parent",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /Pg 3 0 R /K [] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:element-parent-missing"
+        ]
+      }
+    },
+    {
+      "id": "uplink-wrong-root-parent",
+      "rule": "structure-elements-know-their-parent",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 6 0 R /Pg 3 0 R /K [] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:element-parent-mismatch"
+        ]
+      }
+    },
+    {
+      "id": "uplink-nested-consistent",
+      "rule": "structure-elements-know-their-parent",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [6 0 R] >>",
+        "<< /Type /StructElem /S /P /P 5 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 2
+        }
+      }
+    },
+    {
+      "id": "uplink-nested-wrong-parent",
+      "rule": "structure-elements-know-their-parent",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [6 0 R] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "passed": 1,
+          "warned": 1
+        },
+        "codes": [
+          "warn:element-parent-mismatch"
+        ]
+      }
+    },
+    {
+      "id": "uplink-nested-missing-parent",
+      "rule": "structure-elements-know-their-parent",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [6 0 R] >>",
+        "<< /Type /StructElem /S /P /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "passed": 1,
+          "warned": 1
+        },
+        "codes": [
+          "warn:element-parent-missing"
+        ]
+      }
+    },
+    {
+      "id": "uplink-non-element-kids-skipped",
+      "rule": "structure-elements-know-their-parent",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0 << /Type /OBJR /Obj 9 0 R /Pg 3 0 R >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "uplink-root-two-wrong-children",
+      "rule": "structure-elements-know-their-parent",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R 6 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 6 0 R /Pg 3 0 R /K [] >>",
+        "<< /Type /StructElem /S /P /P 5 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 2
+        },
+        "codes": [
+          "warn:element-parent-mismatch",
+          "warn:element-parent-mismatch"
+        ]
+      }
+    },
+    {
+      "id": "uplink-absent-root",
+      "rule": "structure-elements-know-their-parent",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "uplink-empty-root",
+      "rule": "structure-elements-know-their-parent",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "uplink-wrong-type-parent",
+      "rule": "structure-elements-know-their-parent",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 42 /Pg 3 0 R /K [] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:element-parent-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "form-consistent-mcid",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 2
+        }
+      }
+    },
+    {
+      "id": "form-missing-parent",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /Pg 3 0 R /K [] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:element-parent-missing"
+        ]
+      }
+    },
+    {
+      "id": "form-wrong-element-type",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /MCR /S /P /P 4 0 R /Pg 3 0 R /K [] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:root-kid-not-element",
+          "undecided:invalid-kid-subtree"
+        ]
+      }
+    },
+    {
+      "id": "form-missing-s",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /P 4 0 R /Pg 3 0 R /K [] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:element-role-missing"
+        ]
+      }
+    },
+    {
+      "id": "form-wrong-root-parent",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 6 0 R /Pg 3 0 R /K [] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "form-nested-wrong-parent",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [6 0 R] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 2
+        }
+      }
+    },
+    {
+      "id": "form-absent-element-type",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /S /P /P 4 0 R /Pg 3 0 R /K [] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "form-multiple-element-faults",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /MCR /Pg 3 0 R /K [] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "warned": 1
+        },
+        "codes": [
+          "warn:root-kid-not-element",
+          "undecided:invalid-kid-subtree"
+        ]
+      }
+    },
+    {
+      "id": "form-obj-missing",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /Type /OBJR /Pg 3 0 R >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "passed": 1,
+          "warned": 1
+        },
+        "codes": [
+          "warn:objr-obj-missing"
+        ]
+      }
+    },
+    {
+      "id": "form-mcid-missing",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /Type /MCR /Pg 3 0 R >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "passed": 1,
+          "warned": 1
+        },
+        "codes": [
+          "warn:mcr-mcid-missing"
+        ]
+      }
+    },
+    {
+      "id": "form-two-obj-missing",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /Type /OBJR >> << /Type /OBJR >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "passed": 1,
+          "warned": 2
+        },
+        "codes": [
+          "warn:objr-obj-missing",
+          "warn:objr-obj-missing"
+        ]
+      }
+    },
+    {
+      "id": "form-mixed-kid-order",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /Type /OBJR >> << /Type /MCR /Pg 3 0 R >> << /Type /OBJR >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "passed": 1,
+          "warned": 3
+        },
+        "codes": [
+          "warn:mcr-mcid-missing",
+          "warn:objr-obj-missing",
+          "warn:objr-obj-missing"
+        ]
+      }
+    },
+    {
+      "id": "form-absent-root",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "form-empty-root",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [0] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "form-objr-wrong-type",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /Type /Wrong /Obj 9 0 R >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "passed": 1,
+          "warned": 1
+        },
+        "codes": [
+          "warn:objr-type-invalid"
+        ]
+      }
+    },
+    {
+      "id": "form-objr-missing-type",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /Obj 9 0 R >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "passed": 1,
+          "warned": 1
+        },
+        "codes": [
+          "warn:objr-type-missing"
+        ]
+      }
+    },
+    {
+      "id": "form-mcr-wrong-type",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /Type /Wrong /MCID 0 /Pg 3 0 R >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "passed": 1,
+          "warned": 1
+        },
+        "codes": [
+          "warn:mcr-type-invalid"
+        ]
+      }
+    },
+    {
+      "id": "form-mcr-missing-type",
+      "rule": "structure-elements-well-formed",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 0 >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /ParentTree 8 0 R >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [<< /MCID 0 /Pg 3 0 R >>] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 7 0 R /K [] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /StructParents 1 >>",
+        "<< /Nums [0 [5 0 R] 1 [6 0 R]] >>",
+        "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /P 3 0 R /StructParent 0 >>"
+      ],
+      "expected": {
+        "outcome": "warn",
+        "counts": {
+          "passed": 1,
+          "warned": 1
+        },
+        "codes": [
+          "warn:mcr-type-missing"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,7521 @@
+{
+  "cases": [
+    {
+      "id": "document-pdf-empty-structure",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [],
+        "nodes": {}
+      }
+    },
+    {
+      "id": "document-pdf-directly-under-root",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "t"
+        ],
+        "nodes": {
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-under-ordinary-parent",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-under-every-other-parent-role",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "p0",
+          "p1",
+          "p2",
+          "p3",
+          "p4",
+          "p5",
+          "p6",
+          "p7",
+          "p8",
+          "p9",
+          "p10",
+          "p11",
+          "p12",
+          "p13",
+          "p14",
+          "p15",
+          "p16",
+          "p17",
+          "p18",
+          "p19",
+          "p20",
+          "p21",
+          "p22",
+          "p23",
+          "p24",
+          "p25",
+          "p26",
+          "p27",
+          "p28",
+          "p29",
+          "p30",
+          "p31",
+          "p32",
+          "p33",
+          "p34",
+          "p35",
+          "p36",
+          "p37",
+          "p38",
+          "p39",
+          "p40",
+          "p41",
+          "p42",
+          "p43",
+          "p44",
+          "p45"
+        ],
+        "nodes": {
+          "p0": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            },
+            "children": [
+              "t0"
+            ]
+          },
+          "t0": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p1": {
+            "kind": "element",
+            "s": {
+              "$name": "Art"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p2": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t2"
+            ]
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p3": {
+            "kind": "element",
+            "s": {
+              "$name": "Div"
+            },
+            "children": [
+              "t3"
+            ]
+          },
+          "t3": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p4": {
+            "kind": "element",
+            "s": {
+              "$name": "BlockQuote"
+            },
+            "children": [
+              "t4"
+            ]
+          },
+          "t4": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p5": {
+            "kind": "element",
+            "s": {
+              "$name": "Caption"
+            },
+            "children": [
+              "t5"
+            ]
+          },
+          "t5": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p6": {
+            "kind": "element",
+            "s": {
+              "$name": "TOCI"
+            },
+            "children": [
+              "t6"
+            ]
+          },
+          "t6": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p7": {
+            "kind": "element",
+            "s": {
+              "$name": "Index"
+            },
+            "children": [
+              "t7"
+            ]
+          },
+          "t7": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p8": {
+            "kind": "element",
+            "s": {
+              "$name": "LI"
+            },
+            "children": [
+              "t8"
+            ]
+          },
+          "t8": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p9": {
+            "kind": "element",
+            "s": {
+              "$name": "Lbl"
+            },
+            "children": [
+              "t9"
+            ]
+          },
+          "t9": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p10": {
+            "kind": "element",
+            "s": {
+              "$name": "LBody"
+            },
+            "children": [
+              "t10"
+            ]
+          },
+          "t10": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p11": {
+            "kind": "element",
+            "s": {
+              "$name": "TH"
+            },
+            "children": [
+              "t11"
+            ]
+          },
+          "t11": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p12": {
+            "kind": "element",
+            "s": {
+              "$name": "TD"
+            },
+            "children": [
+              "t12"
+            ]
+          },
+          "t12": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p13": {
+            "kind": "element",
+            "s": {
+              "$name": "Figure"
+            },
+            "children": [
+              "t13"
+            ]
+          },
+          "t13": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p14": {
+            "kind": "element",
+            "s": {
+              "$name": "Formula"
+            },
+            "children": [
+              "t14"
+            ]
+          },
+          "t14": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p15": {
+            "kind": "element",
+            "s": {
+              "$name": "Form"
+            },
+            "children": [
+              "t15"
+            ]
+          },
+          "t15": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p16": {
+            "kind": "element",
+            "s": {
+              "$name": "TOC"
+            },
+            "children": [
+              "t16"
+            ]
+          },
+          "t16": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p17": {
+            "kind": "element",
+            "s": {
+              "$name": "Table"
+            },
+            "children": [
+              "t17"
+            ]
+          },
+          "t17": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p18": {
+            "kind": "element",
+            "s": {
+              "$name": "TR"
+            },
+            "children": [
+              "t18"
+            ]
+          },
+          "t18": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p19": {
+            "kind": "element",
+            "s": {
+              "$name": "THead"
+            },
+            "children": [
+              "t19"
+            ]
+          },
+          "t19": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p20": {
+            "kind": "element",
+            "s": {
+              "$name": "TBody"
+            },
+            "children": [
+              "t20"
+            ]
+          },
+          "t20": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p21": {
+            "kind": "element",
+            "s": {
+              "$name": "TFoot"
+            },
+            "children": [
+              "t21"
+            ]
+          },
+          "t21": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p22": {
+            "kind": "element",
+            "s": {
+              "$name": "L"
+            },
+            "children": [
+              "t22"
+            ]
+          },
+          "t22": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p23": {
+            "kind": "element",
+            "s": {
+              "$name": "Ruby"
+            },
+            "children": [
+              "t23"
+            ]
+          },
+          "t23": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p24": {
+            "kind": "element",
+            "s": {
+              "$name": "Warichu"
+            },
+            "children": [
+              "t24"
+            ]
+          },
+          "t24": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p25": {
+            "kind": "element",
+            "s": {
+              "$name": "H"
+            },
+            "children": [
+              "t25"
+            ]
+          },
+          "t25": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p26": {
+            "kind": "element",
+            "s": {
+              "$name": "H1"
+            },
+            "children": [
+              "t26"
+            ]
+          },
+          "t26": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p27": {
+            "kind": "element",
+            "s": {
+              "$name": "H2"
+            },
+            "children": [
+              "t27"
+            ]
+          },
+          "t27": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p28": {
+            "kind": "element",
+            "s": {
+              "$name": "H3"
+            },
+            "children": [
+              "t28"
+            ]
+          },
+          "t28": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p29": {
+            "kind": "element",
+            "s": {
+              "$name": "H4"
+            },
+            "children": [
+              "t29"
+            ]
+          },
+          "t29": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p30": {
+            "kind": "element",
+            "s": {
+              "$name": "H5"
+            },
+            "children": [
+              "t30"
+            ]
+          },
+          "t30": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p31": {
+            "kind": "element",
+            "s": {
+              "$name": "H6"
+            },
+            "children": [
+              "t31"
+            ]
+          },
+          "t31": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p32": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            },
+            "children": [
+              "t32"
+            ]
+          },
+          "t32": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p33": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "children": [
+              "t33"
+            ]
+          },
+          "t33": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p34": {
+            "kind": "element",
+            "s": {
+              "$name": "Quote"
+            },
+            "children": [
+              "t34"
+            ]
+          },
+          "t34": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p35": {
+            "kind": "element",
+            "s": {
+              "$name": "Note"
+            },
+            "children": [
+              "t35"
+            ]
+          },
+          "t35": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p36": {
+            "kind": "element",
+            "s": {
+              "$name": "Reference"
+            },
+            "children": [
+              "t36"
+            ]
+          },
+          "t36": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p37": {
+            "kind": "element",
+            "s": {
+              "$name": "BibEntry"
+            },
+            "children": [
+              "t37"
+            ]
+          },
+          "t37": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p38": {
+            "kind": "element",
+            "s": {
+              "$name": "Code"
+            },
+            "children": [
+              "t38"
+            ]
+          },
+          "t38": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p39": {
+            "kind": "element",
+            "s": {
+              "$name": "Link"
+            },
+            "children": [
+              "t39"
+            ]
+          },
+          "t39": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p40": {
+            "kind": "element",
+            "s": {
+              "$name": "Annot"
+            },
+            "children": [
+              "t40"
+            ]
+          },
+          "t40": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p41": {
+            "kind": "element",
+            "s": {
+              "$name": "RB"
+            },
+            "children": [
+              "t41"
+            ]
+          },
+          "t41": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p42": {
+            "kind": "element",
+            "s": {
+              "$name": "RT"
+            },
+            "children": [
+              "t42"
+            ]
+          },
+          "t42": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p43": {
+            "kind": "element",
+            "s": {
+              "$name": "RP"
+            },
+            "children": [
+              "t43"
+            ]
+          },
+          "t43": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p44": {
+            "kind": "element",
+            "s": {
+              "$name": "WT"
+            },
+            "children": [
+              "t44"
+            ]
+          },
+          "t44": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "p45": {
+            "kind": "element",
+            "s": {
+              "$name": "WP"
+            },
+            "children": [
+              "t45"
+            ]
+          },
+          "t45": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-raw-parent-is-the-nonstruct-element-itself",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "n"
+        ],
+        "nodes": {
+          "n": {
+            "kind": "element",
+            "s": {
+              "$name": "NonStruct"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-raw-parent-ignores-a-nonstruct-chain",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "a"
+        ],
+        "nodes": {
+          "a": {
+            "kind": "element",
+            "s": {
+              "$name": "NonStruct"
+            },
+            "children": [
+              "b"
+            ]
+          },
+          "b": {
+            "kind": "element",
+            "s": {
+              "$name": "NonStruct"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-raw-parent-ignores-a-nonstruct-alias",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "w"
+        ],
+        "nodes": {
+          "w": {
+            "kind": "element",
+            "s": {
+              "$name": "Wrapper"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          }
+        },
+        "role_map": {
+          "Wrapper": {
+            "$name": "NonStruct"
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-nonstruct-parent-named-by-p-while-k-places-the-target-at-the-root",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "t",
+          "n"
+        ],
+        "nodes": {
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "p": "n"
+          },
+          "n": {
+            "kind": "element",
+            "s": {
+              "$name": "NonStruct"
+            },
+            "p": "root"
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-p-names-the-root-while-k-nests-under-an-element",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "p": "root"
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-p-names-an-element-while-k-places-the-target-at-the-root",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "t",
+          "o"
+        ],
+        "nodes": {
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "p": "o"
+          },
+          "o": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "p": "root"
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-role-map-alias-selects-the-target",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "x"
+        ],
+        "nodes": {
+          "x": {
+            "kind": "element",
+            "s": {
+              "$name": "AliasDocument"
+            }
+          }
+        },
+        "role_map": {
+          "AliasDocument": {
+            "$name": "Document"
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-unattached-parent-with-unresolved-role",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "t"
+        ],
+        "nodes": {
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "p": "o"
+          },
+          "o": {
+            "kind": "element",
+            "p": "root"
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-unmapped-parent-name-is-still-an-element",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "w"
+        ],
+        "nodes": {
+          "w": {
+            "kind": "element",
+            "s": {
+              "$name": "Unmapped"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-p-names-a-private-element",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "v",
+          "t"
+        ],
+        "nodes": {
+          "v": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "p": "v"
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-siblings-with-mixed-roles",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "c_Note",
+              "c_Document",
+              "c_Part",
+              "c_Private",
+              "c_P"
+            ]
+          },
+          "c_Note": {
+            "kind": "element",
+            "s": {
+              "$name": "Note"
+            }
+          },
+          "c_Document": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "c_Part": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "c_Private": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "c_P": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-target-and-parent-attributes",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Unrecognized"
+              }
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Unrecognized"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-nested-same-role",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "d"
+        ],
+        "nodes": {
+          "d": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-private-subtree",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "pv",
+              "t2"
+            ]
+          },
+          "pv": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-private-alias-prunes-its-subtree",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "x",
+              "t2"
+            ]
+          },
+          "x": {
+            "kind": "element",
+            "s": {
+              "$name": "AliasPrivate"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          }
+        },
+        "role_map": {
+          "AliasPrivate": {
+            "$name": "Private"
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-nested-private-hides-the-inner-private",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "o"
+            ]
+          },
+          "o": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "i"
+            ]
+          },
+          "i": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-deep-descendant-of-private",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "pv"
+        ],
+        "nodes": {
+          "pv": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "a"
+            ]
+          },
+          "a": {
+            "kind": "element",
+            "s": {
+              "$name": "Div"
+            },
+            "children": [
+              "b"
+            ]
+          },
+          "b": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-different-role",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "c"
+            ]
+          },
+          "c": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-other-role-without-parent",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "a",
+          "t"
+        ],
+        "nodes": {
+          "a": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "p": "$absent"
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-null-role-element-is-not-a-target",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "u"
+        ],
+        "nodes": {
+          "u": {
+            "kind": "element",
+            "s": {
+              "$name": "Unmapped"
+            },
+            "p": "$absent"
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-repeated-reference",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t",
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-depth-first-order-with-mixed-parents",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "d",
+          "s"
+        ],
+        "nodes": {
+          "d": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            },
+            "children": [
+              "a",
+              "pv",
+              "b"
+            ]
+          },
+          "a": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "children": [
+              "c"
+            ]
+          },
+          "c": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "pv": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "x"
+            ]
+          },
+          "x": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "b": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "e"
+            ]
+          },
+          "e": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-empty-structure",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [],
+        "nodes": {}
+      }
+    },
+    {
+      "id": "part-pdf-directly-under-root",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "t"
+        ],
+        "nodes": {
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-under-ordinary-parent",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-under-document-parent",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "p0"
+        ],
+        "nodes": {
+          "p0": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "children": [
+              "t0"
+            ]
+          },
+          "t0": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-under-every-grouping-parent",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "p0",
+          "p1",
+          "p2",
+          "p3",
+          "p4",
+          "p5",
+          "p6",
+          "p7",
+          "p8"
+        ],
+        "nodes": {
+          "p0": {
+            "kind": "element",
+            "s": {
+              "$name": "TOC"
+            },
+            "children": [
+              "t0"
+            ]
+          },
+          "t0": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p1": {
+            "kind": "element",
+            "s": {
+              "$name": "Table"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p2": {
+            "kind": "element",
+            "s": {
+              "$name": "TR"
+            },
+            "children": [
+              "t2"
+            ]
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p3": {
+            "kind": "element",
+            "s": {
+              "$name": "THead"
+            },
+            "children": [
+              "t3"
+            ]
+          },
+          "t3": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p4": {
+            "kind": "element",
+            "s": {
+              "$name": "TBody"
+            },
+            "children": [
+              "t4"
+            ]
+          },
+          "t4": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p5": {
+            "kind": "element",
+            "s": {
+              "$name": "TFoot"
+            },
+            "children": [
+              "t5"
+            ]
+          },
+          "t5": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p6": {
+            "kind": "element",
+            "s": {
+              "$name": "L"
+            },
+            "children": [
+              "t6"
+            ]
+          },
+          "t6": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p7": {
+            "kind": "element",
+            "s": {
+              "$name": "Ruby"
+            },
+            "children": [
+              "t7"
+            ]
+          },
+          "t7": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p8": {
+            "kind": "element",
+            "s": {
+              "$name": "Warichu"
+            },
+            "children": [
+              "t8"
+            ]
+          },
+          "t8": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-under-every-other-parent",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "p0",
+          "p1",
+          "p2",
+          "p3",
+          "p4",
+          "p5",
+          "p6",
+          "p7",
+          "p8",
+          "p9",
+          "p10",
+          "p11",
+          "p12",
+          "p13",
+          "p14",
+          "p15",
+          "p16",
+          "p17",
+          "p18",
+          "p19",
+          "p20",
+          "p21",
+          "p22",
+          "p23",
+          "p24",
+          "p25",
+          "p26",
+          "p27",
+          "p28",
+          "p29",
+          "p30",
+          "p31",
+          "p32",
+          "p33",
+          "p34",
+          "p35"
+        ],
+        "nodes": {
+          "p0": {
+            "kind": "element",
+            "s": {
+              "$name": "Art"
+            },
+            "children": [
+              "t0"
+            ]
+          },
+          "t0": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p1": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p2": {
+            "kind": "element",
+            "s": {
+              "$name": "Div"
+            },
+            "children": [
+              "t2"
+            ]
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p3": {
+            "kind": "element",
+            "s": {
+              "$name": "BlockQuote"
+            },
+            "children": [
+              "t3"
+            ]
+          },
+          "t3": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p4": {
+            "kind": "element",
+            "s": {
+              "$name": "Caption"
+            },
+            "children": [
+              "t4"
+            ]
+          },
+          "t4": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p5": {
+            "kind": "element",
+            "s": {
+              "$name": "TOCI"
+            },
+            "children": [
+              "t5"
+            ]
+          },
+          "t5": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p6": {
+            "kind": "element",
+            "s": {
+              "$name": "Index"
+            },
+            "children": [
+              "t6"
+            ]
+          },
+          "t6": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p7": {
+            "kind": "element",
+            "s": {
+              "$name": "LI"
+            },
+            "children": [
+              "t7"
+            ]
+          },
+          "t7": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p8": {
+            "kind": "element",
+            "s": {
+              "$name": "Lbl"
+            },
+            "children": [
+              "t8"
+            ]
+          },
+          "t8": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p9": {
+            "kind": "element",
+            "s": {
+              "$name": "LBody"
+            },
+            "children": [
+              "t9"
+            ]
+          },
+          "t9": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p10": {
+            "kind": "element",
+            "s": {
+              "$name": "TH"
+            },
+            "children": [
+              "t10"
+            ]
+          },
+          "t10": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p11": {
+            "kind": "element",
+            "s": {
+              "$name": "TD"
+            },
+            "children": [
+              "t11"
+            ]
+          },
+          "t11": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p12": {
+            "kind": "element",
+            "s": {
+              "$name": "Figure"
+            },
+            "children": [
+              "t12"
+            ]
+          },
+          "t12": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p13": {
+            "kind": "element",
+            "s": {
+              "$name": "Formula"
+            },
+            "children": [
+              "t13"
+            ]
+          },
+          "t13": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p14": {
+            "kind": "element",
+            "s": {
+              "$name": "Form"
+            },
+            "children": [
+              "t14"
+            ]
+          },
+          "t14": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p15": {
+            "kind": "element",
+            "s": {
+              "$name": "H"
+            },
+            "children": [
+              "t15"
+            ]
+          },
+          "t15": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p16": {
+            "kind": "element",
+            "s": {
+              "$name": "H1"
+            },
+            "children": [
+              "t16"
+            ]
+          },
+          "t16": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p17": {
+            "kind": "element",
+            "s": {
+              "$name": "H2"
+            },
+            "children": [
+              "t17"
+            ]
+          },
+          "t17": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p18": {
+            "kind": "element",
+            "s": {
+              "$name": "H3"
+            },
+            "children": [
+              "t18"
+            ]
+          },
+          "t18": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p19": {
+            "kind": "element",
+            "s": {
+              "$name": "H4"
+            },
+            "children": [
+              "t19"
+            ]
+          },
+          "t19": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p20": {
+            "kind": "element",
+            "s": {
+              "$name": "H5"
+            },
+            "children": [
+              "t20"
+            ]
+          },
+          "t20": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p21": {
+            "kind": "element",
+            "s": {
+              "$name": "H6"
+            },
+            "children": [
+              "t21"
+            ]
+          },
+          "t21": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p22": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            },
+            "children": [
+              "t22"
+            ]
+          },
+          "t22": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p23": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "children": [
+              "t23"
+            ]
+          },
+          "t23": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p24": {
+            "kind": "element",
+            "s": {
+              "$name": "Quote"
+            },
+            "children": [
+              "t24"
+            ]
+          },
+          "t24": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p25": {
+            "kind": "element",
+            "s": {
+              "$name": "Note"
+            },
+            "children": [
+              "t25"
+            ]
+          },
+          "t25": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p26": {
+            "kind": "element",
+            "s": {
+              "$name": "Reference"
+            },
+            "children": [
+              "t26"
+            ]
+          },
+          "t26": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p27": {
+            "kind": "element",
+            "s": {
+              "$name": "BibEntry"
+            },
+            "children": [
+              "t27"
+            ]
+          },
+          "t27": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p28": {
+            "kind": "element",
+            "s": {
+              "$name": "Code"
+            },
+            "children": [
+              "t28"
+            ]
+          },
+          "t28": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p29": {
+            "kind": "element",
+            "s": {
+              "$name": "Link"
+            },
+            "children": [
+              "t29"
+            ]
+          },
+          "t29": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p30": {
+            "kind": "element",
+            "s": {
+              "$name": "Annot"
+            },
+            "children": [
+              "t30"
+            ]
+          },
+          "t30": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p31": {
+            "kind": "element",
+            "s": {
+              "$name": "RB"
+            },
+            "children": [
+              "t31"
+            ]
+          },
+          "t31": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p32": {
+            "kind": "element",
+            "s": {
+              "$name": "RT"
+            },
+            "children": [
+              "t32"
+            ]
+          },
+          "t32": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p33": {
+            "kind": "element",
+            "s": {
+              "$name": "RP"
+            },
+            "children": [
+              "t33"
+            ]
+          },
+          "t33": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p34": {
+            "kind": "element",
+            "s": {
+              "$name": "WT"
+            },
+            "children": [
+              "t34"
+            ]
+          },
+          "t34": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "p35": {
+            "kind": "element",
+            "s": {
+              "$name": "WP"
+            },
+            "children": [
+              "t35"
+            ]
+          },
+          "t35": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-nonstruct-wrapper-is-skipped",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "ns"
+            ]
+          },
+          "ns": {
+            "kind": "element",
+            "s": {
+              "$name": "NonStruct"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-two-nonstruct-wrappers-reach-the-root",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "a"
+        ],
+        "nodes": {
+          "a": {
+            "kind": "element",
+            "s": {
+              "$name": "NonStruct"
+            },
+            "children": [
+              "b"
+            ]
+          },
+          "b": {
+            "kind": "element",
+            "s": {
+              "$name": "NonStruct"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-role-map-alias-of-nonstruct-is-skipped",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "w"
+            ]
+          },
+          "w": {
+            "kind": "element",
+            "s": {
+              "$name": "Wrapper"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        },
+        "role_map": {
+          "Wrapper": {
+            "$name": "NonStruct"
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-role-map-alias-selects-the-target",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "x"
+            ]
+          },
+          "x": {
+            "kind": "element",
+            "s": {
+              "$name": "AliasPart"
+            }
+          }
+        },
+        "role_map": {
+          "AliasPart": {
+            "$name": "Part"
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-role-map-alias-parent-role-is-resolved",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "w"
+        ],
+        "nodes": {
+          "w": {
+            "kind": "element",
+            "s": {
+              "$name": "Wrapper"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        },
+        "role_map": {
+          "Wrapper": {
+            "$name": "Table"
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-unmapped-parent-role",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "w"
+        ],
+        "nodes": {
+          "w": {
+            "kind": "element",
+            "s": {
+              "$name": "Unmapped"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-parent-entry-disagrees-with-k",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "s",
+          "o"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            },
+            "p": "o"
+          },
+          "o": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "p": "root"
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-p-names-the-root-while-k-nests-under-an-element",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            },
+            "p": "root"
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-p-names-a-private-element",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "v",
+          "t"
+        ],
+        "nodes": {
+          "v": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            },
+            "p": "v"
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-siblings-with-mixed-roles",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "c_Note",
+              "c_Document",
+              "c_Part",
+              "c_Private",
+              "c_P"
+            ]
+          },
+          "c_Note": {
+            "kind": "element",
+            "s": {
+              "$name": "Note"
+            }
+          },
+          "c_Document": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "c_Part": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "c_Private": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "c_P": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-target-and-parent-attributes",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Unrecognized"
+              }
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            },
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Unrecognized"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-nested-same-role",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "d"
+        ],
+        "nodes": {
+          "d": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-private-subtree",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "pv",
+              "t2"
+            ]
+          },
+          "pv": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-private-alias-prunes-its-subtree",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "x",
+              "t2"
+            ]
+          },
+          "x": {
+            "kind": "element",
+            "s": {
+              "$name": "AliasPrivate"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        },
+        "role_map": {
+          "AliasPrivate": {
+            "$name": "Private"
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-nested-private-hides-the-inner-private",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "o"
+            ]
+          },
+          "o": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "i"
+            ]
+          },
+          "i": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-deep-descendant-of-private",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "pv"
+        ],
+        "nodes": {
+          "pv": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "a"
+            ]
+          },
+          "a": {
+            "kind": "element",
+            "s": {
+              "$name": "Div"
+            },
+            "children": [
+              "b"
+            ]
+          },
+          "b": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-different-role",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "c"
+            ]
+          },
+          "c": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-other-role-without-parent",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "a",
+          "t"
+        ],
+        "nodes": {
+          "a": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "p": "$absent"
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-null-role-element-is-not-a-target",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "u"
+        ],
+        "nodes": {
+          "u": {
+            "kind": "element",
+            "s": {
+              "$name": "Unmapped"
+            },
+            "p": "$absent"
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-repeated-reference",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t",
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-depth-first-order-with-mixed-parents",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "d",
+          "s"
+        ],
+        "nodes": {
+          "d": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "children": [
+              "a",
+              "pv",
+              "b"
+            ]
+          },
+          "a": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            },
+            "children": [
+              "c"
+            ]
+          },
+          "c": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "pv": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "x"
+            ]
+          },
+          "x": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "b": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "e"
+            ]
+          },
+          "e": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-empty-structure",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [],
+        "nodes": {}
+      }
+    },
+    {
+      "id": "private-pdf-directly-under-root",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "t"
+        ],
+        "nodes": {
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-under-ordinary-parent",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-under-every-grouping-parent",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "p0",
+          "p1",
+          "p2",
+          "p3",
+          "p4",
+          "p5",
+          "p6",
+          "p7",
+          "p8"
+        ],
+        "nodes": {
+          "p0": {
+            "kind": "element",
+            "s": {
+              "$name": "TOC"
+            },
+            "children": [
+              "t0"
+            ]
+          },
+          "t0": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p1": {
+            "kind": "element",
+            "s": {
+              "$name": "Table"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p2": {
+            "kind": "element",
+            "s": {
+              "$name": "TR"
+            },
+            "children": [
+              "t2"
+            ]
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p3": {
+            "kind": "element",
+            "s": {
+              "$name": "THead"
+            },
+            "children": [
+              "t3"
+            ]
+          },
+          "t3": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p4": {
+            "kind": "element",
+            "s": {
+              "$name": "TBody"
+            },
+            "children": [
+              "t4"
+            ]
+          },
+          "t4": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p5": {
+            "kind": "element",
+            "s": {
+              "$name": "TFoot"
+            },
+            "children": [
+              "t5"
+            ]
+          },
+          "t5": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p6": {
+            "kind": "element",
+            "s": {
+              "$name": "L"
+            },
+            "children": [
+              "t6"
+            ]
+          },
+          "t6": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p7": {
+            "kind": "element",
+            "s": {
+              "$name": "Ruby"
+            },
+            "children": [
+              "t7"
+            ]
+          },
+          "t7": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p8": {
+            "kind": "element",
+            "s": {
+              "$name": "Warichu"
+            },
+            "children": [
+              "t8"
+            ]
+          },
+          "t8": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-under-every-other-parent",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "p0",
+          "p1",
+          "p2",
+          "p3",
+          "p4",
+          "p5",
+          "p6",
+          "p7",
+          "p8",
+          "p9",
+          "p10",
+          "p11",
+          "p12",
+          "p13",
+          "p14",
+          "p15",
+          "p16",
+          "p17",
+          "p18",
+          "p19",
+          "p20",
+          "p21",
+          "p22",
+          "p23",
+          "p24",
+          "p25",
+          "p26",
+          "p27",
+          "p28",
+          "p29",
+          "p30",
+          "p31",
+          "p32",
+          "p33",
+          "p34",
+          "p35",
+          "p36",
+          "p37"
+        ],
+        "nodes": {
+          "p0": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "children": [
+              "t0"
+            ]
+          },
+          "t0": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p1": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p2": {
+            "kind": "element",
+            "s": {
+              "$name": "Art"
+            },
+            "children": [
+              "t2"
+            ]
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p3": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t3"
+            ]
+          },
+          "t3": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p4": {
+            "kind": "element",
+            "s": {
+              "$name": "Div"
+            },
+            "children": [
+              "t4"
+            ]
+          },
+          "t4": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p5": {
+            "kind": "element",
+            "s": {
+              "$name": "BlockQuote"
+            },
+            "children": [
+              "t5"
+            ]
+          },
+          "t5": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p6": {
+            "kind": "element",
+            "s": {
+              "$name": "Caption"
+            },
+            "children": [
+              "t6"
+            ]
+          },
+          "t6": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p7": {
+            "kind": "element",
+            "s": {
+              "$name": "TOCI"
+            },
+            "children": [
+              "t7"
+            ]
+          },
+          "t7": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p8": {
+            "kind": "element",
+            "s": {
+              "$name": "Index"
+            },
+            "children": [
+              "t8"
+            ]
+          },
+          "t8": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p9": {
+            "kind": "element",
+            "s": {
+              "$name": "LI"
+            },
+            "children": [
+              "t9"
+            ]
+          },
+          "t9": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p10": {
+            "kind": "element",
+            "s": {
+              "$name": "Lbl"
+            },
+            "children": [
+              "t10"
+            ]
+          },
+          "t10": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p11": {
+            "kind": "element",
+            "s": {
+              "$name": "LBody"
+            },
+            "children": [
+              "t11"
+            ]
+          },
+          "t11": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p12": {
+            "kind": "element",
+            "s": {
+              "$name": "TH"
+            },
+            "children": [
+              "t12"
+            ]
+          },
+          "t12": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p13": {
+            "kind": "element",
+            "s": {
+              "$name": "TD"
+            },
+            "children": [
+              "t13"
+            ]
+          },
+          "t13": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p14": {
+            "kind": "element",
+            "s": {
+              "$name": "Figure"
+            },
+            "children": [
+              "t14"
+            ]
+          },
+          "t14": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p15": {
+            "kind": "element",
+            "s": {
+              "$name": "Formula"
+            },
+            "children": [
+              "t15"
+            ]
+          },
+          "t15": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p16": {
+            "kind": "element",
+            "s": {
+              "$name": "Form"
+            },
+            "children": [
+              "t16"
+            ]
+          },
+          "t16": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p17": {
+            "kind": "element",
+            "s": {
+              "$name": "H"
+            },
+            "children": [
+              "t17"
+            ]
+          },
+          "t17": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p18": {
+            "kind": "element",
+            "s": {
+              "$name": "H1"
+            },
+            "children": [
+              "t18"
+            ]
+          },
+          "t18": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p19": {
+            "kind": "element",
+            "s": {
+              "$name": "H2"
+            },
+            "children": [
+              "t19"
+            ]
+          },
+          "t19": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p20": {
+            "kind": "element",
+            "s": {
+              "$name": "H3"
+            },
+            "children": [
+              "t20"
+            ]
+          },
+          "t20": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p21": {
+            "kind": "element",
+            "s": {
+              "$name": "H4"
+            },
+            "children": [
+              "t21"
+            ]
+          },
+          "t21": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p22": {
+            "kind": "element",
+            "s": {
+              "$name": "H5"
+            },
+            "children": [
+              "t22"
+            ]
+          },
+          "t22": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p23": {
+            "kind": "element",
+            "s": {
+              "$name": "H6"
+            },
+            "children": [
+              "t23"
+            ]
+          },
+          "t23": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p24": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            },
+            "children": [
+              "t24"
+            ]
+          },
+          "t24": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p25": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "children": [
+              "t25"
+            ]
+          },
+          "t25": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p26": {
+            "kind": "element",
+            "s": {
+              "$name": "Quote"
+            },
+            "children": [
+              "t26"
+            ]
+          },
+          "t26": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p27": {
+            "kind": "element",
+            "s": {
+              "$name": "Note"
+            },
+            "children": [
+              "t27"
+            ]
+          },
+          "t27": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p28": {
+            "kind": "element",
+            "s": {
+              "$name": "Reference"
+            },
+            "children": [
+              "t28"
+            ]
+          },
+          "t28": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p29": {
+            "kind": "element",
+            "s": {
+              "$name": "BibEntry"
+            },
+            "children": [
+              "t29"
+            ]
+          },
+          "t29": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p30": {
+            "kind": "element",
+            "s": {
+              "$name": "Code"
+            },
+            "children": [
+              "t30"
+            ]
+          },
+          "t30": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p31": {
+            "kind": "element",
+            "s": {
+              "$name": "Link"
+            },
+            "children": [
+              "t31"
+            ]
+          },
+          "t31": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p32": {
+            "kind": "element",
+            "s": {
+              "$name": "Annot"
+            },
+            "children": [
+              "t32"
+            ]
+          },
+          "t32": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p33": {
+            "kind": "element",
+            "s": {
+              "$name": "RB"
+            },
+            "children": [
+              "t33"
+            ]
+          },
+          "t33": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p34": {
+            "kind": "element",
+            "s": {
+              "$name": "RT"
+            },
+            "children": [
+              "t34"
+            ]
+          },
+          "t34": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p35": {
+            "kind": "element",
+            "s": {
+              "$name": "RP"
+            },
+            "children": [
+              "t35"
+            ]
+          },
+          "t35": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p36": {
+            "kind": "element",
+            "s": {
+              "$name": "WT"
+            },
+            "children": [
+              "t36"
+            ]
+          },
+          "t36": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "p37": {
+            "kind": "element",
+            "s": {
+              "$name": "WP"
+            },
+            "children": [
+              "t37"
+            ]
+          },
+          "t37": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-nonstruct-wrapper-is-skipped",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "ns"
+            ]
+          },
+          "ns": {
+            "kind": "element",
+            "s": {
+              "$name": "NonStruct"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-two-nonstruct-wrappers-reach-the-root",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "a"
+        ],
+        "nodes": {
+          "a": {
+            "kind": "element",
+            "s": {
+              "$name": "NonStruct"
+            },
+            "children": [
+              "b"
+            ]
+          },
+          "b": {
+            "kind": "element",
+            "s": {
+              "$name": "NonStruct"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-role-map-alias-of-nonstruct-is-skipped",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "w"
+            ]
+          },
+          "w": {
+            "kind": "element",
+            "s": {
+              "$name": "Wrapper"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        },
+        "role_map": {
+          "Wrapper": {
+            "$name": "NonStruct"
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-role-map-alias-selects-the-target",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "x"
+            ]
+          },
+          "x": {
+            "kind": "element",
+            "s": {
+              "$name": "AliasPrivate"
+            }
+          }
+        },
+        "role_map": {
+          "AliasPrivate": {
+            "$name": "Private"
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-role-map-alias-parent-role-is-resolved",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "w"
+        ],
+        "nodes": {
+          "w": {
+            "kind": "element",
+            "s": {
+              "$name": "Wrapper"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        },
+        "role_map": {
+          "Wrapper": {
+            "$name": "Table"
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-unmapped-parent-role",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "w"
+        ],
+        "nodes": {
+          "w": {
+            "kind": "element",
+            "s": {
+              "$name": "Unmapped"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-parent-entry-disagrees-with-k",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "s",
+          "o"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "p": "o"
+          },
+          "o": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "p": "root"
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-p-names-the-root-while-k-nests-under-an-element",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "p": "root"
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-p-names-a-private-element",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "v",
+          "t"
+        ],
+        "nodes": {
+          "v": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "p": "v"
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-siblings-with-mixed-roles",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "c_Note",
+              "c_Document",
+              "c_Part",
+              "c_Private",
+              "c_P"
+            ]
+          },
+          "c_Note": {
+            "kind": "element",
+            "s": {
+              "$name": "Note"
+            }
+          },
+          "c_Document": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "c_Part": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "c_Private": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "c_P": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-target-and-parent-attributes",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Unrecognized"
+              }
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Unrecognized"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-nested-same-role-is-pruned",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "d"
+        ],
+        "nodes": {
+          "d": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-private-subtree",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "pv",
+              "t2"
+            ]
+          },
+          "pv": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-private-alias-prunes-its-subtree",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "x",
+              "t2"
+            ]
+          },
+          "x": {
+            "kind": "element",
+            "s": {
+              "$name": "AliasPrivate"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        },
+        "role_map": {
+          "AliasPrivate": {
+            "$name": "Private"
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-nested-private-hides-the-inner-private",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "o"
+            ]
+          },
+          "o": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "i"
+            ]
+          },
+          "i": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-deep-descendant-of-private",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "pv"
+        ],
+        "nodes": {
+          "pv": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "a"
+            ]
+          },
+          "a": {
+            "kind": "element",
+            "s": {
+              "$name": "Div"
+            },
+            "children": [
+              "b"
+            ]
+          },
+          "b": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-different-role",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "c"
+            ]
+          },
+          "c": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-other-role-without-parent",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "a",
+          "t"
+        ],
+        "nodes": {
+          "a": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "p": "$absent"
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-null-role-element-is-not-a-target",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "u"
+        ],
+        "nodes": {
+          "u": {
+            "kind": "element",
+            "s": {
+              "$name": "Unmapped"
+            },
+            "p": "$absent"
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-repeated-reference",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t",
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-depth-first-order-with-mixed-parents",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "d",
+          "s"
+        ],
+        "nodes": {
+          "d": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "children": [
+              "a",
+              "pv",
+              "b"
+            ]
+          },
+          "a": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "c"
+            ]
+          },
+          "c": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "pv": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "x"
+            ]
+          },
+          "x": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "b": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "e"
+            ]
+          },
+          "e": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-empty-structure",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [],
+        "nodes": {}
+      }
+    },
+    {
+      "id": "paragraph-pdf-directly-under-root",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "t"
+        ],
+        "nodes": {
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-under-ordinary-parent",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-under-every-grouping-parent",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "p0",
+          "p1",
+          "p2",
+          "p3",
+          "p4",
+          "p5",
+          "p6",
+          "p7",
+          "p8"
+        ],
+        "nodes": {
+          "p0": {
+            "kind": "element",
+            "s": {
+              "$name": "TOC"
+            },
+            "children": [
+              "t0"
+            ]
+          },
+          "t0": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p1": {
+            "kind": "element",
+            "s": {
+              "$name": "Table"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p2": {
+            "kind": "element",
+            "s": {
+              "$name": "TR"
+            },
+            "children": [
+              "t2"
+            ]
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p3": {
+            "kind": "element",
+            "s": {
+              "$name": "THead"
+            },
+            "children": [
+              "t3"
+            ]
+          },
+          "t3": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p4": {
+            "kind": "element",
+            "s": {
+              "$name": "TBody"
+            },
+            "children": [
+              "t4"
+            ]
+          },
+          "t4": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p5": {
+            "kind": "element",
+            "s": {
+              "$name": "TFoot"
+            },
+            "children": [
+              "t5"
+            ]
+          },
+          "t5": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p6": {
+            "kind": "element",
+            "s": {
+              "$name": "L"
+            },
+            "children": [
+              "t6"
+            ]
+          },
+          "t6": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p7": {
+            "kind": "element",
+            "s": {
+              "$name": "Ruby"
+            },
+            "children": [
+              "t7"
+            ]
+          },
+          "t7": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p8": {
+            "kind": "element",
+            "s": {
+              "$name": "Warichu"
+            },
+            "children": [
+              "t8"
+            ]
+          },
+          "t8": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-under-every-other-heading-and-paragraph-parent",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "p0",
+          "p1",
+          "p2",
+          "p3",
+          "p4",
+          "p5",
+          "p6"
+        ],
+        "nodes": {
+          "p0": {
+            "kind": "element",
+            "s": {
+              "$name": "H"
+            },
+            "children": [
+              "t0"
+            ]
+          },
+          "t0": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p1": {
+            "kind": "element",
+            "s": {
+              "$name": "H1"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p2": {
+            "kind": "element",
+            "s": {
+              "$name": "H2"
+            },
+            "children": [
+              "t2"
+            ]
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p3": {
+            "kind": "element",
+            "s": {
+              "$name": "H3"
+            },
+            "children": [
+              "t3"
+            ]
+          },
+          "t3": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p4": {
+            "kind": "element",
+            "s": {
+              "$name": "H4"
+            },
+            "children": [
+              "t4"
+            ]
+          },
+          "t4": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p5": {
+            "kind": "element",
+            "s": {
+              "$name": "H5"
+            },
+            "children": [
+              "t5"
+            ]
+          },
+          "t5": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p6": {
+            "kind": "element",
+            "s": {
+              "$name": "H6"
+            },
+            "children": [
+              "t6"
+            ]
+          },
+          "t6": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-under-every-other-parent",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "p0",
+          "p1",
+          "p2",
+          "p3",
+          "p4",
+          "p5",
+          "p6",
+          "p7",
+          "p8",
+          "p9",
+          "p10",
+          "p11",
+          "p12",
+          "p13",
+          "p14",
+          "p15",
+          "p16",
+          "p17"
+        ],
+        "nodes": {
+          "p0": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "children": [
+              "t0"
+            ]
+          },
+          "t0": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p1": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p2": {
+            "kind": "element",
+            "s": {
+              "$name": "Art"
+            },
+            "children": [
+              "t2"
+            ]
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p3": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t3"
+            ]
+          },
+          "t3": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p4": {
+            "kind": "element",
+            "s": {
+              "$name": "Div"
+            },
+            "children": [
+              "t4"
+            ]
+          },
+          "t4": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p5": {
+            "kind": "element",
+            "s": {
+              "$name": "BlockQuote"
+            },
+            "children": [
+              "t5"
+            ]
+          },
+          "t5": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p6": {
+            "kind": "element",
+            "s": {
+              "$name": "Caption"
+            },
+            "children": [
+              "t6"
+            ]
+          },
+          "t6": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p7": {
+            "kind": "element",
+            "s": {
+              "$name": "TOCI"
+            },
+            "children": [
+              "t7"
+            ]
+          },
+          "t7": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p8": {
+            "kind": "element",
+            "s": {
+              "$name": "Index"
+            },
+            "children": [
+              "t8"
+            ]
+          },
+          "t8": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p9": {
+            "kind": "element",
+            "s": {
+              "$name": "LI"
+            },
+            "children": [
+              "t9"
+            ]
+          },
+          "t9": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p10": {
+            "kind": "element",
+            "s": {
+              "$name": "Lbl"
+            },
+            "children": [
+              "t10"
+            ]
+          },
+          "t10": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p11": {
+            "kind": "element",
+            "s": {
+              "$name": "LBody"
+            },
+            "children": [
+              "t11"
+            ]
+          },
+          "t11": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p12": {
+            "kind": "element",
+            "s": {
+              "$name": "TH"
+            },
+            "children": [
+              "t12"
+            ]
+          },
+          "t12": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p13": {
+            "kind": "element",
+            "s": {
+              "$name": "TD"
+            },
+            "children": [
+              "t13"
+            ]
+          },
+          "t13": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p14": {
+            "kind": "element",
+            "s": {
+              "$name": "Figure"
+            },
+            "children": [
+              "t14"
+            ]
+          },
+          "t14": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p15": {
+            "kind": "element",
+            "s": {
+              "$name": "Formula"
+            },
+            "children": [
+              "t15"
+            ]
+          },
+          "t15": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p16": {
+            "kind": "element",
+            "s": {
+              "$name": "Form"
+            },
+            "children": [
+              "t16"
+            ]
+          },
+          "t16": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p17": {
+            "kind": "element",
+            "s": {
+              "$name": "Note"
+            },
+            "children": [
+              "t17"
+            ]
+          },
+          "t17": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-nonstruct-wrapper-is-skipped",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "ns"
+            ]
+          },
+          "ns": {
+            "kind": "element",
+            "s": {
+              "$name": "NonStruct"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-two-nonstruct-wrappers-reach-the-root",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "a"
+        ],
+        "nodes": {
+          "a": {
+            "kind": "element",
+            "s": {
+              "$name": "NonStruct"
+            },
+            "children": [
+              "b"
+            ]
+          },
+          "b": {
+            "kind": "element",
+            "s": {
+              "$name": "NonStruct"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-role-map-alias-of-nonstruct-is-skipped",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "w"
+            ]
+          },
+          "w": {
+            "kind": "element",
+            "s": {
+              "$name": "Wrapper"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        },
+        "role_map": {
+          "Wrapper": {
+            "$name": "NonStruct"
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-role-map-alias-selects-the-target",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "x"
+            ]
+          },
+          "x": {
+            "kind": "element",
+            "s": {
+              "$name": "AliasP"
+            }
+          }
+        },
+        "role_map": {
+          "AliasP": {
+            "$name": "P"
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-role-map-alias-parent-role-is-resolved",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "w"
+        ],
+        "nodes": {
+          "w": {
+            "kind": "element",
+            "s": {
+              "$name": "Wrapper"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        },
+        "role_map": {
+          "Wrapper": {
+            "$name": "Table"
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-unmapped-parent-role",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "w"
+        ],
+        "nodes": {
+          "w": {
+            "kind": "element",
+            "s": {
+              "$name": "Unmapped"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-parent-entry-disagrees-with-k",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "s",
+          "o"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            },
+            "p": "o"
+          },
+          "o": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "p": "root"
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-p-names-the-root-while-k-nests-under-an-element",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            },
+            "p": "root"
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-p-names-a-private-element",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "v",
+          "t"
+        ],
+        "nodes": {
+          "v": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            },
+            "p": "v"
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-siblings-with-mixed-roles",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "c_Note",
+              "c_Document",
+              "c_Part",
+              "c_Private",
+              "c_P"
+            ]
+          },
+          "c_Note": {
+            "kind": "element",
+            "s": {
+              "$name": "Note"
+            }
+          },
+          "c_Document": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          },
+          "c_Part": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          },
+          "c_Private": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          },
+          "c_P": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-target-and-parent-attributes",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Unrecognized"
+              }
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            },
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Unrecognized"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-nested-same-role",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "d"
+        ],
+        "nodes": {
+          "d": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-under-every-inline-only-parent-without-placement",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "p0",
+          "p1",
+          "p2",
+          "p3",
+          "p4",
+          "p5",
+          "p6",
+          "p7",
+          "p8",
+          "p9",
+          "p10",
+          "p11"
+        ],
+        "nodes": {
+          "p0": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "children": [
+              "t0"
+            ]
+          },
+          "t0": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p1": {
+            "kind": "element",
+            "s": {
+              "$name": "Quote"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p2": {
+            "kind": "element",
+            "s": {
+              "$name": "Reference"
+            },
+            "children": [
+              "t2"
+            ]
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p3": {
+            "kind": "element",
+            "s": {
+              "$name": "BibEntry"
+            },
+            "children": [
+              "t3"
+            ]
+          },
+          "t3": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p4": {
+            "kind": "element",
+            "s": {
+              "$name": "Code"
+            },
+            "children": [
+              "t4"
+            ]
+          },
+          "t4": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p5": {
+            "kind": "element",
+            "s": {
+              "$name": "Link"
+            },
+            "children": [
+              "t5"
+            ]
+          },
+          "t5": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p6": {
+            "kind": "element",
+            "s": {
+              "$name": "Annot"
+            },
+            "children": [
+              "t6"
+            ]
+          },
+          "t6": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p7": {
+            "kind": "element",
+            "s": {
+              "$name": "RB"
+            },
+            "children": [
+              "t7"
+            ]
+          },
+          "t7": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p8": {
+            "kind": "element",
+            "s": {
+              "$name": "RT"
+            },
+            "children": [
+              "t8"
+            ]
+          },
+          "t8": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p9": {
+            "kind": "element",
+            "s": {
+              "$name": "RP"
+            },
+            "children": [
+              "t9"
+            ]
+          },
+          "t9": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p10": {
+            "kind": "element",
+            "s": {
+              "$name": "WT"
+            },
+            "children": [
+              "t10"
+            ]
+          },
+          "t10": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p11": {
+            "kind": "element",
+            "s": {
+              "$name": "WP"
+            },
+            "children": [
+              "t11"
+            ]
+          },
+          "t11": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-under-every-inline-only-parent-with-block",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "p0",
+          "p1",
+          "p2",
+          "p3",
+          "p4",
+          "p5",
+          "p6",
+          "p7",
+          "p8",
+          "p9",
+          "p10",
+          "p11"
+        ],
+        "nodes": {
+          "p0": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "children": [
+              "t0"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Block"
+              }
+            }
+          },
+          "t0": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p1": {
+            "kind": "element",
+            "s": {
+              "$name": "Quote"
+            },
+            "children": [
+              "t1"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Block"
+              }
+            }
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p2": {
+            "kind": "element",
+            "s": {
+              "$name": "Reference"
+            },
+            "children": [
+              "t2"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Block"
+              }
+            }
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p3": {
+            "kind": "element",
+            "s": {
+              "$name": "BibEntry"
+            },
+            "children": [
+              "t3"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Block"
+              }
+            }
+          },
+          "t3": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p4": {
+            "kind": "element",
+            "s": {
+              "$name": "Code"
+            },
+            "children": [
+              "t4"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Block"
+              }
+            }
+          },
+          "t4": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p5": {
+            "kind": "element",
+            "s": {
+              "$name": "Link"
+            },
+            "children": [
+              "t5"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Block"
+              }
+            }
+          },
+          "t5": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p6": {
+            "kind": "element",
+            "s": {
+              "$name": "Annot"
+            },
+            "children": [
+              "t6"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Block"
+              }
+            }
+          },
+          "t6": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p7": {
+            "kind": "element",
+            "s": {
+              "$name": "RB"
+            },
+            "children": [
+              "t7"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Block"
+              }
+            }
+          },
+          "t7": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p8": {
+            "kind": "element",
+            "s": {
+              "$name": "RT"
+            },
+            "children": [
+              "t8"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Block"
+              }
+            }
+          },
+          "t8": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p9": {
+            "kind": "element",
+            "s": {
+              "$name": "RP"
+            },
+            "children": [
+              "t9"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Block"
+              }
+            }
+          },
+          "t9": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p10": {
+            "kind": "element",
+            "s": {
+              "$name": "WT"
+            },
+            "children": [
+              "t10"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Block"
+              }
+            }
+          },
+          "t10": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p11": {
+            "kind": "element",
+            "s": {
+              "$name": "WP"
+            },
+            "children": [
+              "t11"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Block"
+              }
+            }
+          },
+          "t11": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-under-span-with-each-non-block-placement",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "p0",
+          "p1",
+          "p2",
+          "p3"
+        ],
+        "nodes": {
+          "p0": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "children": [
+              "t0"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Inline"
+              }
+            }
+          },
+          "t0": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p1": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "children": [
+              "t1"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Start"
+              }
+            }
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p2": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "children": [
+              "t2"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "End"
+              }
+            }
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "p3": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "children": [
+              "t3"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Before"
+              }
+            }
+          },
+          "t3": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-under-span-with-classmap-block",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "sp"
+        ],
+        "nodes": {
+          "sp": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "children": [
+              "t"
+            ],
+            "c": {
+              "$name": "Probe"
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        },
+        "class_map": {
+          "Probe": {
+            "O": {
+              "$name": "Layout"
+            },
+            "Placement": {
+              "$name": "Block"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-under-span-own-a-beats-class",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "sp"
+        ],
+        "nodes": {
+          "sp": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "children": [
+              "t"
+            ],
+            "c": {
+              "$name": "Probe"
+            },
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Inline"
+              }
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        },
+        "class_map": {
+          "Probe": {
+            "O": {
+              "$name": "Layout"
+            },
+            "Placement": {
+              "$name": "Block"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-category-comes-from-the-selected-parent-not-a-skipped-wrapper",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "sp"
+        ],
+        "nodes": {
+          "sp": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "children": [
+              "ns"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Block"
+              }
+            }
+          },
+          "ns": {
+            "kind": "element",
+            "s": {
+              "$name": "NonStruct"
+            },
+            "children": [
+              "t"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Inline"
+              }
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-category-is-not-read-from-an-ancestor-above-the-parent",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "sp"
+        ],
+        "nodes": {
+          "sp": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "children": [
+              "i"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Block"
+              }
+            }
+          },
+          "i": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-unread-category-on-grouping-parent",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "pa"
+        ],
+        "nodes": {
+          "pa": {
+            "kind": "element",
+            "s": {
+              "$name": "Table"
+            },
+            "children": [
+              "t"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Unrecognized"
+              }
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-unread-category-on-ruby-in-both-sets-parent",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "pa"
+        ],
+        "nodes": {
+          "pa": {
+            "kind": "element",
+            "s": {
+              "$name": "Ruby"
+            },
+            "children": [
+              "t"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Unrecognized"
+              }
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-unread-category-on-warichu-in-both-sets-parent",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "pa"
+        ],
+        "nodes": {
+          "pa": {
+            "kind": "element",
+            "s": {
+              "$name": "Warichu"
+            },
+            "children": [
+              "t"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Unrecognized"
+              }
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-unread-category-on-heading-parent",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "pa"
+        ],
+        "nodes": {
+          "pa": {
+            "kind": "element",
+            "s": {
+              "$name": "H1"
+            },
+            "children": [
+              "t"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Unrecognized"
+              }
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-unread-category-on-note-parent",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "pa"
+        ],
+        "nodes": {
+          "pa": {
+            "kind": "element",
+            "s": {
+              "$name": "Note"
+            },
+            "children": [
+              "t"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Unrecognized"
+              }
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-unread-category-on-other-parent",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "pa"
+        ],
+        "nodes": {
+          "pa": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "children": [
+              "t"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Unrecognized"
+              }
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-private-subtree",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "pv",
+              "t2"
+            ]
+          },
+          "pv": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-private-alias-prunes-its-subtree",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "x",
+              "t2"
+            ]
+          },
+          "x": {
+            "kind": "element",
+            "s": {
+              "$name": "AliasPrivate"
+            },
+            "children": [
+              "t1"
+            ]
+          },
+          "t1": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "t2": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        },
+        "role_map": {
+          "AliasPrivate": {
+            "$name": "Private"
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-nested-private-hides-the-inner-private",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "o"
+            ]
+          },
+          "o": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "i"
+            ]
+          },
+          "i": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-deep-descendant-of-private",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "pv"
+        ],
+        "nodes": {
+          "pv": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "a"
+            ]
+          },
+          "a": {
+            "kind": "element",
+            "s": {
+              "$name": "Div"
+            },
+            "children": [
+              "b"
+            ]
+          },
+          "b": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-different-role",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "c"
+            ]
+          },
+          "c": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-other-role-without-parent",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "a",
+          "t"
+        ],
+        "nodes": {
+          "a": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "p": "$absent"
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-null-role-element-is-not-a-target",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "u"
+        ],
+        "nodes": {
+          "u": {
+            "kind": "element",
+            "s": {
+              "$name": "Unmapped"
+            },
+            "p": "$absent"
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-repeated-reference",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t",
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-depth-first-order-with-mixed-parents",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "d",
+          "s"
+        ],
+        "nodes": {
+          "d": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "children": [
+              "a",
+              "pv",
+              "b"
+            ]
+          },
+          "a": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            },
+            "children": [
+              "c"
+            ]
+          },
+          "c": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "pv": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "children": [
+              "x"
+            ]
+          },
+          "x": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "b": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          },
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "e"
+            ]
+          },
+          "e": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-missing-parent-link",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "p": "$absent"
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-role-map-cycle",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "x"
+            ]
+          },
+          "x": {
+            "kind": "element",
+            "s": {
+              "$name": "First"
+            }
+          }
+        },
+        "role_map": {
+          "First": {
+            "$name": "Second"
+          },
+          "Second": {
+            "$name": "First"
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-non-element-kid",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "m",
+              "t"
+            ]
+          },
+          "m": {
+            "kind": "mcid",
+            "value": 0
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "document-pdf-wrong-parent-type",
+      "consumer_role": "Document",
+      "syntax": {
+        "root_children": [
+          "t"
+        ],
+        "nodes": {
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Document"
+            },
+            "p": "m"
+          },
+          "m": {
+            "kind": "mcr",
+            "pg": "$absent"
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-missing-parent-link",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            },
+            "p": "$absent"
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-role-map-cycle",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "x"
+            ]
+          },
+          "x": {
+            "kind": "element",
+            "s": {
+              "$name": "First"
+            }
+          }
+        },
+        "role_map": {
+          "First": {
+            "$name": "Second"
+          },
+          "Second": {
+            "$name": "First"
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-non-element-kid",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "m",
+              "t"
+            ]
+          },
+          "m": {
+            "kind": "mcid",
+            "value": 0
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "part-pdf-unresolved-parent-role",
+      "consumer_role": "Part",
+      "syntax": {
+        "root_children": [
+          "t"
+        ],
+        "nodes": {
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Part"
+            },
+            "p": "o"
+          },
+          "o": {
+            "kind": "element",
+            "p": "root"
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-missing-parent-link",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "p": "$absent"
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-role-map-cycle",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "x"
+            ]
+          },
+          "x": {
+            "kind": "element",
+            "s": {
+              "$name": "First"
+            }
+          }
+        },
+        "role_map": {
+          "First": {
+            "$name": "Second"
+          },
+          "Second": {
+            "$name": "First"
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-non-element-kid",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "m",
+              "t"
+            ]
+          },
+          "m": {
+            "kind": "mcid",
+            "value": 0
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "private-pdf-unresolved-parent-role",
+      "consumer_role": "Private",
+      "syntax": {
+        "root_children": [
+          "t"
+        ],
+        "nodes": {
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "Private"
+            },
+            "p": "o"
+          },
+          "o": {
+            "kind": "element",
+            "p": "root"
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-missing-parent-link",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "t"
+            ]
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            },
+            "p": "$absent"
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-role-map-cycle",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "x"
+            ]
+          },
+          "x": {
+            "kind": "element",
+            "s": {
+              "$name": "First"
+            }
+          }
+        },
+        "role_map": {
+          "First": {
+            "$name": "Second"
+          },
+          "Second": {
+            "$name": "First"
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-non-element-kid",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "s"
+        ],
+        "nodes": {
+          "s": {
+            "kind": "element",
+            "s": {
+              "$name": "Sect"
+            },
+            "children": [
+              "m",
+              "t"
+            ]
+          },
+          "m": {
+            "kind": "mcid",
+            "value": 0
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "paragraph-pdf-unrecognized-placement-on-inline-parent",
+      "consumer_role": "P",
+      "syntax": {
+        "root_children": [
+          "sp"
+        ],
+        "nodes": {
+          "sp": {
+            "kind": "element",
+            "s": {
+              "$name": "Span"
+            },
+            "children": [
+              "t"
+            ],
+            "a": {
+              "O": {
+                "$name": "Layout"
+              },
+              "Placement": {
+                "$name": "Unrecognized"
+              }
+            }
+          },
+          "t": {
+            "kind": "element",
+            "s": {
+              "$name": "P"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

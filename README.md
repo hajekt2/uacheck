@@ -1,0 +1,146 @@
+# uacheck
+
+uacheck checks PDF files against the requirements of PDF/UA-1 (ISO 14289-1:2014). It says what failed and how to fix
+it. The native program needs no Java or network access. uacheck v0.1.0 is open source under [Apache-2.0](LICENSE).
+
+## What it claims
+
+- It checks what software can decide. The report asks a person the rest, as questions.
+- A conformance rule cites its clause, the text of the standard decides it, and a case that stays open is reported as
+  undecided, never as a pass.
+- All 87 machine-checkable conditions of the Matterhorn Protocol have a rule; any unchecked condition would be listed in the report.
+- Quality advice never changes the result.
+- It never says that a document is compliant or accessible.
+
+## Build
+
+You need the Go toolchain that `go.mod` names. The program is developed and tested on Linux. It also builds for
+macOS and Windows, but [has not run there yet](docs/usage.md#platforms).
+
+```sh
+make build                        # -> ./build/uacheck
+export PATH="$PWD/build:$PATH"    # the examples call it uacheck
+```
+
+## Example: check, repair, check
+
+This repository can generate documents with known defects (Python 3.10 or later). In one of them, two table header cells
+have no `Scope`:
+
+```sh
+python3 -B scripts/conformance/defectset/generate.py build/defect-set
+cd build/defect-set/plain
+uacheck check table-no-scope.pdf
+```
+
+Output, shortened (`...`). The exit code is 1:
+
+```text
+table-no-scope.pdf: FAIL - 1 conformance rule failed; ...
+...
+FAILED
+  Header cells are linked to their cells (ISO 14289-1:2014 7.5): 2 items [table-header-association]
+    - page 2, /Document[1]/Table[2]/TR[1]/TH[1], text "Sensor", under "Measurements": This header cell has no Scope ... [e1383b854242]
+    - page 2, /Document[1]/Table[2]/TR[1]/TH[2], text "Installed", under "Measurements": This header cell has no Scope ... [f00be3fc14de]
+    Fix: Choose one way for the whole table. Either set Scope to Row, Column or Both on every TH. Or ...
+...
+```
+
+A finding says where it is: the page, the path in the tags, the start of the text and the heading above it, as far as the
+PDF has them. `uacheck show` and `uacheck inspect` add the object, the marked content and the area on the page, where they
+are known. A finding about the document as a whole says "whole document". If a place cannot be found, the finding gives
+the reason.
+
+Look at the finding, and read what its rule means:
+
+```sh
+uacheck show table-no-scope.pdf e1383b854242
+uacheck explain table-header-association
+```
+
+To see the finding among the tags and on the page, use `uacheck inspect -finding e1383b854242 table-no-scope.pdf`.
+
+Repair the source of the PDF, not the PDF, and make it again. Here the generator already made the repaired document,
+`base-report.pdf`. Check it, and ask what the rule says now:
+
+```sh
+uacheck check base-report.pdf
+uacheck show -rule table-header-association base-report.pdf e1383b854242
+```
+
+Both end with exit code 0. The second says, shortened:
+
+```text
+base-report.pdf: NO FAILURES FOUND - a person still has to answer 7 questions; ...
+
+NOT FOUND: e1383b854242
+    Note: No such finding. ... The rule decided everything it looked at and found nothing wrong.
+    Rule table-header-association in this file: pass (8 passed, 0 warned, 0 failed)
+```
+
+## Output formats
+
+Choose with `-format`.
+
+| Format | Content |
+| --- | --- |
+| `text` (default) | For a person. For a directory: one line per file and a total. |
+| `json` | One report as one line of JSON. One file only. `uacheck schema` prints its [schema](spec/uacheck-report-1.schema.json). |
+| `jsonl` | The same report, one line per file. |
+| `sarif` | One SARIF 2.1.0 log for a file or a directory ([how it maps](spec/sarif.md)). |
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | No failure found. This does not prove conformance. |
+| 1 | A conformance rule failed. With `-fail-on quality` also when there is any advice. |
+| 2 | Wrong usage, a directory without any PDF, or an ID that `show` or `inspect` cannot use. |
+| 3 | A file or directory could not be read. |
+| 4 | Internal error; stderr says more. |
+| 5 | Time limit reached, or interrupted. |
+| 6 | Nothing failed, but a conformance rule could not decide everything. `-allow-incomplete` gives 0 instead. |
+
+## In CI
+
+Point `check` at the directory with your generated PDFs and let the exit code decide. Any code but 0 should fail the job:
+
+```sh
+uacheck check -format sarif out/ > uacheck.sarif
+```
+
+A SARIF viewer may leave results out, so an empty alert list is not a pass. Add `-allow-incomplete` only if you accept
+rules that could not decide.
+
+To see what changed since a baseline, such as a heading that became a paragraph, compare the two:
+
+```sh
+uacheck diff baseline/ out/
+```
+
+It exits with 1 for a new failure or a lost heading, and with 6 when it cannot tell
+([details](docs/usage.md#comparing-with-a-baseline)).
+
+## What it does not cover
+
+- **Only PDF/UA-1.** There are no rules for PDF/UA-2 or PDF/A.
+- **Questions for a person.** Software cannot judge, for example, whether an alternative text is right. All 87
+  machine-checkable conditions of Matterhorn Protocol 1.1 have a rule (`uacheck rules`); human checks remain as
+  questions about the document as a whole (`ask` in JSON) and about single places (findings with the outcome `review`).
+- **Platforms.** Tested on Linux only. There is code for macOS and Windows that opens files and stops workers, and it
+  compiles together with its tests, but none of it has run on such a computer yet ([details](docs/usage.md#platforms)).
+
+[Measurements](docs/roadmap.md#measurements) on public files show what it finds and misses.
+
+## More
+
+- [Usage](docs/usage.md): comparing, directories, IDs, a look into the tags, limits, interrupts, and how an
+  [agent](docs/usage.md#for-agents) uses uacheck.
+- `uacheck help`, and `-h` after a command.
+- [Vision](docs/vision.md), [roadmap](docs/roadmap.md) and [all documentation](docs/README.md).
+- [How to contribute](CONTRIBUTING.md).
+
+## Licence
+
+uacheck is licensed under the [Apache License 2.0](LICENSE). [NOTICE](NOTICE) names the data and software of others in
+it. See [licences](docs/licenses.md) for details.

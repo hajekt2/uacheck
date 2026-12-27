@@ -1,0 +1,660 @@
+{
+  "cases": [
+    {
+      "id": "acroform-absent",
+      "carrier": {
+        "shape": {
+          "acroform": "absent"
+        }
+      }
+    },
+    {
+      "id": "entry-absent",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect"
+        }
+      }
+    },
+    {
+      "id": "value-text-string",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "text": "required",
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "value-dictionary",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "type": "dictionary"
+          }
+        }
+      }
+    },
+    {
+      "id": "static-packet-no-declaration",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"/></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "declaration-optional",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender>optional</dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "attribute-form-not-element",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><present dynamicRender=\"required\"/></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "prefixed-declaration",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><xfa:dynamicRender xmlns:xfa=\"urn:example:xfa\">required</xfa:dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "element-name-case-variant",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><DynamicRender>required</DynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "text-padded",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender> required </dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "text-case-variant",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender>Required</dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "text-empty",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender/></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "array-single-packet-stream",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "items": [
+              {
+                "type": "name"
+              },
+              {
+                "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"/></template>\n</xdp:xdp>\n",
+                "type": "stream"
+              }
+            ],
+            "type": "array"
+          }
+        }
+      }
+    },
+    {
+      "id": "declaration-required",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender>required</dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "text-from-child-element",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender><v>required</v></dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "nested-descendant",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><subform name=\"b\"><exObject><dynamicRender>required</dynamicRender></exObject></subform></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "two-declarations-one-required",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender>optional</dynamicRender><dynamicRender>required</dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "array-split-document",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "items": [
+              {
+                "type": "name"
+              },
+              {
+                "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template>",
+                "type": "stream"
+              },
+              {
+                "type": "name"
+              },
+              {
+                "packet": "<dynamicRender>required</dynamicRender></template>\n</xdp:xdp>\n",
+                "type": "stream"
+              }
+            ],
+            "type": "array"
+          }
+        }
+      }
+    },
+    {
+      "id": "array-skipped-text-part",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "items": [
+              {
+                "type": "name"
+              },
+              {
+                "text": "required",
+                "type": "string"
+              },
+              {
+                "type": "name"
+              },
+              {
+                "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender>required</dynamicRender></subform></template>\n</xdp:xdp>\n",
+                "type": "stream"
+              }
+            ],
+            "type": "array"
+          }
+        }
+      }
+    },
+    {
+      "id": "packet-malformed",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template>",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "array-two-whole-documents",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "items": [
+              {
+                "type": "name"
+              },
+              {
+                "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"/></template>\n</xdp:xdp>\n",
+                "type": "stream"
+              },
+              {
+                "type": "name"
+              },
+              {
+                "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender>required</dynamicRender></subform></template>\n</xdp:xdp>\n",
+                "type": "stream"
+              }
+            ],
+            "type": "array"
+          }
+        }
+      }
+    },
+    {
+      "id": "array-only-non-stream-values",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "items": [
+              {
+                "type": "name"
+              },
+              {
+                "text": "required",
+                "type": "string"
+              }
+            ],
+            "type": "array"
+          }
+        }
+      }
+    },
+    {
+      "id": "array-name-only",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "items": [
+              {
+                "type": "name"
+              }
+            ],
+            "type": "array"
+          }
+        }
+      }
+    },
+    {
+      "id": "invalid-xml-encoding",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet_hex": "fffe3c003f0078006d006c002000760065007200730069006f006e003d00220031002e0030002200200065006e0063006f00640069006e0067003d0022005500540046002d00380022003f003e000a003c007800640070003a00780064007000200078006d006c006e0073003a007800640070003d002200750072006e003a006500780061006d0070006c0065003a0078006400700022003e000a00200020003c00740065006d0070006c00610074006500200078006d006c006e0073003d002200750072006e003a006500780061006d0070006c0065003a00740065006d0070006c0061007400650022003e003c0073007500620066006f0072006d0020006e0061006d0065003d002200610022003e003c00640079006e0061006d0069006300520065006e006400650072003e00720065007100750069007200650064003c002f00640079006e0061006d0069006300520065006e006400650072003e003c002f0073007500620066006f0072006d003e003c002f00740065006d0070006c006100740065003e000a003c002f007800640070003a007800640070003e000a00",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "xml-doctype",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\"?>\n<!DOCTYPE xdp:xdp>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\"><template><dynamicRender>required</dynamicRender></template></xdp:xdp>",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "acroform-null",
+      "carrier": {
+        "shape": {
+          "acroform": "null"
+        }
+      }
+    },
+    {
+      "id": "xfa-null",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "id": "acroform-direct",
+      "carrier": {
+        "shape": {
+          "acroform": "direct",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender>required</dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "xfa-indirect-string",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "type": "indirect-value",
+            "value": {
+              "text": "required",
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "stream-stored-flate",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "filter": "stored-flate",
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender>required</dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "stream-empty",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "unsupported-filter",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "filter": "RunLengthDecode",
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender>required</dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "unsupported-filter-array-part",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "items": [
+              {
+                "type": "name"
+              },
+              {
+                "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"/></template>\n</xdp:xdp>\n",
+                "type": "stream"
+              },
+              {
+                "type": "name"
+              },
+              {
+                "filter": "RunLengthDecode",
+                "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender>required</dynamicRender></subform></template>\n</xdp:xdp>\n",
+                "type": "stream"
+              }
+            ],
+            "type": "array"
+          }
+        }
+      }
+    },
+    {
+      "id": "unsupported-filter-array-tail",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "filter": "filter-array",
+            "names": "FlateDecode /Nope",
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender>required</dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "corrupt-flate",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "filter": "corrupt-flate",
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender>required</dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "ascii-hex-filter",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "filter": "ASCIIHexDecode",
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender>required</dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "acroform-number",
+      "carrier": {
+        "shape": {
+          "acroform": "number"
+        }
+      }
+    },
+    {
+      "id": "encrypted",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "encrypt": true,
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender>required</dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "xml-tag-mismatch",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender>required</dynamicRender></other></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "xml-unclosed-token",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamic",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "duplicate-key",
+      "carrier": {
+        "shape": {
+          "acroform": "raw",
+          "form_raw": "<< /XFA (a) /XFA (b) >>"
+        }
+      }
+    },
+    {
+      "id": "name-escape",
+      "carrier": {
+        "shape": {
+          "acroform": "raw",
+          "form_raw": "<< /XF#41 (a) >>"
+        }
+      }
+    },
+    {
+      "id": "reference-missing",
+      "carrier": {
+        "shape": {
+          "acroform": "raw",
+          "form_raw": "<< /XFA 99 0 R >>"
+        }
+      }
+    },
+    {
+      "id": "reference-chain",
+      "carrier": {
+        "shape": {
+          "acroform": "raw",
+          "form_raw": "<< /XFA 4 0 R >>",
+          "objects": [
+            [
+              4,
+              "5 0 R"
+            ],
+            [
+              5,
+              "(x)"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "pdf-syntax",
+      "carrier": {
+        "shape": {
+          "acroform": "raw",
+          "form_raw": "<< /XFA @ >>"
+        }
+      }
+    },
+    {
+      "id": "xml-comment",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><!-- note --><subform name=\"a\"><dynamicRender>required</dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "xml-entity",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender>&amp;</dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "xml-whitespace-leaf",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><dynamicRender> </dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    },
+    {
+      "id": "xml-undeclared-prefix",
+      "carrier": {
+        "shape": {
+          "acroform": "indirect",
+          "xfa": {
+            "packet": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xdp:xdp xmlns:xdp=\"urn:example:xdp\">\n  <template xmlns=\"urn:example:template\"><subform name=\"a\"><q:dynamicRender>required</q:dynamicRender></subform></template>\n</xdp:xdp>\n",
+            "type": "stream"
+          }
+        }
+      }
+    }
+  ]
+}

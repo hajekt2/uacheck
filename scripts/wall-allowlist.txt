@@ -1,0 +1,4 @@
+# Exact repository-relative paths exempt from the 5,000,000-byte size limit.
+# No glob patterns or directory exemptions. Review provenance before adding one.
+# This list never permits forbidden artifact extensions or symlinks.
+# No exemptions are currently approved.

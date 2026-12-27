@@ -1,0 +1,301 @@
+{
+  "cases": [
+    {
+      "id": "absent-ref",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /Fm0 6 0 R >> >> >>",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 1 10]  /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "present-ref",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /Fm0 6 0 R >> >> >>",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 1 10] /Ref << /F (ext.pdf) /Page 0 >> /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:reference-xobject-present"
+        ]
+      },
+      "page": 3
+    },
+    {
+      "id": "two-forms-one-ref",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R 6 0 R] /Count 4 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /Fm0 7 0 R /Fm1 8 0 R >> >> >>",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 1 10] /Ref << /F (ext.pdf) /Page 0 >> /Length 0 >>\nstream\nendstream",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 2 10]  /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:reference-xobject-present"
+        ]
+      },
+      "page": 4
+    },
+    {
+      "id": "three-forms-without-refs",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /Fm0 5 0 R /Fm1 6 0 R /Fm2 7 0 R >> >> >>",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 1 10]  /Length 0 >>\nstream\nendstream",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 2 10]  /Length 0 >>\nstream\nendstream",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 3 10]  /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 3
+        }
+      }
+    },
+    {
+      "id": "two-reference-forms",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R 6 0 R 7 0 R] /Count 5 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /Fm0 8 0 R /Fm1 9 0 R >> >> >>",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 1 10] /Ref << /F (ext.pdf) /Page 0 >> /Length 0 >>\nstream\nendstream",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 2 10] /Ref << /F (ext.pdf) /Page 0 >> /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 2
+        },
+        "codes": [
+          "fail:reference-xobject-present",
+          "fail:reference-xobject-present"
+        ]
+      },
+      "page": 5
+    },
+    {
+      "id": "shared-form-counted-once",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /First 4 0 R /Second 4 0 R >> >> >>",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Ref << /F (ext.pdf) /Page 0 >> /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:reference-xobject-present"
+        ]
+      },
+      "page": 1
+    },
+    {
+      "id": "empty-resources",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "image-only",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /Im0 4 0 R >> >> >>",
+        "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>\nstream\n\u0000endstream"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "nested-forms",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /Outer 4 0 R >> >> >>",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /Inner 5 0 R >> >> /Length 0 >>\nstream\nendstream",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 20 10] /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 2
+        }
+      }
+    },
+    {
+      "id": "other-dictionary-entries",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /Fm0 4 0 R >> >> >>",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 1 10] /FormType 1 /Matrix [1 0 0 1 0 0] /Name /Fm0 /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "acroform-default-resources",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /AcroForm << /DR << /XObject << /Fm0 4 0 R >> >> >> >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Ref << /F (ext.pdf) /Page 0 >> /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:reference-xobject-present"
+        ]
+      },
+      "page": 0
+    },
+    {
+      "id": "reference-on-eighth-page",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R 6 0 R 7 0 R 8 0 R 9 0 R 10 0 R] /Count 8 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /Fm0 11 0 R >> >> >>",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 1 10] /Ref << /F (ext.pdf) /Page 0 >> /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:reference-xobject-present"
+        ]
+      },
+      "page": 8
+    },
+    {
+      "id": "null-ref",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /Fm0 6 0 R >> >> >>",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 1 10] /Ref null /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "indirect-ref",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /Fm0 4 0 R >> >> >>",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Ref 5 0 R /Length 0 >>\nstream\nendstream",
+        "<< /F (ext.pdf) /Page 0 >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:reference-xobject-present"
+        ]
+      },
+      "page": 1
+    },
+    {
+      "id": "annotation-appearance",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Annots [<< /Type /Annot /Subtype /Stamp /Rect [0 0 10 10] /AP << /N 4 0 R >> >>] >>",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Ref << /F (ap.pdf) /Page 0 >> /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:reference-xobject-present"
+        ]
+      },
+      "page": 1
+    },
+    {
+      "id": "independent-documents",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /Fm0 4 0 R >> >> >>",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 1 10]  /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      },
+      "repeat": true
+    }
+  ]
+}

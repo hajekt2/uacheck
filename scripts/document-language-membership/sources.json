@@ -1,0 +1,40 @@
+{
+ "files": [
+  {
+   "id": "LOC-639-2",
+   "filename": "iso639-2.txt",
+   "url": "https://www.loc.gov/standards/iso639-2/ISO-639-2_utf-8.txt",
+   "sha256": "42b71885e4dc885559fda5ad059fd81838cf4782cedb5fd08cc3431f7d067371",
+   "parse": "UTF-8 with optional BOM; pipe-delimited rows. Nonempty column 3 supplies ISO 639-1. Column 2 if nonempty, else column 1, supplies ISO 639-2/T. Do not include bibliographic alternatives as a second set."
+  },
+  {
+   "id": "SIL-639-3",
+   "filename": "iso639-3.tab",
+   "url": "https://iso639-3.sil.org/sites/iso639-3/files/downloads/iso-639-3_Code_Tables_20260715.zip",
+   "archive_sha256": "7c6d4d2250d6432d3bf20e838b53b27e7d3dfe847402b03ed7505516b411af86",
+   "sha256": "7a5ac370703ea0897356a8c383f2147865caf479e41c1c7bd96cc4c5f65e6907",
+   "parse": "UTF-8 tab-separated file with header; collect Id column.",
+   "member": "iso-639-3_Code_Tables_20260715/iso-639-3.tab"
+  }
+ ],
+ "sets": {
+  "iso639_1": {
+   "source": "LOC-639-2 column 3, excluding empty fields",
+   "exclude": [],
+   "expected_size": 183
+  },
+  "iso639_2t": {
+   "source": "LOC-639-2 column 2 if present, otherwise column 1",
+   "exclude": [
+    "qaa-qtz"
+   ],
+   "expected_size": 486,
+   "note": "The LOC range header qaa-qtz denotes private-use codes and is not a three-letter language code."
+  },
+  "iso639_3": {
+   "source": "SIL-639-3 Id column",
+   "exclude": [],
+   "expected_size": 7927
+  }
+ }
+}

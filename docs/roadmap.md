@@ -1,0 +1,219 @@
+# uacheck roadmap
+
+The [vision](vision.md) defines the product goal. This roadmap defines how to test progress toward it.
+Phases marked Done describe what is in this repository. The others describe proposed work. There are no release dates.
+
+**Phases 0 to 4 are complete.** All 146 rules run on the new engine, and the old checks and the bridge to them are
+gone. **The current priority is [public release readiness](#public-release-readiness).** Phases 5 and 6 wait until
+after the first public release of the command line program and its use in CI.
+This plan does not approve new dependencies, model weights or publication.
+
+Complete means that the tests named below cover the criterion of the phase. It does not mean that uacheck finds
+every defect: [Measurements](#measurements) has the numbers and the gaps.
+
+## 0. Choose the foundation
+
+**Done.** [ADR 0009](adr/0009-engine-foundation.md), accepted on 2026-12-23, keeps the platform and replaces the
+check layer in steps. It records the comparison, the rejected alternatives, the migration cost and the remaining
+risks. [Conformance testing](conformance-testing.md) describes how to measure uacheck against labelled files, and how to
+generate the [defect set](conformance-testing.md#the-defect-set) of that comparison and score a checker on it.
+
+The record does not assess local AI, which [section 6](#6-evaluate-optional-local-ai) covers.
+
+## 1. Prove the agent workflow
+
+**Done.** From the source of a document, the installed program and its built-in help, each supported defect can be
+found, repaired at the source and verified. After one of two figures is repaired, the other one is still named. Open
+questions go to a person and do not count as success.
+
+- **Test:** the [repair workflow test](../cmd/uacheck/repair_workflow_test.go) runs the command line from a file
+  with two figures without alternative text, a header cell without Scope and a skipped heading level, through
+  repairing one figure, to the repaired file and a correct one. It does so for two different and for two equal
+  figures, and follows the commands that the report names.
+- **Measured:** 4 of 4 seeded defects are named with their page and structure path. A check of this file takes
+  0.12 s.
+- **Not measured:** how often real agents succeed. The test is a script that uses the program as an agent would.
+
+## 2. Stabilise the diagnostic contract
+
+**Done.** A person and a program get the same evidence for one issue from `uacheck show`, as text or JSON, without
+the full report. The [report format](../spec/uacheck-report-1.schema.json) describes the fields and how it may
+change. [Usage](usage.md#findings-and-their-ids) says what an ID does and does not prove.
+
+- **Tests:** the [schema check](../internal/report/schema_test.go) also refuses a field that the schema does not
+  list. The [report tests](../internal/report/file_test.go) apply it to failing, clean and unreadable files and to
+  single findings, and cover unknown places and rules that do not apply. The
+  [show test](../cmd/uacheck/show_test.go) covers a file that cannot be read, a time limit and a crash. The repair
+  workflow test covers repeated elements.
+- **Review needs:** `headings-present` asks a person about each paragraph that looks like a heading, with its place
+  and the font sizes behind the question. The [heading review test](../cmd/uacheck/heading_review_test.go) covers it
+  in every output format.
+- **Measured:** each of the 483 conformance failures that the reports of the public files list has a place: 315 name
+  a page, 11 only a structure path, and 157 are about the whole document.
+- **Gaps:** `looks-like-heading` is the only review need about one place so far. How often it is right is not
+  measured. The schema does not describe the JSON of `uacheck inspect`; [usage](usage.md#looking-into-a-file) does.
+  Until the first release the format can change without a new version name.
+
+## 3. Support accessibility debugging
+
+**Done.** [`uacheck inspect`](usage.md#looking-into-a-file) connects the structure tree to the content of the pages.
+It has views of the tree, the reading order, tables, figures and fonts. With `-finding ID` it leads from a finding
+to its element, the elements around it, its content on the page, and the table, figure, font or colours behind it.
+It keeps apart what the file says (`observed`), what uacheck worked out (`interpreted`) and each link that is not
+known, with the reason (`unavailable`).
+
+- **Tests:** the [inspect test](../cmd/uacheck/inspect_test.go) leads findings to their elements or to the reason
+  why there is none, by tag, area and marked content. The [tests of the views](../internal/inspect/inspect_test.go)
+  cover each view, damaged files and limits.
+- **Measured:** of the 483 failures on the public files, 248 lead to a structure element. The other 235 give the
+  reason: the finding is about the document (157), a font (42) or a page (24), its annotation is not in the
+  structure tree (9), the file has no structure tree (2), or the content is an artifact (1).
+- **Gaps:** without Scope or Headers, uacheck does not guess which header cells belong to a cell. It draws no
+  picture of the page.
+
+## 4. Detect regressions
+
+**Done.** [`uacheck diff`](usage.md#comparing-with-a-baseline) compares two PDF files, directories or saved reports.
+It separates new, resolved, uncertain and unchanged findings from changes in coverage and structure.
+
+- **Test:** the [diff test](../cmd/uacheck/diff_test.go) finds a lost heading although the pages look the same,
+  ignores other object numbers, and never calls an issue resolved that the new run could not assess. It does so for
+  PDF files and for saved reports.
+- **Measured:** each of the 126 defects of the defect set that fail a rule is a regression against its base
+  document. The 238 documents in three other file layouts gave no regression in 714 comparisons. Six of these were
+  uncertain, because two documents have a heading whose text cannot be read.
+- **Gaps:** a heading is known by its level and the start of its text. A defect that no rule finds is no regression
+  either, unless it takes a heading away.
+
+## 5. Build an accessible web interface
+
+**Deferred** until after the first public release.
+
+Start with a local web application that calls the CLI and displays the document beside its findings.
+Use the shared diagnostic contract for navigation, highlighting, evidence and manual review.
+Evaluate self-hosting separately from any public upload service.
+
+**Done when:** a keyboard and screen reader user can navigate the pilot findings and inspect the affected
+content. The same input and settings produce the same assessments in the web interface and CLI.
+
+## 6. Evaluate optional local AI
+
+**Deferred** until after the first public release.
+
+Prototype detection of visually apparent headings and tables that may disagree with the tag structure.
+Compare predictions with human-reviewed examples across document types and languages. Measure missed issues,
+false alarms, review effort, latency and memory on CPU-only machines.
+
+**Done when:** the evaluation supports a documented decision to ship, revise or defer the model. Any shipped
+model must run offline, identify its version, expose review evidence and leave deterministic assessments
+unchanged. A model is not required for the first public release.
+
+## Public release readiness
+
+**Current priority.** The first public release is the command line program and its use in CI. Phases 5 and 6 are not
+needed for it.
+
+Ready:
+
+- One native Go program for all 146 rules, with the commands of phases 1 to 4.
+- [Usage](usage.md) with exit codes for CI, the [report schema](../spec/uacheck-report-1.schema.json) and the
+  [SARIF mapping](../spec/sarif.md).
+- Public [measurements](#measurements) that anyone with the public files can repeat, and a list of
+  [known misses](../scripts/conformance/expectations.json).
+- Reproducible builds with `make build`, which passes `-trimpath`: two clones of one commit in different directories
+  gave the same bytes on Linux. Without it, the binary contains the path of the directory and differs.
+- A licence for uacheck: [Apache-2.0](../LICENSE), selected by the owner on 2026-12-26, with owner copyright in
+  [NOTICE](../NOTICE), a recorded 2026-12-27 owner approval of the current [pdfcpu fork](pdfcpu-fork.md) pin, a
+  recorded 2026-12-27 owner (Tomas Hajek) sign-off to proceed on the three previously open licence/notice items (Adobe
+  Technical Note #5176 tables in `internal/fontprog/names.go`, SIL Global ISO 639-3 condition 3 for
+  `internal/rules/document/language_codes_data.go`, and the embedded PDFium WASM notices via
+  [third-party notices](third-party-notices.md) and `make notices`; see [licences](licenses.md#open-before-a-public-release)),
+  and `make notices` to generate a consolidated `build/THIRD-PARTY-NOTICES.txt` bundle for binary releases.
+- [Offline tests](../CONTRIBUTING.md#checks) that use synthetic PDFs.
+- A [release runbook](releasing.md) for the public source tree and binary archives.
+- `scripts/check-wall.sh`, part of `make check`, which rejects symlinks, files over 5 MB (5,000,000 bytes) outside
+  `build/`, and files with the extension `dll`, `exe`, `msi`, `onnx`, `pt`, `safetensors`, `resources` or `resx`. It
+  goes by the name and size only, so it does not find a small binary with another name.
+
+Needs the owner and legal:
+
+- **Sign-off** of the release by both. (The three previously open licence/notice items - Adobe Technical Note #5176,
+  SIL Global ISO 639-3 condition 3, and the embedded PDFium WASM notices, while still noting that `go-pdfium v1.21.3`
+  does not ship an upstream PDFium Git commit hash - received owner sign-off from Tomas Hajek on 2026-12-27; see
+  [licences](licenses.md#open-before-a-public-release).)
+
+Also open: tests on macOS and Windows. The code and its tests compile for both, and a manual-dispatch
+`Platform Smoke` GitHub Actions workflow (`.github/workflows/platform-smoke.yml`) is ready to verify both, but only
+Linux has been run so far ([platforms](usage.md#platforms)).
+
+## Measurements
+
+Measured on 2026-12-26, on public files only. Accuracy below was measured with the 134 rules prior to the link
+contents, metadata language and simple-font ToUnicode policy updates; places, time and memory were measured with the
+129 rules of 2026-12-26. [Conformance testing](conformance-testing.md) explains the columns and how to repeat
+the scores:
+
+```sh
+make defect-set
+make conformance CORPUS=/path/to/verapdf-ua1 REFSUITE=/path/to/reference-suite
+```
+
+**Accuracy.** Files that should fail:
+
+| Set | Files | Caught | Another rule fails | Undecided | Missed |
+| --- | --- | --- | --- | --- | --- |
+| Defect set, layout `plain` | 154 | 130 (84%) | 3 | 1 | 20 |
+| veraPDF PDF/UA-1 corpus | 156 | 137 (88%) | 1 | 1 | 17 |
+
+Files that should pass:
+
+| Set | Files | Clean | Undecided | False alarms |
+| --- | --- | --- | --- | --- |
+| Defect set, layout `plain` | 70 | 68 | 2 | 0 |
+| veraPDF PDF/UA-1 corpus | 141 | 133 | 4 | 4 |
+| PDF/UA reference suite | 10 | 6 | 4 | 0 |
+
+- Every miss and false alarm is in the [list](../scripts/conformance/expectations.json) with its reason. All 20
+  misses in the defect set and 14 of the 17 in the corpus are gaps to close. In the other 3, and in the 4 false
+  alarms, the text of the standard supports uacheck and not the label.
+- The 14 disputed files of the defect set are not scored. In the layouts `renum`, `objstm` and `recomp`, none of the
+  238 documents gets another answer than in `plain`.
+- The defect set shows which conditions uacheck covers. It does not show how often it is right about real documents.
+
+**Places.** The defect set has 12 files with the same defect twice. In 8 of them each defect has findings with a
+structure path of its own. In 2, both are reported without separate places: two findings about the document, and one
+finding about a page that counts two. In 1, one is a failure and the other a warning. In 1, both are missed.
+
+**Coverage.** `uacheck rules` lists 146 rules: 94 for conformance and 52 for quality. All 87 conditions of the
+Matterhorn Protocol that software can decide now have a rule (0 of 87 unchecked).
+
+**Time and memory.** On 8 cores of an AMD Ryzen Threadripper PRO 5965WX under Linux, with a filled
+[renderer cache](usage.md#renderer-cache). Memory is the peak of the largest process.
+
+| `uacheck check -format jsonl -rules -limit 0 -jobs 8` | Files | Wall time, median of 3 | Memory |
+| --- | --- | --- | --- |
+| Defect set, layout `plain` | 238 | 3.1 s | 77 MiB |
+| veraPDF PDF/UA-1 corpus | 297 | 2.6 s | 167 MiB |
+| PDF/UA reference suite | 10 | 5.3 s | 551 MiB |
+
+**One small file.** `broken.pdf` is the file with four defects from the repair workflow test, with two different
+figures (36 KB, 3 pages). `base-report.pdf` is a correct document of the defect set (35 KB, 3 pages). Wall time is
+the median of 30 runs. The first run on a computer fills the renderer cache and takes about 2.5 s.
+
+| Command | `broken.pdf` | `base-report.pdf` |
+| --- | --- | --- |
+| `check` | 0.12 s, 6.2 KB | 0.12 s, 4.6 KB |
+| `check -format json` | 0.12 s, 11.9 KB | 0.12 s, 9.2 KB |
+| `check -format json -rules -limit 0` | 0.12 s, 25.9 KB | 0.12 s, 23.2 KB |
+| `show -format json`, one finding | 0.12 s, 1.2 KB | |
+| `inspect` | 0.02 s, 11.8 KB | 0.02 s, 11.6 KB |
+| `inspect -format json -finding`, one finding | 0.12 s, 4.9 KB | |
+| `diff`, against `repaired.pdf` of the test | 0.24 s, 1.7 KB | |
+
+## How to track progress
+
+For each milestone, link the tests, measurements or decision record here when the acceptance criteria are met.
+Record sample size and scope alongside accuracy, localisation rate, agent task success, report size and timing. Use
+public files only, so that others can repeat the measurement. Track whether teams can fix problems at the source and
+keep those fixes in CI. Use the measurements to set targets rather than treating the number of registered checks as
+a measure of user success.

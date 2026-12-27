@@ -1,0 +1,1088 @@
+{
+  "cases": [
+    {
+      "id": "remap-custom-source",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /ProbeA /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "remap-standard-source",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /P /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-standard-self",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /P /P >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-standard-custom",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /P /Unmapped >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-case-sensitive",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /p /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "remap-higher-heading",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /H7 /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "remap-mixed",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /P /Span /ProbeA /Sect /H1 /P >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 2
+        },
+        "codes": [
+          "fail:standard-role-remapped",
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-empty-map",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap <<  >> >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "remap-absent-root",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "remap-table-Document",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Document /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Part",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Part /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Art",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Art /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Sect",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Sect /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Div",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Div /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-BlockQuote",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /BlockQuote /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Caption",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Caption /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-TOC",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /TOC /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-TOCI",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /TOCI /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Index",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Index /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-NonStruct",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /NonStruct /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Private",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Private /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-P",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /P /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-H",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /H /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-H1",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /H1 /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-H2",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /H2 /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-H3",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /H3 /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-H4",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /H4 /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-H5",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /H5 /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-H6",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /H6 /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-L",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /L /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-LI",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /LI /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Lbl",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Lbl /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-LBody",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /LBody /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Table",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Table /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-TR",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /TR /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-TH",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /TH /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-TD",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /TD /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-THead",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /THead /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-TBody",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /TBody /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-TFoot",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /TFoot /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Span",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Span /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Quote",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Quote /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Note",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Note /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Reference",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Reference /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-BibEntry",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /BibEntry /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Code",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Code /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Link",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Link /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Annot",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Annot /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Ruby",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Ruby /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-RB",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /RB /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-RT",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /RT /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-RP",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /RP /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Warichu",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Warichu /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-WT",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /WT /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-WP",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /WP /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Figure",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Figure /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Formula",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Formula /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    },
+    {
+      "id": "remap-table-Form",
+      "rule": "standard-roles-not-remapped",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /Form /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:standard-role-remapped"
+        ]
+      }
+    }
+  ]
+}

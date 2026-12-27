@@ -1,0 +1,123 @@
+name: Platform Smoke
+
+# Manual cross-platform smoke verification on real macOS and Windows runners.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            bin_name: uacheck
+          - os: windows-latest
+            bin_name: uacheck.exe
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: false # Keep the manual pre-alpha workflow uncached.
+      - name: Print Go and host info
+        run: |
+          go version
+          go env GOOS GOARCH
+      - name: Vet
+        run: CGO_ENABLED=0 go vet ./...
+      - name: Build CLI
+        env:
+          BIN_NAME: ${{ matrix.bin_name }}
+        run: |
+          set -euo pipefail
+          smoke_dir="${RUNNER_TEMP}/uacheck-smoke"
+          mkdir -p "$smoke_dir"
+          bin="${smoke_dir}/${BIN_NAME}"
+          CGO_ENABLED=0 go build -trimpath -ldflags "-X main.toolVersion=smoke" -o "$bin" ./cmd/uacheck
+          printf 'UACHECK_SMOKE_BIN=%s\n' "$bin" >> "$GITHUB_ENV"
+          printf 'UACHECK_SMOKE_DIR=%s\n' "$smoke_dir" >> "$GITHUB_ENV"
+      - name: CLI smoke checks
+        run: |
+          set -euo pipefail
+          bin="$UACHECK_SMOKE_BIN"
+          pdf="internal/rules/structure/testdata/objr/ObjrExtGStateTarget-fccadf63.pdf"
+
+          version_out="$("$bin" version)"
+          printf '%s\n' "$version_out"
+          printf '%s\n' "$version_out" | grep -Fq 'uacheck smoke'
+
+          rules_out="$("$bin" rules)"
+          printf '%s\n' "$rules_out" | tail -n 3
+          printf '%s\n' "$rules_out" | grep -Fq '94 conformance rules, 52 quality rules. All 87 conditions that software can decide have a rule.'
+
+          set +e
+          "$bin" check "$pdf" > "${UACHECK_SMOKE_DIR}/check.txt"
+          text_rc=$?
+          set -e
+          printf 'uacheck check (text) exit code: %d\n' "$text_rc"
+          case "$text_rc" in
+            0 | 1 | 6) ;;
+            *)
+              printf 'unexpected text check exit code: %d\n' "$text_rc" >&2
+              exit 1
+              ;;
+          esac
+
+          out_json="${UACHECK_SMOKE_DIR}/check.json"
+          set +e
+          "$bin" check -format json "$pdf" > "$out_json"
+          json_rc=$?
+          set -e
+          printf 'uacheck check (json) exit code: %d\n' "$json_rc"
+          case "$json_rc" in
+            0 | 1 | 6) ;;
+            *)
+              printf 'unexpected json check exit code: %d\n' "$json_rc" >&2
+              exit 1
+              ;;
+          esac
+
+          if command -v python3 >/dev/null 2>&1 && python3 -c 'import json' >/dev/null 2>&1; then
+            py=python3
+          elif command -v python >/dev/null 2>&1 && python -c 'import json' >/dev/null 2>&1; then
+            py=python
+          else
+            printf 'no python interpreter found for JSON validation\n' >&2
+            exit 1
+          fi
+          "$py" -c 'import json, sys; d = json.load(sys.stdin); assert d.get("schema_version") == "uacheck-report-1", d; assert d.get("verdict") in ("pass", "fail", "undecided"), d; print("parsed JSON report verdict:", d["verdict"])' < "$out_json"
+
+          inspect_out="$("$bin" inspect "$pdf")"
+          printf '%s\n' "$inspect_out"
+
+          "$bin" diff "$pdf" "$pdf"
+      - name: Collect third-party notices
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          smoke_dir="${RUNNER_TEMP}/uacheck-smoke"
+          mkdir -p "$smoke_dir"
+          out="${smoke_dir}/THIRD-PARTY-NOTICES.txt"
+          go run ./scripts/collect-notices -out "$out"
+          test -s "$out"
+          grep -Fq 'Apache License' "$out"
+          grep -Fq 'docs/third-party-notices.md' "$out"
+      - name: Platform-sensitive CLI tests
+        if: ${{ !cancelled() }}
+        run: CGO_ENABLED=0 go test -timeout=15m -v -run 'Test.*Windows|Test.*Device|Test.*Worker|Test.*Process|Test.*Boundary|Test.*Native|Test.*Job|TestToolVersionReleaseIdentity' ./cmd/uacheck
+      - name: Native package tests
+        if: ${{ !cancelled() }}
+        run: CGO_ENABLED=0 go test -timeout=15m ./internal/pdf ./internal/raster ./internal/diff ./internal/inspect ./scripts/collect-notices

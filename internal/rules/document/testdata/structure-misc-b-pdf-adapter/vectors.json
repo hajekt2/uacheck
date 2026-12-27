@@ -1,0 +1,463 @@
+{
+  "cases": [
+    {
+      "id": "title-no-metadata",
+      "syntax": {},
+      "expected": "not_applicable"
+    },
+    {
+      "id": "title-info-without-a-title",
+      "syntax": {
+        "info": {}
+      },
+      "expected": "not_applicable"
+    },
+    {
+      "id": "title-info-descriptive",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "Annual report 2026"
+          }
+        }
+      },
+      "expected": "pass"
+    },
+    {
+      "id": "title-info-filename",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "report.pdf"
+          }
+        }
+      },
+      "expected": "warn title-is-path info"
+    },
+    {
+      "id": "title-info-drive-path",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "C:\\docs\\report"
+          }
+        }
+      },
+      "expected": "warn title-is-path info"
+    },
+    {
+      "id": "title-info-empty",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": ""
+          }
+        }
+      },
+      "expected": "not_applicable"
+    },
+    {
+      "id": "title-info-whitespace",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "   "
+          }
+        }
+      },
+      "expected": "not_applicable"
+    },
+    {
+      "id": "title-info-padded-filename",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "  report.pdf\n"
+          }
+        }
+      },
+      "expected": "warn title-is-path info"
+    },
+    {
+      "id": "title-info-only-with-a-date",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "report.pdf"
+          },
+          "mod_date": {
+            "$string": "D:20260101120000Z"
+          }
+        }
+      },
+      "expected": "warn title-is-path info"
+    },
+    {
+      "id": "title-xmp-only-filename",
+      "syntax": {
+        "xmp": {
+          "title": {
+            "x_default": "report.pdf"
+          }
+        }
+      },
+      "expected": "warn title-is-path xmp"
+    },
+    {
+      "id": "title-xmp-only-descriptive",
+      "syntax": {
+        "xmp": {
+          "title": {
+            "x_default": "Annual report"
+          }
+        }
+      },
+      "expected": "pass"
+    },
+    {
+      "id": "title-xmp-without-a-title-falls-back-to-info",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "report.pdf"
+          }
+        },
+        "xmp": {}
+      },
+      "expected": "warn title-is-path info"
+    },
+    {
+      "id": "title-xmp-newer-wins",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "Annual report"
+          },
+          "mod_date": {
+            "$string": "D:20250101000000Z"
+          }
+        },
+        "xmp": {
+          "title": {
+            "x_default": "report.pdf"
+          },
+          "modify_date": {
+            "form": "element",
+            "text": "2027-01-01T00:00:00Z"
+          }
+        }
+      },
+      "expected": "warn title-is-path xmp"
+    },
+    {
+      "id": "title-newer-info-still-prefers-xmp",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "Annual report"
+          },
+          "mod_date": {
+            "$string": "D:20270101000000Z"
+          }
+        },
+        "xmp": {
+          "title": {
+            "x_default": "report.pdf"
+          },
+          "modify_date": {
+            "form": "element",
+            "text": "2025-01-01T00:00:00Z"
+          }
+        }
+      },
+      "expected": "warn title-is-path xmp"
+    },
+    {
+      "id": "title-equal-dates-prefer-xmp",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "Annual report"
+          },
+          "mod_date": {
+            "$string": "D:20260101000000Z"
+          }
+        },
+        "xmp": {
+          "title": {
+            "x_default": "report.pdf"
+          },
+          "modify_date": {
+            "form": "element",
+            "text": "2026-01-01T00:00:00Z"
+          }
+        }
+      },
+      "expected": "warn title-is-path xmp"
+    },
+    {
+      "id": "title-equal-instants-with-different-offsets-prefer-xmp",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "Annual report"
+          },
+          "mod_date": {
+            "$string": "D:20260101120000+01'00'"
+          }
+        },
+        "xmp": {
+          "title": {
+            "x_default": "report.pdf"
+          },
+          "modify_date": {
+            "form": "element",
+            "text": "2026-01-01T11:00:00Z"
+          }
+        }
+      },
+      "expected": "warn title-is-path xmp"
+    },
+    {
+      "id": "title-xmp-date-attribute",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "Annual report"
+          },
+          "mod_date": {
+            "$string": "D:20250101000000Z"
+          }
+        },
+        "xmp": {
+          "title": {
+            "x_default": "report.pdf"
+          },
+          "modify_date": {
+            "form": "attribute",
+            "text": "2027-01-01T00:00:00Z"
+          }
+        }
+      },
+      "expected": "warn title-is-path xmp"
+    },
+    {
+      "id": "title-both-dates-absent-prefer-xmp",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "Annual report"
+          }
+        },
+        "xmp": {
+          "title": {
+            "x_default": "report.pdf"
+          }
+        }
+      },
+      "expected": "warn title-is-path xmp"
+    },
+    {
+      "id": "title-empty-xmp-falls-back-to-info",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "report.pdf"
+          }
+        },
+        "xmp": {
+          "title": {
+            "x_default": ""
+          }
+        }
+      },
+      "expected": "warn title-is-path info"
+    },
+    {
+      "id": "title-utf16-network-path",
+      "syntax": {
+        "info": {
+          "title": {
+            "$utf16be": "A\u2013B\\\\share"
+          }
+        }
+      },
+      "expected": "warn title-is-path info"
+    },
+    {
+      "id": "title-utf16-filename-with-no-break-space",
+      "syntax": {
+        "info": {
+          "title": {
+            "$utf16be": "a\u00a0b.pdf"
+          }
+        }
+      },
+      "expected": "pass"
+    },
+    {
+      "id": "title-xmp-title-with-xml-escapes",
+      "syntax": {
+        "xmp": {
+          "title": {
+            "x_default": "Tom & Jerry <report>"
+          }
+        }
+      },
+      "expected": "pass"
+    },
+    {
+      "id": "title-info-utf8-bom",
+      "syntax": {
+        "info": {
+          "title": {
+            "$utf8bom": "report.pdf"
+          }
+        }
+      },
+      "expected": "warn title-is-path info"
+    },
+    {
+      "id": "title-info-title-is-a-name",
+      "syntax": {
+        "info": {
+          "title": {
+            "$name": "report"
+          }
+        }
+      },
+      "expected": "undecided wrong-type info"
+    },
+    {
+      "id": "title-info-title-is-indirect",
+      "syntax": {
+        "info": {
+          "title": {
+            "$indirect": {
+              "$string": "report.pdf"
+            }
+          }
+        }
+      },
+      "expected": "warn title-is-path info"
+    },
+    {
+      "id": "title-info-title-is-an-explicit-null",
+      "syntax": {
+        "info": {
+          "title": null
+        }
+      },
+      "expected": "not_applicable"
+    },
+    {
+      "id": "title-info-non-ascii-single-byte-title",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "caf\u00e9"
+          }
+        }
+      },
+      "expected": "pass"
+    },
+    {
+      "id": "title-info-supplementary-plane-title",
+      "syntax": {
+        "info": {
+          "title": {
+            "$utf16be": "a\ud83d\ude00"
+          }
+        }
+      },
+      "expected": "pass"
+    },
+    {
+      "id": "title-info-title-with-u0016",
+      "syntax": {
+        "info": {
+          "title": {
+            "$utf16be": "a\u0016b"
+          }
+        }
+      },
+      "expected": "pass"
+    },
+    {
+      "id": "title-xmp-two-language-alternatives",
+      "syntax": {
+        "xmp": {
+          "title": {
+            "alternatives": [
+              [
+                "x-default",
+                "Report"
+              ],
+              [
+                "de",
+                "Bericht"
+              ]
+            ]
+          }
+        }
+      },
+      "expected": "pass"
+    },
+    {
+      "id": "title-info-date-is-malformed",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "Annual report"
+          },
+          "mod_date": {
+            "$string": "D:2026-01-01"
+          }
+        }
+      },
+      "expected": "pass"
+    },
+    {
+      "id": "title-xmp-element-date-is-malformed",
+      "syntax": {
+        "xmp": {
+          "title": {
+            "x_default": "report.pdf"
+          },
+          "modify_date": {
+            "form": "element",
+            "text": "yesterday"
+          }
+        }
+      },
+      "expected": "warn title-is-path xmp"
+    },
+    {
+      "id": "title-xmp-attribute-date-is-malformed",
+      "syntax": {
+        "xmp": {
+          "title": {
+            "x_default": "report.pdf"
+          },
+          "modify_date": {
+            "form": "attribute",
+            "text": "soon"
+          }
+        }
+      },
+      "expected": "warn title-is-path xmp"
+    },
+    {
+      "id": "title-info-date-is-an-explicit-null",
+      "syntax": {
+        "info": {
+          "title": {
+            "$string": "Annual report"
+          },
+          "mod_date": null
+        }
+      },
+      "expected": "pass"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+uacheck
+Copyright 2026 Tomas Hajek
+
+Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+This product includes data and software of others. A copy has to keep their
+notices. Each entry below names the file in this repository that has the full
+notice or the terms. The Go modules are the exception: docs/licenses.md has only
+the name of the licence of each module, and the notices are in the modules.
+
+
+Data in the source
+------------------
+
+Metrics of the standard 14 fonts, generated from the Adobe Core 14 AFM files.
+Copyright (c) 1985-1997 Adobe Systems Incorporated. All Rights Reserved.
+Modified: only the widths and vertical extents that uacheck needs.
+Permission and the notice of each file: docs/adobe-core14-afm-license.md
+
+Glyph names from the Adobe Glyph List 2.0 and the ITC Zapf Dingbats Glyph List
+2.0. Copyright 2002-2019 Adobe (http://www.adobe.com/). BSD-3-Clause.
+Licence: docs/adobe-glyph-list-license.md
+
+Failure conditions from the Matterhorn Protocol 1.1,
+https://pdfa.org/resource/the-matterhorn-protocol/
+Copyright 2021 PDF Association. Licensed under CC BY 4.0,
+https://creativecommons.org/licenses/by/4.0/
+Modified: only the conditions that software can decide, with shortened wording
+and in places a more exact clause.
+
+Language codes from the ISO 639-3 Code Tables of SIL Global,
+https://iso639-3.sil.org/, and from the ISO 639-2 code list of the Library of
+Congress, https://www.loc.gov/standards/iso639-2/
+Terms: docs/licenses.md
+
+
+Software in a built program
+---------------------------
+
+PDFium and the components it contains, as WebAssembly in
+github.com/klippa-app/go-pdfium. PDFium is Copyright 2014 The PDFium Authors,
+BSD-3-Clause and Apache-2.0. The notices of PDFium and of its components
+(among them FreeType, libjpeg-turbo, OpenJPEG, libpng and ICU) are in
+docs/third-party-notices.md
+
+The Go modules that docs/licenses.md marks with R, and the Go standard library,
+under the MIT, BSD-3-Clause and Apache-2.0 licences. That page names the licence
+of each module and the file in the module that has its text and copyright lines.
+Those files are not committed to this repository; `make notices` collects them
+together with this file, LICENSE and the data and PDFium notices into
+build/THIRD-PARTY-NOTICES.txt for a binary release. Two of the modules also
+have a NOTICE file, which is repeated here:
+
+wazero (github.com/tetratelabs/wazero):
+
+    wazero
+    Copyright 2020-2023 wazero authors
+
+go.yaml.in/yaml/v3:
+
+    Copyright 2011-2016 Canonical Ltd.
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.

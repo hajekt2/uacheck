@@ -1,0 +1,93 @@
+package rule
+
+var annotationRules = []Definition{
+	conformance(Definition{
+		ID:          "annotation-alternative-description",
+		Title:       "Annotation has a text description",
+		Description: "Every visible annotation, apart from links, pop-ups, form controls, printing marks and TrapNet annotations, has a non-empty Contents entry, or non-empty alternative or replacement text in the structure tree. Annotations of types not defined in ISO 32000-1 are included (clause 7.18.2). For movies, screens, watermarks and 3D content a missing or empty text gives only a warning.",
+		Clause:      "7.18.1", Conditions: []string{"28-004", "28-006"},
+		Remediation: "Add a Contents entry that describes the annotation.",
+	}),
+	conformance(Definition{
+		ID:          "link-annotation-contents",
+		Title:       "Link annotation has a Contents description",
+		Description: "Every visible link annotation has a non-empty Contents entry that describes the link. An entry that is empty, or holds only white space or invisible characters, fails. Alternative text (Alt) or replacement text (ActualText) on a structure element does not satisfy this requirement.",
+		Clause:      "7.18.5", Conditions: []string{"28-012"},
+		Remediation: "Add a non-empty Contents entry to the link annotation that says where the link goes.",
+	}),
+	conformance(Definition{
+		ID:          "annotation-text-declares-language",
+		Title:       "Annotation text declares its language",
+		Description: "The Contents text of every visible annotation has a language: the nearest Lang entry, on a tag around the annotation or in the document, is not empty. An annotation outside the structure tree can only have the document language. Not checked are annotations in a tag with ActualText and whether the Lang entry names a real language. A language code written inside the text is not read.",
+		Clause:      "7.2", Conditions: []string{"11-004"},
+		Remediation: "Declare the document language, or set Lang on the structure element that holds the annotation.",
+	}),
+	conformance(Definition{
+		ID:          "no-trapnet-annotations",
+		Title:       "No TrapNet annotations",
+		Description: "No page has a TrapNet annotation.",
+		Clause:      "7.18.2", Conditions: []string{"28-007"},
+		Remediation: "Remove the TrapNet annotations and apply trapping outside the accessible file.",
+	}),
+	conformance(Definition{
+		ID:          "page-tab-order-follows-structure",
+		Title:       "Tab order follows the structure",
+		Description: "Every page with annotations sets its tab order to follow the structure tree.",
+		Clause:      "7.18.3", Conditions: []string{"28-008", "28-009"},
+		Remediation: "Set Tabs to S on every page that has annotations.",
+	}),
+	conformance(Definition{
+		ID:          "annotation-tagged-annot",
+		Title:       "Annotation is tagged as Annot",
+		Description: "Every visible annotation, apart from links, pop-ups, form controls, printing marks and TrapNet annotations, belongs directly to an Annot element. Annotations of types not defined in ISO 32000-1 are included (clause 7.18.2). A NonStruct element in between does not count. Inside a Private element the types are not to be interpreted, so the rule is undecided there. The element has to list the annotation. A StructParent entry in the annotation without that does not tag it, and a missing StructParent entry is not reported here.",
+		Clause:      "7.18.1", Conditions: []string{"28-002", "28-006"},
+		Remediation: "Put an Annot element in the structure tree and list the annotation in its K entry with an object reference (OBJR).",
+	}),
+	conformance(Definition{
+		ID:          "link-annotation-tagged-link",
+		Title:       "Link annotation is tagged as Link",
+		Description: "Every visible link annotation belongs directly to a Link element, not to another element within it. A NonStruct element in between does not count. Inside a Private element the types are not to be interpreted, so the rule is undecided there. The element has to list the annotation. A StructParent entry in the annotation without that does not tag it, and a missing StructParent entry is not reported here.",
+		Clause:      "7.18.5", Conditions: []string{"28-011"},
+		Remediation: "Put a Link element around the link text and list the link annotation in its K entry with an object reference (OBJR).",
+	}),
+	conformance(Definition{
+		ID:          "printermark-annotation-not-tagged",
+		Title:       "Printer's mark is not tagged",
+		Description: "PrinterMark annotations are not part of the structure tree.",
+		Clause:      "7.18.8", Conditions: []string{"28-017"},
+		Remediation: "Remove the printer's mark annotation from the structure tree.",
+	}),
+	conformance(Definition{
+		ID:          "printermark-appearance-is-artifact",
+		Title:       "Printer's mark appearance is an artifact",
+		Description: "All content in the appearances of PrinterMark annotations is marked as Artifact. Content that belongs to a structure element fails, whether the parent tree or the element itself says so. When a part of the structure tree cannot be read, the rule is undecided, because that part may list the appearance. Content that is only not marked is undecided: the standard counts these annotations as artifacts without a mark, and does not say clearly whether their appearances need one too.",
+		Clause:      "7.18.8", Conditions: []string{"28-018"},
+		Remediation: "Mark all content of the appearance as Artifact, and remove it from the structure tree.",
+	}),
+	conformance(Definition{
+		ID:          "media-clip-has-content-type",
+		Title:       "Media clip has a content type",
+		Description: "Every media clip data dictionary has a CT entry with a string. Clips count that an annotation, bookmark, page, form field or the document leads to with a rendition action, and those among the named renditions. Whether the string is the right type is not looked at, but one that is empty, or has only spaces or zero bytes, is undecided: the clause requires the entry and does not say whether an empty one is enough. A clip without CT whose data are a form XObject is undecided, because ISO 32000-1 does not allow the entry there.",
+		Clause:      "7.18.6.2", Conditions: []string{"28-014"},
+		Remediation: "Set CT in the media clip data dictionary to the MIME type of the media data, such as (video/mp4).",
+	}),
+	conformance(Definition{
+		ID:          "media-clip-has-alt-text",
+		Title:       "Media clip has alternative text",
+		Description: "Every media clip data dictionary has an Alt entry with a text. It is an array with pairs of strings: a language, or an empty string for the default text, and the text in that language. An array without any readable text fails. One in which only some texts are empty is undecided. Clips count that an annotation, bookmark, page, form field or the document leads to with a rendition action, and those among the named renditions. Whether the text describes the clip is not looked at.",
+		Clause:      "7.18.6.2", Conditions: []string{"28-015"},
+		Remediation: "Set Alt in the media clip data dictionary to an array with a language and a description of the clip, such as [(en) (Recording of the fog signal)].",
+	}),
+	quality(Definition{
+		ID:          "annot-element-placement",
+		Title:       "Annot element placement",
+		Description: "Advice on where an Annot element is: not at the top of the structure tree and not directly in a list. In a grouping element such as Document or Sect its Placement is Block, Before, Start or End, not Inline, which is the default. In an element that holds a line of text its Placement is not Block, unless that element is itself an inline element that is a block. One that is directly in a table, table row or row group, list item, table of contents or Ruby is left to the conformance rules for those. One whose parent has no standard type is not judged; the rules for the role map report that type.",
+		Remediation: "Content of a list item goes into its body (LBody). Running text goes in a paragraph (P): set the Annot element's own Placement to Inline if it is laid out as a block. One that stands on its own, for example around a paragraph, goes in a grouping element such as Sect, not in a P: set its own Placement to Block. Its own Placement overrides any class setting, so do not change a class that others use. If you move it, move the whole element, with its contents and object references (OBJR). Do not move it alone if that takes text out of a Link or Annot around it. If that whole Link or Annot stands on its own, move the outer one instead, with its text and reference, into a grouping element such as Sect, and set its own Placement to Block. Leave it where it is if running text needs it.",
+	}),
+	quality(Definition{
+		ID:          "link-element-placement",
+		Title:       "Link element placement",
+		Description: "Advice on where a Link element is: not at the top of the structure tree and not directly in a list. In a grouping element such as Document or Sect its Placement is Block, Before, Start or End, not Inline, which is the default. In an element that holds a line of text its Placement is not Block, unless that element is itself an inline element that is a block. One that is directly in a table, table row or row group, list item, table of contents or Ruby is left to the conformance rules for those. One whose parent has no standard type is not judged; the rules for the role map report that type.",
+		Remediation: "Content of a list item goes into its body (LBody). Running text goes in a paragraph (P): set the Link element's own Placement to Inline if it is laid out as a block. One that stands on its own, for example around a paragraph, goes in a grouping element such as Sect, not in a P: set its own Placement to Block. Its own Placement overrides any class setting, so do not change a class that others use. If you move it, move the whole element, with its text and other contents and the object reference (OBJR) to the link annotation. Do not move it alone if that takes text out of a Link or Annot around it. If that whole Link or Annot stands on its own, move the outer one instead, with its text and reference, into a grouping element such as Sect, and set its own Placement to Block. Leave it where it is if running text needs it.",
+	}),
+}

@@ -1,0 +1,441 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "uacheck-report-1",
+  "description": "Report about one PDF file, from uacheck check. The other commands have their own versions: uacheck show writes $defs/shown, uacheck explain $defs/explanation, uacheck rules $defs/catalogue and uacheck diff $defs/diff. uacheck is not released yet. This schema describes what the current uacheck writes, and output of earlier builds need not match it. Before the first release the format can change without a new version name, so use the schema that uacheck schema of the same build prints. Readers ignore fields that they do not know and accept new values of code, why, rule_id, on and profile; they treat a value of on that they do not know like unknown. The values of a verdict, outcome or category are closed lists.",
+  "type": "object",
+  "required": ["schema_version", "tool", "input", "profile", "verdict", "usable_as_baseline", "summary", "guidance", "ask", "findings"],
+  "properties": {
+    "schema_version": {"const": "uacheck-report-1"},
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {"name": {"const": "uacheck"}, "version": {"type": "string"}}
+    },
+    "input": {"$ref": "#/$defs/input"},
+    "profile": {"description": "The requirements that were checked. Known today: ua1.", "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "verdict": {"$ref": "#/$defs/verdict"},
+    "usable_as_baseline": {"description": "True when all findings and all rules are listed. Two reports can be compared completely when this is true in both. Otherwise the findings of a rule can be compared when findings_truncated names it in neither report, and the counts of all rules when both have rules. A report with the verdict error cannot be compared. uacheck diff compares two reports by these rules.", "type": "boolean"},
+    "summary": {
+      "description": "Counts for the whole file, also when findings are left out.",
+      "type": "object",
+      "required": ["conformance", "quality"],
+      "properties": {"conformance": {"$ref": "#/$defs/total"}, "quality": {"$ref": "#/$defs/total"}}
+    },
+    "guidance": {
+      "description": "What the listed findings of a rule have in common, by rule_id.",
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/guidance"}
+    },
+    "ask": {
+      "description": "Questions for a person about content the document has. They never change the verdict.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rule_id", "question", "items"],
+        "properties": {
+          "rule_id": {"$ref": "#/$defs/rule_id"},
+          "question": {"type": "string"},
+          "items": {"description": "Number of items of the rule that the question covers.", "type": "integer", "minimum": 1}
+        }
+      }
+    },
+    "not_checked": {
+      "description": "Failure conditions of the Matterhorn Protocol 1.1 that software can decide and that no rule tests yet. They do not change the verdict. Absent when verdict is error, because then no rule gave a result.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/condition_details"}
+    },
+    "findings": {
+      "description": "Conformance failures first, then what could not be decided, then advice, then questions. Inside each part by page, and those without a page last; on one page in the order of the rule catalogue.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/finding"}
+    },
+    "findings_truncated": {
+      "description": "Number of findings left out, by rule_id and outcome: those past -limit, and those of a rule with more findings than uacheck keeps, which no -limit can show. The counts in summary and rules include them. Only outcomes that occur. Absent when none is left out.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "fail": {"type": "integer", "minimum": 1},
+          "warn": {"type": "integer", "minimum": 1},
+          "review": {"type": "integer", "minimum": 1},
+          "undecided": {"type": "integer", "minimum": 1},
+          "error": {"type": "integer", "minimum": 1}
+        }
+      }
+    },
+    "rules": {"description": "Every rule. Only on request, and absent when verdict is error, because then no rule gave a result.", "type": "array", "items": {"$ref": "#/$defs/rule"}},
+    "structure": {"$ref": "#/$defs/structure"}
+  },
+  "$defs": {
+    "input": {
+      "description": "The checked file. A fact that is not known is absent.",
+      "type": "object",
+      "required": ["path"],
+      "properties": {
+        "path": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "pages": {"type": "integer", "minimum": 1},
+        "pdf_version": {"type": "string"},
+        "claims_pdfua_part": {"description": "Part of ISO 14289 the file says it follows. This is a claim, not a result. Absent when the file makes no claim or the claim could not be read.", "type": "integer"}
+      }
+    },
+    "verdict": {
+      "description": "Conformance rules only. incomplete: none failed, but one or more could not decide everything. no_failures_found: every conformance rule was decided and none failed; conditions in not_checked and questions in ask are still open. error: no rule gave a result, because the file could not be read or the check did not finish.",
+      "enum": ["fail", "incomplete", "no_failures_found", "error"]
+    },
+    "condition_details": {
+      "type": "object",
+      "required": ["condition", "clause", "title"],
+      "properties": {
+        "condition": {"$ref": "#/$defs/condition"},
+        "clause": {"$ref": "#/$defs/clause"},
+        "title": {"description": "What is wrong with a file that meets the condition.", "type": "string"}
+      }
+    },
+    "rule_id": {"description": "file-readable and check-finished stand in for a rule when verdict is error: the file could not be read, or the check did not finish. A request for such a finding gets the outcome pass once the file could be checked.", "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "finding_id": {"description": "Stays the same in later versions of the document while the type of the element does, and its content as far as uacheck compares it: docs/usage.md lists what it does not look at, such as colours. The ID of a form field follows its name. An element that is empty or equal to another one is recognised by the text before it and the number of equal elements near it, so a change of those changes its ID too. An ID that is gone does not prove a repair: one of these may have changed, the rule may not have decided everything, or id_may_move was true in the earlier report and another element took over the ID. Compare the failed and warned counts of the rule in both reports.", "type": "string", "pattern": "^[0-9a-f]{12}$"},
+    "condition": {"type": "string", "pattern": "^[0-3][0-9]-[0-9]{3}$"},
+    "clause": {"description": "Standard and clause, such as ISO 14289-1:2014 7.1.", "type": "string"},
+    "count": {"type": "integer", "minimum": 0},
+    "items": {
+      "type": "object",
+      "required": ["passed", "warned", "failed"],
+      "properties": {"passed": {"$ref": "#/$defs/count"}, "warned": {"$ref": "#/$defs/count"}, "failed": {"$ref": "#/$defs/count"}}
+    },
+    "total": {
+      "type": "object",
+      "required": ["rules", "items"],
+      "properties": {
+        "rules": {
+          "description": "Number of rules by outcome. partly_undecided counts the fail and warn rules that also have something they could not decide.",
+          "type": "object",
+          "required": ["pass", "fail", "warn", "not_applicable", "undecided", "error", "partly_undecided"],
+          "properties": {
+            "pass": {"$ref": "#/$defs/count"},
+            "fail": {"$ref": "#/$defs/count"},
+            "warn": {"$ref": "#/$defs/count"},
+            "not_applicable": {"$ref": "#/$defs/count"},
+            "undecided": {"$ref": "#/$defs/count"},
+            "error": {"$ref": "#/$defs/count"},
+            "partly_undecided": {"$ref": "#/$defs/count"}
+          }
+        },
+        "items": {"$ref": "#/$defs/items"}
+      }
+    },
+    "guidance": {
+      "type": "object",
+      "required": ["title", "category", "remediation"],
+      "properties": {
+        "title": {"type": "string"},
+        "description": {"description": "Only with a single finding or rule.", "type": "string"},
+        "category": {"description": "quality is advice and never changes the verdict.", "enum": ["conformance", "quality"]},
+        "clause": {"$ref": "#/$defs/clause"},
+        "conditions": {"description": "Matterhorn Protocol 1.1.", "type": "array", "items": {"$ref": "#/$defs/condition"}},
+        "remediation": {"type": "string"}
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": ["id", "rule_id", "outcome", "code", "message", "location"],
+      "properties": {
+        "id": {"$ref": "#/$defs/finding_id"},
+        "id_may_move": {"description": "True when the ID can name another element after an edit, because the element is empty or equal to another one and so recognised by the text before it, because a part of it could not be read, because its content belongs to another element too, or because the place is not known, so that all problems with the same cause share it. For example, a new table row that begins with an empty cell can take over the ID of the cell below. If it is true in either of two versions, the same ID alone does not prove that it is the same element. Absent otherwise.", "const": true},
+        "rule_id": {"$ref": "#/$defs/rule_id"},
+        "outcome": {"description": "review is a question for a person. undecided and error mean that the rule could not check something.", "enum": ["fail", "warn", "review", "undecided", "error"]},
+        "code": {"description": "Short cause; for undecided the reason.", "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+        "message": {"type": "string"},
+        "location": {"$ref": "#/$defs/location"},
+        "facts": {"description": "Observed values. Only with a single finding.", "type": "object"}
+      }
+    },
+    "location": {
+      "type": "object",
+      "required": ["on"],
+      "properties": {
+        "on": {"description": "Kind of place. Treat a value that you do not know like unknown. Known today: element, annotation, font, page, document, unknown.", "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+        "why": {"description": "Reason for an unknown place.", "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+        "page": {"type": "integer", "minimum": 1},
+        "struct_path": {"description": "Each index counts siblings of the same type from 1. The characters # / [ ], control characters and bytes that are not UTF-8 are written as #XX; an empty type name is a lone #.", "type": "string", "maxLength": 1000, "pattern": "^(/(#|([^#/\\[\\]\\x00-\\x1f\\x7f-\\x9f]|#[0-9A-F]{2})+)\\[[1-9][0-9]*\\])+$"},
+        "text": {"description": "Start of the element's text, or of the specific content item the finding identifies.", "type": "string", "maxLength": 60},
+        "under": {"description": "Start of the heading before the element.", "type": "string", "maxLength": 60},
+        "element_id": {"description": "ID entry of the structure element. An ID that is not plain text is written as a PDF hexadecimal string; <> is an empty ID.", "type": "string", "maxLength": 256, "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]+$"},
+        "font": {"description": "Name of a font, escaped like a type name in struct_path.", "type": "string", "maxLength": 256, "pattern": "^(#|([^#/\\[\\]\\x00-\\x1f\\x7f-\\x9f]|#[0-9A-F]{2})+)$"},
+        "object": {"description": "Valid for this file only. Only with a single finding.", "type": "string"},
+        "mcids": {"description": "Marked content identifiers on the page. Only with a single finding. At most the first 100; mcids_truncated says that there are more.", "type": "array", "maxItems": 100, "items": {"type": "integer", "minimum": 0}},
+        "mcids_truncated": {"description": "True when there are more identifiers than mcids lists. Only with a single finding. Absent otherwise.", "const": true},
+        "bbox": {"description": "x0, y0, x1, y1 on the page in PDF user space. Only with a single finding.", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}
+      }
+    },
+    "rule": {
+      "type": "object",
+      "required": ["rule_id", "outcome", "counts"],
+      "properties": {
+        "rule_id": {"$ref": "#/$defs/rule_id"},
+        "outcome": {"enum": ["pass", "fail", "warn", "not_applicable", "undecided", "error"]},
+        "counts": {"$ref": "#/$defs/items"},
+        "open": {"description": "Number of undecided and error findings. While there are any, a finding that is gone may not be fixed.", "type": "integer", "minimum": 1}
+      }
+    },
+    "structure": {
+      "description": "What a reader can navigate by, so that a later report can show that a heading is gone although the pages look the same. It names no object of the file. Elements in a Private element do not count. Absent when verdict is error, when the time limit was near, and in reports of earlier builds. The number of pages is in input.",
+      "type": "object",
+      "required": ["tree", "headings", "tables", "figures", "lists", "links", "bookmarks"],
+      "properties": {
+        "tree": {"description": "Whether the document has a structure tree. unknown: it could not be read.", "enum": ["present", "absent", "unknown"]},
+        "incomplete": {"description": "Why the document may have more elements than were counted. Absent when all are known.", "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+        "headings": {"$ref": "#/$defs/count"},
+        "heading_levels": {"description": "Number of headings by type after the role map: H, H1 to H6, and H7+ for all above H6. Only types that occur.", "type": "object", "additionalProperties": {"type": "integer", "minimum": 1}},
+        "tables": {"$ref": "#/$defs/count"},
+        "figures": {"$ref": "#/$defs/count"},
+        "lists": {"$ref": "#/$defs/count"},
+        "links": {"description": "Number of Link elements.", "$ref": "#/$defs/count"},
+        "bookmarks": {"$ref": "#/$defs/count"},
+        "bookmarks_incomplete": {"description": "Why the document may have more bookmarks than were counted. Absent when all are known.", "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+        "outline": {"description": "The headings in document order. Only together with rules.", "type": "array", "maxItems": 10000, "items": {"$ref": "#/$defs/heading"}},
+        "outline_omitted": {"description": "Number of headings after the first 10,000, which outline leaves out. Absent when it has all.", "type": "integer", "minimum": 1},
+        "no_text": {"description": "True when the text of the headings was left out on request. Absent otherwise; a heading without text then has none that can be read.", "const": true}
+      }
+    },
+    "heading": {
+      "type": "object",
+      "required": ["level"],
+      "properties": {
+        "level": {"description": "Type after the role map: H, or H1 and up.", "type": "string", "pattern": "^H([1-9][0-9]*)?$"},
+        "text": {"description": "Start of the text of the heading.", "type": "string", "maxLength": 60},
+        "page": {"type": "integer", "minimum": 1}
+      }
+    },
+    "shown": {
+      "type": "object",
+      "required": ["schema_version", "input", "verdict", "id", "found"],
+      "properties": {
+        "schema_version": {"const": "uacheck-finding-1"},
+        "input": {"$ref": "#/$defs/input"},
+        "verdict": {"$ref": "#/$defs/verdict"},
+        "id": {"description": "The whole ID when the finding was found, otherwise as requested.", "type": "string"},
+        "found": {"type": "boolean"},
+        "message": {"description": "Says that nothing was found and what that proves, that the place is not known, or that the ID may name another finding after an edit. Absent otherwise.", "type": "string"},
+        "finding": {"$ref": "#/$defs/finding"},
+        "guidance": {"$ref": "#/$defs/guidance"},
+        "rule": {"description": "The rule of the finding or, when there is no such finding, the requested rule. When verdict is error, the stand-in for the rules.", "$ref": "#/$defs/rule"}
+      }
+    },
+    "rule_info": {
+      "description": "What is known about a rule without a file.",
+      "type": "object",
+      "required": ["rule_id", "title", "description", "category", "remediation"],
+      "properties": {
+        "schema_version": {"description": "Only from uacheck explain.", "const": "uacheck-rule-1"},
+        "rule_id": {"$ref": "#/$defs/rule_id"},
+        "title": {"type": "string"},
+        "description": {"description": "What the rule checks.", "type": "string"},
+        "category": {"$ref": "#/$defs/guidance/properties/category"},
+        "clause": {"$ref": "#/$defs/clause"},
+        "conditions": {"$ref": "#/$defs/guidance/properties/conditions"},
+        "condition_details": {"description": "The text of each of the conditions. Only from uacheck explain.", "type": "array", "items": {"$ref": "#/$defs/condition_details"}},
+        "remediation": {"type": "string"},
+        "when_undecided": {"description": "What to do when the rule could not decide. Only from uacheck explain.", "type": "string"}
+      }
+    },
+    "explanation": {"$ref": "#/$defs/rule_info", "required": ["schema_version"]},
+    "catalogue": {
+      "type": "object",
+      "required": ["schema_version", "rules", "not_checked"],
+      "properties": {
+        "schema_version": {"const": "uacheck-rules-1"},
+        "rules": {"type": "array", "items": {"$ref": "#/$defs/rule_info"}},
+        "not_checked": {"$ref": "#/properties/not_checked"}
+      }
+    },
+    "diff": {
+      "description": "What changed from a baseline to a candidate: two PDF files, two directories, or two sets of saved reports. It has every file, in the order of the paths, and the output is one line of JSON.",
+      "type": "object",
+      "required": ["schema_version", "tool", "baseline", "candidate", "fail_on", "files", "summary", "complete"],
+      "properties": {
+        "schema_version": {"const": "uacheck-diff-1"},
+        "tool": {"$ref": "#/properties/tool"},
+        "baseline": {"$ref": "#/$defs/diff_set"},
+        "candidate": {"$ref": "#/$defs/diff_set"},
+        "fail_on": {"description": "With quality, new advice is a regression, and what a quality rule could not decide is an uncertainty.", "enum": ["conformance", "quality"]},
+        "files": {"type": "array", "items": {"$ref": "#/$defs/diff_file"}},
+        "summary": {
+          "type": "object",
+          "required": ["files", "files_with_regressions", "files_with_uncertainties", "headings_lost", "conformance", "quality", "review", "undecided"],
+          "properties": {
+            "files": {
+              "description": "Number of files by status.",
+              "type": "object",
+              "required": ["total", "regressed", "uncertain", "fixed", "changed", "unchanged", "added", "removed", "not_compared"],
+              "properties": {
+                "total": {"$ref": "#/$defs/count"},
+                "regressed": {"$ref": "#/$defs/count"},
+                "uncertain": {"$ref": "#/$defs/count"},
+                "fixed": {"$ref": "#/$defs/count"},
+                "changed": {"$ref": "#/$defs/count"},
+                "unchanged": {"$ref": "#/$defs/count"},
+                "added": {"$ref": "#/$defs/count"},
+                "removed": {"$ref": "#/$defs/count"},
+                "not_compared": {"$ref": "#/$defs/count"}
+              }
+            },
+            "files_with_regressions": {"description": "Also added files with a failure.", "$ref": "#/$defs/count"},
+            "files_with_uncertainties": {"$ref": "#/$defs/count"},
+            "headings_lost": {"$ref": "#/$defs/count"},
+            "conformance": {"$ref": "#/$defs/diff_counts"},
+            "quality": {"$ref": "#/$defs/diff_counts"},
+            "review": {"$ref": "#/$defs/diff_counts"},
+            "undecided": {"$ref": "#/$defs/diff_counts"}
+          }
+        },
+        "complete": {"description": "False when the run was interrupted, so that files are missing.", "type": "boolean"}
+      }
+    },
+    "diff_set": {
+      "type": "object",
+      "required": ["path", "kind"],
+      "properties": {
+        "path": {"description": "The argument as given.", "type": "string"},
+        "kind": {"description": "report has one report, reports any number.", "enum": ["pdf", "directory", "report", "reports"]},
+        "root": {"description": "Only for reports: the directory that was taken off their paths to find the same file in both sets. Absent when none was.", "type": "string"}
+      }
+    },
+    "diff_counts": {
+      "type": "object",
+      "required": ["new", "resolved", "uncertain", "unchanged"],
+      "properties": {"new": {"$ref": "#/$defs/count"}, "resolved": {"$ref": "#/$defs/count"}, "uncertain": {"$ref": "#/$defs/count"}, "unchanged": {"$ref": "#/$defs/count"}}
+    },
+    "diff_file": {
+      "type": "object",
+      "required": ["path", "status", "regressions", "uncertainties"],
+      "properties": {
+        "path": {"description": "Path in both sets. For a single pair that of the candidate.", "type": "string"},
+        "status": {"description": "The first that applies: not_compared, added, removed, regressed, uncertain, fixed (a failure or advice is resolved), changed, unchanged. An added or removed file can have regressions or uncertainties too.", "enum": ["not_compared", "added", "removed", "regressed", "uncertain", "fixed", "changed", "unchanged"]},
+        "baseline": {"description": "Absent for an added file.", "$ref": "#/$defs/diff_side"},
+        "candidate": {"description": "Absent for a removed file.", "$ref": "#/$defs/diff_side"},
+        "problem": {"description": "Why the file was not compared. Absent otherwise.", "type": "string"},
+        "regressions": {"description": "Why the exit code is 1. new-advice only when fail_on is quality.", "type": "array", "items": {"enum": ["new-conformance-failure", "lost-heading", "new-advice"]}},
+        "uncertainties": {"description": "What the reports do not settle. headings-not-compared: a report does not list the headings, so a lost one may not show. findings-left-out: a new finding may be among those that a report leaves out. Why the exit code is 6 when there is no regression.", "type": "array", "items": {"enum": ["finding-not-assessed", "rule-undecided", "rule-not-run", "condition-not-checked", "heading-not-assessed", "structure-not-assessed", "headings-not-compared", "findings-left-out", "file-removed"]}},
+        "warnings": {
+          "description": "What limits the comparison.",
+          "type": "array",
+          "items": {"type": "object", "required": ["code", "message"], "properties": {"code": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"}, "message": {"type": "string"}}}
+        },
+        "findings": {
+          "description": "Every finding that a report lists. conformance and quality have failures and warnings by the category of the rule, review the questions for a person, undecided what a rule of either category could not decide. Absent when the file was not compared or was removed.",
+          "type": "object",
+          "required": ["conformance", "quality", "review", "undecided"],
+          "properties": {"conformance": {"$ref": "#/$defs/diff_group"}, "quality": {"$ref": "#/$defs/diff_group"}, "review": {"$ref": "#/$defs/diff_group"}, "undecided": {"$ref": "#/$defs/diff_group"}}
+        },
+        "rules": {"description": "The rules with another outcome, or another number of failed, warned or undecided items. Only when both reports list all rules. Absent when there is none.", "type": "array", "items": {"$ref": "#/$defs/diff_rule"}},
+        "not_checked": {
+          "description": "Conditions that only one of the reports has in not_checked. Absent when there is none.",
+          "type": "object",
+          "properties": {
+            "added": {"description": "Not checked any more.", "type": "array", "items": {"$ref": "#/$defs/condition"}},
+            "removed": {"description": "Checked now.", "type": "array", "items": {"$ref": "#/$defs/condition"}}
+          }
+        },
+        "structure": {"$ref": "#/$defs/diff_structure"}
+      }
+    },
+    "diff_side": {
+      "type": "object",
+      "required": ["path", "usable_as_baseline"],
+      "properties": {
+        "path": {"type": "string"},
+        "sha256": {"description": "Another value alone is no change.", "$ref": "#/$defs/input/properties/sha256"},
+        "tool_version": {"type": "string"},
+        "verdict": {"description": "Absent for a removed file that was not checked.", "$ref": "#/$defs/verdict"},
+        "usable_as_baseline": {"type": "boolean"}
+      }
+    },
+    "diff_group": {
+      "type": "object",
+      "required": ["new", "resolved", "uncertain", "unchanged"],
+      "properties": {
+        "new": {"description": "In the candidate only, or worse than before; was has the earlier outcome.", "type": "array", "items": {"$ref": "#/$defs/diff_finding"}},
+        "more_new": {
+          "description": "New findings that no report lists: those past a limit, or behind a finding without a place, which stands for all with the same cause. Absent when there are none.",
+          "type": "array",
+          "items": {"type": "object", "required": ["rule_id", "outcome", "count"], "properties": {"rule_id": {"$ref": "#/$defs/rule_id"}, "outcome": {"enum": ["fail", "warn"]}, "count": {"type": "integer", "minimum": 1}}}
+        },
+        "resolved": {"description": "In the baseline only, and the candidate has a complete result of the rule.", "type": "array", "items": {"$ref": "#/$defs/diff_finding"}},
+        "uncertain": {"description": "In one of the reports only, but reason says why that proves nothing. Never count these as resolved.", "type": "array", "items": {"$ref": "#/$defs/diff_finding"}},
+        "unchanged": {"description": "In both.", "type": "array", "items": {"$ref": "#/$defs/diff_finding"}}
+      }
+    },
+    "diff_finding": {
+      "description": "A finding as the candidate has it, or the baseline when the candidate does not have it.",
+      "type": "object",
+      "required": ["id", "rule_id", "outcome", "code", "message", "location"],
+      "properties": {
+        "id": {"$ref": "#/$defs/finding/properties/id"},
+        "id_may_move": {"$ref": "#/$defs/finding/properties/id_may_move"},
+        "rule_id": {"$ref": "#/$defs/finding/properties/rule_id"},
+        "outcome": {"$ref": "#/$defs/finding/properties/outcome"},
+        "code": {"$ref": "#/$defs/finding/properties/code"},
+        "message": {"$ref": "#/$defs/finding/properties/message"},
+        "location": {"$ref": "#/$defs/finding/properties/location"},
+        "was": {"description": "Outcome in the baseline. Absent when it is the same.", "$ref": "#/$defs/finding/properties/outcome"},
+        "from": {"description": "Only for uncertain: the report that has the finding.", "enum": ["baseline", "candidate"]},
+        "reason": {"description": "Only for uncertain. rule-undecided, rule-error, rule-partly-undecided: the candidate could not decide everything. rules-not-listed, rule-not-in-candidate: it has no result of the rule. findings-truncated, baseline-truncated: findings of the rule were left out. id-may-move: a new finding with the same cause may be this one.", "enum": ["rule-undecided", "rule-error", "rule-partly-undecided", "rules-not-listed", "rule-not-in-candidate", "findings-truncated", "baseline-truncated", "id-may-move"]},
+        "notes": {"description": "What limits the statement. id-may-move: id_may_move is true in one of the reports, so the ID alone does not prove that it is the same element. same-cause-new, same-cause-gone: the rule has another finding with the same cause that is new or gone, so an edit may only have changed the ID. rule-not-applicable: the rule finds nothing to check any more. rule-not-in-baseline, baseline-undecided, baseline-truncated: the baseline does not prove that the finding is new.", "type": "array", "items": {"enum": ["id-may-move", "same-cause-new", "same-cause-gone", "rule-not-applicable", "rule-not-in-baseline", "baseline-undecided", "baseline-truncated"]}}
+      }
+    },
+    "diff_rule": {
+      "type": "object",
+      "required": ["rule_id", "category", "change"],
+      "properties": {
+        "rule_id": {"$ref": "#/$defs/rule_id"},
+        "category": {"$ref": "#/$defs/guidance/properties/category"},
+        "change": {"description": "The first that applies. became-undecided and became-decided also mean more or fewer undecided items.", "enum": ["not-in-candidate", "not-in-baseline", "became-undecided", "became-decided", "no-longer-applicable", "now-applicable", "outcome", "counts"]},
+        "before": {"$ref": "#/$defs/diff_rule_state"},
+        "after": {"$ref": "#/$defs/diff_rule_state"}
+      }
+    },
+    "diff_rule_state": {
+      "type": "object",
+      "required": ["outcome", "counts"],
+      "properties": {
+        "outcome": {"$ref": "#/$defs/rule/properties/outcome"},
+        "counts": {"$ref": "#/$defs/items"},
+        "open": {"$ref": "#/$defs/rule/properties/open"}
+      }
+    },
+    "diff_structure": {
+      "description": "What changed in the structure. Absent when nothing did; warnings says when it could not be compared.",
+      "type": "object",
+      "required": ["compared"],
+      "properties": {
+        "compared": {"description": "headings: every heading. counts: numbers only, because a report does not list every heading. nothing: a report has no structure, so only the number of pages was compared.", "enum": ["headings", "counts", "nothing"]},
+        "counts": {
+          "description": "Numbers that changed: pages, headings, a heading level such as H2, tables, figures, lists, links and bookmarks.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "before", "after"],
+            "properties": {"name": {"type": "string"}, "before": {"$ref": "#/$defs/count"}, "after": {"$ref": "#/$defs/count"}, "uncertain": {"description": "True when a document may have more than were counted. Absent otherwise.", "const": true}}
+          }
+        },
+        "tree": {"type": "object", "required": ["before", "after"], "properties": {"before": {"$ref": "#/$defs/structure/properties/tree"}, "after": {"$ref": "#/$defs/structure/properties/tree"}}},
+        "headings_lost": {"description": "Number of headings that are none any more. Their text may still be on the page.", "type": "integer", "minimum": 1},
+        "lost_headings": {"description": "Those of them that are known. Fewer than headings_lost, or absent, when a report does not list the headings, or when a heading whose text is not known can be any of several that seem to be gone.", "type": "array", "items": {"$ref": "#/$defs/heading"}},
+        "headings_uncertain": {"description": "Number of headings that are gone, but may be in a part that could not be read, or are replaced, or whose text is not known, so that they may be other headings.", "type": "integer", "minimum": 1},
+        "uncertain_headings": {"description": "Those that may be in a part that could not be read.", "type": "array", "items": {"$ref": "#/$defs/heading"}},
+        "added_headings": {"type": "array", "items": {"$ref": "#/$defs/heading"}},
+        "moved_headings": {"description": "In another place in the order of the headings.", "type": "array", "items": {"$ref": "#/$defs/diff_heading"}},
+        "changed_headings": {"type": "array", "items": {"$ref": "#/$defs/diff_heading"}}
+      }
+    },
+    "diff_heading": {
+      "type": "object",
+      "required": ["before", "after"],
+      "properties": {
+        "before": {"$ref": "#/$defs/heading"},
+        "after": {"$ref": "#/$defs/heading"},
+        "change": {"description": "level: another level. text: the same letters with other numbers, spaces or punctuation. replaced: another heading of the same level in the same place, so either the words are new, or the heading is lost and there is a new one. unknown: the text of one of them was left out or could not be read completely, so they may be two different headings. Absent for one that only moved.", "enum": ["level", "text", "replaced", "unknown"]}
+      }
+    }
+  }
+}

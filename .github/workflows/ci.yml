@@ -1,0 +1,27 @@
+name: CI
+
+# This workflow runs only when it is started by hand. Run `make check` locally
+# before you push.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: false # Keep the manual pre-alpha workflow uncached.
+      - name: Install pinned development checker
+        run: |
+          version=v0.7.0-0.dev.0.20261009230814-452d5bb86b45
+          go install honnef.co/go/tools/cmd/staticcheck@"$version"
+      - name: Check
+        run: make check

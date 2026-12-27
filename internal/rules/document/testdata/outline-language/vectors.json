@@ -1,0 +1,542 @@
+{
+  "cases": [
+    {
+      "id": "language-absent-fails",
+      "catalog": "/Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:language-missing"
+        ]
+      }
+    },
+    {
+      "id": "language-typed-null-fails",
+      "catalog": "/Lang null /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:language-null"
+        ]
+      }
+    },
+    {
+      "id": "language-empty-fails",
+      "catalog": "/Lang <FEFF> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:language-empty"
+        ]
+      }
+    },
+    {
+      "id": "language-space-fails",
+      "catalog": "/Lang <FEFF0020> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:language-blank"
+        ]
+      }
+    },
+    {
+      "id": "language-horizontal-tab-fails",
+      "catalog": "/Lang <FEFF0009> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:language-blank"
+        ]
+      }
+    },
+    {
+      "id": "language-line-feed-fails",
+      "catalog": "/Lang <FEFF000A> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:language-blank"
+        ]
+      }
+    },
+    {
+      "id": "language-carriage-return-line-feed-fails",
+      "catalog": "/Lang <FEFF000D000A> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:language-blank"
+        ]
+      }
+    },
+    {
+      "id": "language-no-break-space-fails",
+      "catalog": "/Lang <FEFF00A0> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:language-blank"
+        ]
+      }
+    },
+    {
+      "id": "language-em-space-fails",
+      "catalog": "/Lang <FEFF2003> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:language-blank"
+        ]
+      }
+    },
+    {
+      "id": "language-ideographic-space-fails",
+      "catalog": "/Lang <FEFF3000> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:language-blank"
+        ]
+      }
+    },
+    {
+      "id": "language-line-separator-fails",
+      "catalog": "/Lang <FEFF2028> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:language-blank"
+        ]
+      }
+    },
+    {
+      "id": "language-next-line-fails",
+      "catalog": "/Lang <FEFF0085> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:language-blank"
+        ]
+      }
+    },
+    {
+      "id": "language-line-tabulation-fails",
+      "catalog": "/Lang <FEFF000B> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:language-blank"
+        ]
+      }
+    },
+    {
+      "id": "language-mixed-whitespace-fails",
+      "catalog": "/Lang <FEFF00A000093000000A> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:language-blank"
+        ]
+      }
+    },
+    {
+      "id": "language-null-character-passes",
+      "catalog": "/Lang <FEFF0000> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "language-zero-width-space-passes",
+      "catalog": "/Lang <FEFF200B> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "language-en-passes",
+      "catalog": "/Lang <FEFF0065006E> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "language-en-us-passes",
+      "catalog": "/Lang <FEFF0065006E002D00550053> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "language-invalid-tag-passes",
+      "catalog": "/Lang <FEFF006E006F0074005F0061005F006C0061006E00670075006100670065> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "language-leading-space-passes",
+      "catalog": "/Lang <FEFF00200065006E> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "language-trailing-space-passes",
+      "catalog": "/Lang <FEFF0065006E0020> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "language-non-bmp-passes",
+      "catalog": "/Lang <FEFFD83DDE42> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "language-long-text-passes",
+      "catalog": "/Lang <FEFF0065006E002D00550053002D0078002D0070007200690076006100740065002D0031003200330034> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 4 0 R /Count 1 >>",
+        "<< /Title (item-1) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "language-absent-two-items-fails",
+      "catalog": "/Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 5 0 R /Count 2 >>",
+        "<< /Title (item-1) /Parent 3 0 R /Next 5 0 R >>",
+        "<< /Title (item-2) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 2
+        },
+        "codes": [
+          "fail:language-missing",
+          "fail:language-missing"
+        ]
+      }
+    },
+    {
+      "id": "language-en-three-items-passes",
+      "catalog": "/Lang <FEFF0065006E> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 6 0 R /Count 3 >>",
+        "<< /Title (item-1) /Parent 3 0 R /Next 5 0 R >>",
+        "<< /Title (item-2) /Parent 3 0 R /Next 6 0 R >>",
+        "<< /Title (item-3) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 3
+        }
+      }
+    },
+    {
+      "id": "language-absent-three-items-fails",
+      "catalog": "/Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R /Last 6 0 R /Count 3 >>",
+        "<< /Title (item-1) /Parent 3 0 R /Next 5 0 R >>",
+        "<< /Title (item-2) /Parent 3 0 R /Next 6 0 R >>",
+        "<< /Title (item-3) /Parent 3 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 3
+        },
+        "codes": [
+          "fail:language-missing",
+          "fail:language-missing",
+          "fail:language-missing"
+        ]
+      }
+    },
+    {
+      "id": "outline-absent-zero-items",
+      "catalog": "/Lang <FEFF0065006E>",
+      "objects": [],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "outline-empty-zero-items",
+      "catalog": "/Lang <FEFF0065006E> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /Count 0 >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "language-en-zero-items",
+      "catalog": "/Lang <FEFF0065006E>",
+      "objects": [],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "catalog-language-name",
+      "catalog": "/Lang /en /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R >>",
+        "<< /Title (item-1) >>"
+      ],
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:catalog-lang-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "catalog-language-integer",
+      "catalog": "/Lang 42 /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R >>",
+        "<< /Title (item-1) >>"
+      ],
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:catalog-lang-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "catalog-language-boolean",
+      "catalog": "/Lang false /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R >>",
+        "<< /Title (item-1) >>"
+      ],
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:catalog-lang-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "catalog-language-array",
+      "catalog": "/Lang [(en)] /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R >>",
+        "<< /Title (item-1) >>"
+      ],
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:catalog-lang-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "catalog-language-undecodable",
+      "catalog": "/Lang <FEFF00> /Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First 4 0 R >>",
+        "<< /Title (item-1) >>"
+      ],
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:catalog-lang-undecodable"
+        ]
+      }
+    },
+    {
+      "id": "outline-first-string",
+      "catalog": "/Outlines 3 0 R",
+      "objects": [
+        "<< /Type /Outlines /First (not-a-dict) >>"
+      ],
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:outline-branch-wrong-type"
+        ]
+      }
+    }
+  ]
+}

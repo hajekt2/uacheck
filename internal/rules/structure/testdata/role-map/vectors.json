@@ -1,0 +1,545 @@
+{
+  "cases": [
+    {
+      "id": "loop-self",
+      "rule": "role-map-no-loop",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /ProbeA /ProbeA >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:role-map-self-loop"
+        ]
+      }
+    },
+    {
+      "id": "loop-two-node-cycle",
+      "rule": "role-map-no-loop",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /ProbeA /ProbeB /ProbeB /ProbeA >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 2
+        },
+        "codes": [
+          "fail:role-map-loop",
+          "fail:role-map-loop"
+        ]
+      }
+    },
+    {
+      "id": "loop-chain",
+      "rule": "role-map-no-loop",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /ProbeA /ProbeB /ProbeB /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 2
+        }
+      }
+    },
+    {
+      "id": "loop-custom-target",
+      "rule": "role-map-no-loop",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /ProbeA /Unmapped >> >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "loop-case-sensitive",
+      "rule": "role-map-no-loop",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /ProbeA /probea >> >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "loop-mixed",
+      "rule": "role-map-no-loop",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /ProbeA /ProbeA /ProbeB /Span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:role-map-self-loop"
+        ]
+      }
+    },
+    {
+      "id": "loop-empty-map",
+      "rule": "role-map-no-loop",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap <<  >> >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "loop-absent-root",
+      "rule": "role-map-no-loop",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "reach-known-target",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /ProbeA /Sect >> >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "reach-unmapped-target",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /ProbeA /Unmapped >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:role-map-target-not-standard"
+        ]
+      }
+    },
+    {
+      "id": "reach-keyed-target",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /ProbeA /ProbeB /ProbeB /Unmapped >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 2
+        },
+        "codes": [
+          "fail:role-map-target-not-standard",
+          "fail:role-map-target-not-standard"
+        ]
+      }
+    },
+    {
+      "id": "reach-standard-element",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /RoleMap <<  >> >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [] >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "reach-unmapped-element",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /RoleMap <<  >> >>",
+        "<< /Type /StructElem /S /ProbeA /P 4 0 R /Pg 3 0 R /K [] >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:custom-role-not-mapped"
+        ]
+      }
+    },
+    {
+      "id": "reach-alias-element",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /RoleMap << /ProbeA /Sect >> >>",
+        "<< /Type /StructElem /S /ProbeA /P 4 0 R /Pg 3 0 R /K [] >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 2
+        }
+      }
+    },
+    {
+      "id": "reach-chain-element",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /RoleMap << /ProbeA /ProbeB /ProbeB /Span >> >>",
+        "<< /Type /StructElem /S /ProbeA /P 4 0 R /Pg 3 0 R /K [] >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 3
+        }
+      }
+    },
+    {
+      "id": "reach-unresolved-chain-element",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /RoleMap << /ProbeA /ProbeB /ProbeB /Unmapped >> >>",
+        "<< /Type /StructElem /S /ProbeA /P 4 0 R /Pg 3 0 R /K [] >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 3
+        },
+        "codes": [
+          "fail:role-map-target-not-standard",
+          "fail:role-map-target-not-standard",
+          "fail:custom-role-chain-unmapped"
+        ]
+      }
+    },
+    {
+      "id": "reach-standard-source-custom-target",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /RoleMap << /P /Unmapped >> >>",
+        "<< /Type /StructElem /S /P /P 4 0 R /Pg 3 0 R /K [] >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:role-map-target-not-standard"
+        ]
+      }
+    },
+    {
+      "id": "reach-case-sensitive-target",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap << /ProbeA /span >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:role-map-target-not-standard"
+        ]
+      }
+    },
+    {
+      "id": "reach-empty-map",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [] /RoleMap <<  >> >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "reach-absent-root",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "loop-three-cycle-map",
+      "rule": "role-map-no-loop",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
+        "<< /Type /StructTreeRoot /RoleMap << /ProbeA /ProbeB /ProbeB /ProbeC /ProbeC /ProbeA >> /K [] >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 3
+        },
+        "codes": [
+          "fail:role-map-loop",
+          "fail:role-map-loop",
+          "fail:role-map-loop"
+        ]
+      }
+    },
+    {
+      "id": "reach-three-cycle-map",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
+        "<< /Type /StructTreeRoot /RoleMap << /ProbeA /ProbeB /ProbeB /ProbeC /ProbeC /ProbeA >> /K [] >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 3
+        },
+        "codes": [
+          "fail:role-map-cycle-no-standard-type",
+          "fail:role-map-cycle-no-standard-type",
+          "fail:role-map-cycle-no-standard-type"
+        ]
+      }
+    },
+    {
+      "id": "reach-self-map-element",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
+        "<< /Type /StructTreeRoot /RoleMap << /ProbeA /ProbeA >> /K [5 0 R] >>",
+        "<< /Type /StructElem /S /ProbeA /P 4 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 2
+        },
+        "codes": [
+          "fail:role-map-cycle-no-standard-type",
+          "fail:custom-role-cycles"
+        ]
+      }
+    },
+    {
+      "id": "reach-map-absent-standard",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] >>",
+        "<< /Type /StructElem /S /P /P 4 0 R >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "reach-map-absent-unmapped",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] >>",
+        "<< /Type /StructElem /S /ProbeA /P 4 0 R >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:custom-role-not-mapped"
+        ]
+      }
+    },
+    {
+      "id": "reach-element-cycle",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
+        "<< /Type /StructTreeRoot /K [5 0 R] /RoleMap << /ProbeA /ProbeB /ProbeB /ProbeA >> >>",
+        "<< /Type /StructElem /S /ProbeA /P 4 0 R /Pg 3 0 R /K [] >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 3
+        },
+        "codes": [
+          "fail:role-map-cycle-no-standard-type",
+          "fail:role-map-cycle-no-standard-type",
+          "fail:custom-role-cycles"
+        ]
+      }
+    },
+    {
+      "id": "loop-wrong-type-rolemap",
+      "rule": "role-map-no-loop",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
+        "<< /Type /StructTreeRoot /RoleMap 42 /K [] >>"
+      ],
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "loop-missing-role-map-damaged-xref",
+      "rule": "role-map-no-loop",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
+        "<< /Type /StructTreeRoot /RoleMap 99 0 R /K [] >>"
+      ],
+      "damaged": true,
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:object-missing"
+        ]
+      }
+    },
+    {
+      "id": "reach-wrong-type-rolemap",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
+        "<< /Type /StructTreeRoot /RoleMap 42 /K [] >>"
+      ],
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "reach-missing-role-map-damaged-xref",
+      "rule": "custom-roles-reach-standard-type",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
+        "<< /Type /StructTreeRoot /RoleMap 99 0 R /K [] >>"
+      ],
+      "damaged": true,
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:object-missing"
+        ]
+      }
+    }
+  ]
+}

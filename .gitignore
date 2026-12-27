@@ -1,0 +1,20 @@
+# Build outputs and Go test artifacts
+/build/
+/dist/
+/uacheck
+*.test
+*.out
+coverage.*
+*.prof
+
+# Local PDF corpus (never commit proprietary input documents)
+/corpus/
+/testdata/corpus/
+
+# Editors and OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store

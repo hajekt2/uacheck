@@ -1,0 +1,181 @@
+package pdf
+
+import "errors"
+
+// ErrContentBudget reports that a ContentScanner spent its whole work budget, or
+// that an operand is nested deeper than the depth limit. Both are stops of the
+// reader and say nothing about the content.
+var ErrContentBudget = errors.New("content scan budget")
+
+// contentBudgetError preserves specific inline/content limit error text while
+// matching ErrContentBudget via errors.Is.
+type contentBudgetError string
+
+func (e contentBudgetError) Error() string        { return string(e) }
+func (e contentBudgetError) Is(target error) bool { return target == ErrContentBudget }
+
+// ContentScanner splits one decoded content stream into operators with their
+// direct operands. It is standard content syntax plumbing only: it applies no
+// operator table, state, operand count or operand class rule, and it never reads
+// past an operator the caller stops at (an inline image's binary data follows
+// its ID operator, so the caller must stop there). Operand values use the same
+// lexer as content observation; PDF names are decoded.
+type ContentScanner struct {
+	l      contentLexer
+	budget *int
+	// decoded is one holder's shared allowance for the bytes its inline-image
+	// Flate reads decode. Every image charges the bytes it decoded, so several
+	// images cannot each start from the full byte limit.
+	decoded int64
+	// decodedBudget, when non-nil, overrides decoded with a caller-owned shared
+	// remaining-byte budget across multiple streams (such as nested Form XObjects).
+	decodedBudget *int64
+	// flate is the Flate reader every extent read of this scanner resets, so one
+	// history buffer serves every image of the streams it scans.
+	flate inlineFlate
+	// tooDeep reports that the lexer stopped at the depth limit.
+	tooDeep bool
+}
+
+// SetDecodeBudget binds inline-image Flate decoding to a caller-owned remaining
+// decoded-byte allowance so repeated streams or Form XObject invocations share
+// one document-wide bound.
+func (s *ContentScanner) SetDecodeBudget(remaining *int64) {
+	s.decodedBudget = remaining
+}
+
+// NewContentScanner scans data. Every token and operator spends one unit of
+// *budget, and scanning spends one per KiB, so a shared budget bounds the work of
+// several streams; the values held for one operator are bounded by the default
+// node ceiling and their nesting by the default depth ceiling. A nil budget means no
+// bound on the work.
+func NewContentScanner(data []byte, budget *int) *ContentScanner {
+	s := &ContentScanner{budget: budget, decoded: DefaultLimits().Bytes}
+	s.l = contentLexer{data: data, charge: s.charge, maxRetained: DefaultLimits().Nodes}
+	return s
+}
+
+func (s *ContentScanner) charge(depth int) bool {
+	if depth > DefaultLimits().Depth {
+		s.tooDeep = true
+		return false
+	}
+	if s.budget == nil {
+		return true
+	}
+	if *s.budget <= 0 {
+		return false
+	}
+	*s.budget--
+	return true
+}
+
+func (s *ContentScanner) inlineImageSlice(dict map[string]SyntaxValue) ([]byte, int, error) {
+	if s.l.pos >= s.l.limit() || !rawPDFSpace(s.l.data[s.l.pos]) {
+		return nil, 0, errors.New("inline_data_separator_invalid")
+	}
+	s.l.pos++
+	s.l.advanceSegment()
+	rem := s.decoded
+	if s.decodedBudget != nil {
+		rem = *s.decodedBudget
+	}
+	n, decoded, err := inlineImageExtent(&s.l, dict, inlineExtentBounds{
+		charge:    s.charge,
+		limit:     int64(DefaultLimits().Bytes),
+		remaining: rem,
+		components: func(cs SyntaxValue) int64 {
+			return colorComponents(cs, 0, func(int) bool { return true }, func(string) (SyntaxValue, bool) { return SyntaxValue{}, false })
+		},
+		flate: &s.flate,
+	})
+	s.decoded -= decoded
+	if s.decodedBudget != nil {
+		*s.decodedBudget -= decoded
+	}
+	if err != nil {
+		return nil, n, err
+	}
+	data := s.l.data[s.l.pos : s.l.pos+n]
+	// The end operator follows the data. Probe a copy of the lexer so the next
+	// Next call still returns the operator itself.
+	probe := s.l
+	probe.pos += n
+	if probe.pos < probe.limit() && !rawPDFSpace(probe.data[probe.pos]) || !probe.space() || probe.word() != "EI" {
+		return nil, n, errors.New("inline_end_invalid")
+	}
+	s.l.pos += n
+	return data, n, nil
+}
+
+// InlineImageData returns the inline image data that follows an ID operator this
+// scanner stopped at, and leaves the scan on the EI operator that ends it. dict
+// is the dictionary the entries between BI and ID spelled. The extent rules are
+// the content observer's, so data that cannot be delimited is not claimed here
+// either: an unsupported filter, an unreadable geometry or a colour space that
+// needs the holder's resources is an error, not an extent. The scanner has no
+// holder resources, so only the device colour spaces and the array forms the
+// observer reads with no lookup resolve a component count. A Flate read charges
+// its decoded bytes against the scanner's shared allowance, like the observer's
+// one stream budget.
+func (s *ContentScanner) InlineImageData(dict map[string]SyntaxValue) ([]byte, error) {
+	data, _, err := s.inlineImageSlice(dict)
+	if err != nil {
+		return nil, err
+	}
+	return append([]byte(nil), data...), nil
+}
+
+// SkipInlineImageData validates and advances past the inline image data
+// following an ID operator without copying the raw payload, returning the
+// number of encoded bytes consumed.
+func (s *ContentScanner) SkipInlineImageData(dict map[string]SyntaxValue) (int, error) {
+	_, n, err := s.inlineImageSlice(dict)
+	return n, err
+}
+
+// Values returns how many values the operands of the last operator have in all
+// their arrays and dictionaries. The budget has only the operands themselves.
+func (s *ContentScanner) Values() int { return s.l.retained }
+
+// Next returns the next operator and the operands that precede it. ok is false
+// at the end of the stream. Operands left over at the end, a malformed operand
+// or a token that is neither an operand nor an operator is an error, because
+// tokenizing damaged content is not claimed here.
+func (s *ContentScanner) Next() (operator string, operands []SyntaxValue, ok bool, err error) {
+	s.l.retained = 0
+	for {
+		if !s.l.space() {
+			return "", nil, false, ErrContentBudget
+		}
+		if s.l.pos >= len(s.l.data) {
+			if len(operands) > 0 {
+				return "", nil, false, errors.New("trailing_operands")
+			}
+			return "", nil, false, nil
+		}
+		if !s.l.charge(0) {
+			return "", nil, false, ErrContentBudget
+		}
+		at := s.l.pos
+		if !contentOperand(s.l.data[at]) {
+			word := s.l.word()
+			switch word {
+			case "":
+				return "", nil, false, errors.New("token_invalid")
+			case "true", "false", "null":
+				s.l.pos = at
+			default:
+				return word, operands, true, nil
+			}
+		}
+		v, err := s.l.value(0)
+		if err != nil {
+			if s.tooDeep || s.budget != nil && *s.budget <= 0 {
+				return "", nil, false, ErrContentBudget
+			}
+			return "", nil, false, err
+		}
+		operands = append(operands, v)
+	}
+}

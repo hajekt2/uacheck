@@ -1,0 +1,660 @@
+{
+  "cases": [
+    {
+      "id": "ocproperties-missing",
+      "catalog": "",
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "ocproperties-null",
+      "catalog": "/OCProperties null",
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "ocproperties-number",
+      "catalog": "/OCProperties 1",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:ocproperties-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "ocproperties-array",
+      "catalog": "/OCProperties [ ]",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:ocproperties-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "ocproperties-absent",
+      "catalog": "",
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "configs-missing",
+      "catalog": "/OCProperties << /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "configs-null",
+      "catalog": "/OCProperties << /Configs null /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "configs-dictionary",
+      "catalog": "/OCProperties << /Configs << >> /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:configs-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "configs-string",
+      "catalog": "/OCProperties << /Configs <41> /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:configs-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "configs-absent",
+      "catalog": "/OCProperties << /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "configs-empty",
+      "catalog": "/OCProperties << /Configs [ ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "empty-configs-cyclic-default",
+      "catalog": "/OCProperties << /Configs [ ] /D 4 0 R >>",
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "missing-configs-cyclic-default",
+      "catalog": "/OCProperties << /D 4 0 R >>",
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "default-missing",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {
+          "passed": 1
+        },
+        "codes": [
+          "undecided:default-configuration-missing"
+        ]
+      }
+    },
+    {
+      "id": "default-null",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D null >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {
+          "passed": 1
+        },
+        "codes": [
+          "undecided:default-configuration-null"
+        ]
+      }
+    },
+    {
+      "id": "default-number",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D 1 >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {
+          "passed": 1
+        },
+        "codes": [
+          "undecided:default-configuration-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "default-array",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D [ ] >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {
+          "passed": 1
+        },
+        "codes": [
+          "undecided:default-configuration-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "default-string",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D <41> >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {
+          "passed": 1
+        },
+        "codes": [
+          "undecided:default-configuration-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "default-absent",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {
+          "passed": 1
+        },
+        "codes": [
+          "undecided:default-configuration-missing"
+        ]
+      }
+    },
+    {
+      "id": "default-name-missing",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D << >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-missing"
+        ]
+      }
+    },
+    {
+      "id": "alternative-name-missing",
+      "catalog": "/OCProperties << /Configs [ << >> ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-missing"
+        ]
+      }
+    },
+    {
+      "id": "default-name-null",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D << /Name null >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-null"
+        ]
+      }
+    },
+    {
+      "id": "alternative-name-null",
+      "catalog": "/OCProperties << /Configs [ << /Name null >> ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-null"
+        ]
+      }
+    },
+    {
+      "id": "default-name-empty-bytes",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D << /Name <> >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-empty"
+        ]
+      }
+    },
+    {
+      "id": "alternative-name-empty-bytes",
+      "catalog": "/OCProperties << /Configs [ << /Name <> >> ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-empty"
+        ]
+      }
+    },
+    {
+      "id": "default-name-number",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D << /Name 1 >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "alternative-name-number",
+      "catalog": "/OCProperties << /Configs [ << /Name 1 >> ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "default-name-pdf-name",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D << /Name /Sample >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "alternative-name-pdf-name",
+      "catalog": "/OCProperties << /Configs [ << /Name /Sample >> ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "default-name-boolean",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D << /Name true >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "alternative-name-boolean",
+      "catalog": "/OCProperties << /Configs [ << /Name true >> ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "default-name-dictionary",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D << /Name << >> >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "alternative-name-dictionary",
+      "catalog": "/OCProperties << /Configs [ << /Name << >> >> ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "default-name-array",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D << /Name [ ] >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "alternative-name-array",
+      "catalog": "/OCProperties << /Configs [ << /Name [ ] >> ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "default-name-ordinary",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D << /Name <4c61796572> >> >>",
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 2
+        }
+      }
+    },
+    {
+      "id": "alternative-name-ordinary",
+      "catalog": "/OCProperties << /Configs [ << /Name <4c61796572> >> ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 2
+        }
+      }
+    },
+    {
+      "id": "default-name-space",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D << /Name <20> >> >>",
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 2
+        }
+      }
+    },
+    {
+      "id": "alternative-name-space",
+      "catalog": "/OCProperties << /Configs [ << /Name <20> >> ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 2
+        }
+      }
+    },
+    {
+      "id": "default-name-nul-byte",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D << /Name <00> >> >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {
+          "passed": 1
+        },
+        "codes": [
+          "undecided:name-undecodable"
+        ]
+      }
+    },
+    {
+      "id": "alternative-name-nul-byte",
+      "catalog": "/OCProperties << /Configs [ << /Name <00> >> ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {
+          "passed": 1
+        },
+        "codes": [
+          "undecided:name-undecodable"
+        ]
+      }
+    },
+    {
+      "id": "default-name-bom-only",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D << /Name <feff> >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-empty"
+        ]
+      }
+    },
+    {
+      "id": "alternative-name-bom-only",
+      "catalog": "/OCProperties << /Configs [ << /Name <feff> >> ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:name-empty"
+        ]
+      }
+    },
+    {
+      "id": "all-missing-names",
+      "catalog": "/OCProperties << /Configs [ << >> << >> ] /D << >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 3
+        },
+        "codes": [
+          "fail:name-missing",
+          "fail:name-missing",
+          "fail:name-missing"
+        ]
+      }
+    },
+    {
+      "id": "ordered-alternatives",
+      "catalog": "/OCProperties << /Configs [ << >> << /Name <41> >> << >> ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 2,
+          "failed": 2
+        },
+        "codes": [
+          "fail:name-missing",
+          "fail:name-missing"
+        ]
+      }
+    },
+    {
+      "id": "duplicate-dictionary-occurrences",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> << /Name <41> >> ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 3
+        }
+      }
+    },
+    {
+      "id": "unselected-ocg-and-order",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D << /Name <41> >> /OCGs [ << >> ] /Order 4 0 R >>",
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 2
+        }
+      }
+    },
+    {
+      "id": "cyclic-ocproperties",
+      "catalog": "/OCProperties 4 0 R",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:ocproperties-unreadable"
+        ]
+      }
+    },
+    {
+      "id": "cyclic-configs",
+      "catalog": "/OCProperties << /Configs 4 0 R /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:configs-unreadable"
+        ]
+      }
+    },
+    {
+      "id": "cyclic-default",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D 4 0 R >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {
+          "passed": 1
+        },
+        "codes": [
+          "undecided:default-configuration-unreadable"
+        ]
+      }
+    },
+    {
+      "id": "cyclic-name",
+      "catalog": "/OCProperties << /Configs [ << /Name <41> >> ] /D << /Name 4 0 R >> >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {
+          "passed": 1
+        },
+        "codes": [
+          "undecided:name-unreadable"
+        ]
+      }
+    },
+    {
+      "id": "cyclic-alternative-name",
+      "catalog": "/OCProperties << /Configs [ << /Name 4 0 R >> ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {
+          "passed": 1
+        },
+        "codes": [
+          "undecided:name-unreadable"
+        ]
+      }
+    },
+    {
+      "id": "null-configs-member",
+      "catalog": "/OCProperties << /Configs [ null ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:config-entry-null"
+        ]
+      }
+    },
+    {
+      "id": "number-configs-member",
+      "catalog": "/OCProperties << /Configs [ 1 ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:config-entry-wrong-type"
+        ]
+      }
+    },
+    {
+      "id": "cyclic-configs-member",
+      "catalog": "/OCProperties << /Configs [ 4 0 R ] /D << /Name <41> >> >>",
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:config-entry-unreadable"
+        ]
+      }
+    }
+  ]
+}

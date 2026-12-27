@@ -1,0 +1,101 @@
+{
+ "schema_version": 1,
+ "pdf_cases": [
+  {
+   "id": "fill-low-contrast",
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length 89 >>\nstream\nq 200 0 0 200 0 0 cm /Im0 Do Q\nBT /F1 12 Tf 0 g 0 Tr 1 0 0 1 40 100 Tm (Owned text) Tj ET\nendstream",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 7 >>\nstream\n808080>\nendstream"
+   ],
+   "pdf_sha256": "7068fa623d44dd554addb2cc7e76f40af96559a066883fbff9272f11552779e0"
+  },
+  {
+   "id": "stroke-differs-from-fill",
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length 93 >>\nstream\nq 200 0 0 200 0 0 cm /Im0 Do Q\nBT /F1 12 Tf 1 g 0 G 1 Tr 1 0 0 1 40 100 Tm (Owned text) Tj ET\nendstream",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 7 >>\nstream\n202020>\nendstream"
+   ],
+   "pdf_sha256": "8e25a322e493decfe44391061f972b410e12d79d360c817ae57c285e48600660"
+  },
+  {
+   "id": "invisible-render-mode-three",
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length 89 >>\nstream\nq 200 0 0 200 0 0 cm /Im0 Do Q\nBT /F1 12 Tf 0 g 3 Tr 1 0 0 1 40 100 Tm (Owned text) Tj ET\nendstream",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 7 >>\nstream\n808080>\nendstream"
+   ],
+   "pdf_sha256": "e78763998e64e362cadb3e0b489f0c572bf77438da08968d265fcc2272d9a4bd"
+  },
+  {
+   "id": "clip-fill-render-mode-four",
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length 89 >>\nstream\nq 200 0 0 200 0 0 cm /Im0 Do Q\nBT /F1 12 Tf 0 g 4 Tr 1 0 0 1 40 100 Tm (Owned text) Tj ET\nendstream",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 7 >>\nstream\n808080>\nendstream"
+   ],
+   "pdf_sha256": "d2aca2f115326632ddecc5c2b3d519c8bf3ffdbe8671ce1f3621f989761cf5ee"
+  },
+  {
+   "id": "artifact-marked-text",
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length 129 >>\nstream\nq 200 0 0 200 0 0 cm /Im0 Do Q\n/Artifact <</Type /Pagination>> BDC\nBT /F1 12 Tf 0 g 0 Tr 1 0 0 1 40 100 Tm (Owned text) Tj ET\nEMC\nendstream",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 7 >>\nstream\n808080>\nendstream"
+   ],
+   "pdf_sha256": "eb2010d74fef1050c2004f7c38984872d75206c3b9bff028fcfdf5330d1d2de9"
+  },
+  {
+   "id": "off-page-text",
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length 90 >>\nstream\nq 200 0 0 200 0 0 cm /Im0 Do Q\nBT /F1 12 Tf 0 g 0 Tr 1 0 0 1 300 100 Tm (Owned text) Tj ET\nendstream",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 7 >>\nstream\n808080>\nendstream"
+   ],
+   "pdf_sha256": "3cd71aba60c7515b525f2b25e9faba66e77c1c4020a53cdb5a60ba2caff9fe74"
+  },
+  {
+   "id": "whitespace-run",
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length 80 >>\nstream\nq 200 0 0 200 0 0 cm /Im0 Do Q\nBT /F1 12 Tf 0 g 0 Tr 1 0 0 1 40 100 Tm ( ) Tj ET\nendstream",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 7 >>\nstream\n808080>\nendstream"
+   ],
+   "pdf_sha256": "21ea067bfac4d5f6aea0654fecd9dd97327713766f572c9cd6bad66f0fba2c44"
+  },
+  {
+   "id": "origin-shifted-page",
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [50 50 250 250] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length 91 >>\nstream\nq 200 0 0 200 50 50 cm /Im0 Do Q\nBT /F1 12 Tf 0 g 0 Tr 1 0 0 1 90 150 Tm (Owned text) Tj ET\nendstream",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 7 >>\nstream\n808080>\nendstream"
+   ],
+   "pdf_sha256": "6812feedc87b6788f351bf3fc8a1e6ae3a313014dd44a9a3e0dec6ab6c66b7e2"
+  }
+ ]
+}

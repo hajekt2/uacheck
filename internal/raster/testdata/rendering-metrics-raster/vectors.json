@@ -1,0 +1,102 @@
+{
+ "schema_version": 1,
+ "pdf_cases": [
+  {
+   "id": "black-text-white-image",
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length 89 >>\nstream\nq 200 0 0 200 0 0 cm /Im0 Do Q\nBT /F1 12 Tf 0 g 0 Tr 1 0 0 1 40 100 Tm (Owned text) Tj ET\nendstream",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 7 >>\nstream\nFFFFFF>\nendstream"
+   ],
+   "pdf_sha256": "fe903ffcc3bb9e2a60979ba1de742763819d5fab83b879781125cd611b46fc32"
+  },
+  {
+   "id": "black-text-black-image",
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length 89 >>\nstream\nq 200 0 0 200 0 0 cm /Im0 Do Q\nBT /F1 12 Tf 0 g 0 Tr 1 0 0 1 40 100 Tm (Owned text) Tj ET\nendstream",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 7 >>\nstream\n000000>\nendstream"
+   ],
+   "pdf_sha256": "7131d84e3eb5e4e5cc22d31bf53c6e29bae83e659443bcede19b19b2c6b32da4"
+  },
+  {
+   "id": "bold-fourteen-image",
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
+    "<< /Length 91 >>\nstream\nq 200 0 0 200 0 0 cm /Im0 Do Q\nBT /F1 14 Tf 0.5 g 0 Tr 1 0 0 1 40 100 Tm (Owned text) Tj ET\nendstream",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 7 >>\nstream\nFFFFFF>\nendstream"
+   ],
+   "pdf_sha256": "c5baa9c910fe63a5549e5b7cdb191ad4ebeba8e646a783542799d6bb78599cf1"
+  },
+  {
+   "id": "regular-eighteen-image",
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length 91 >>\nstream\nq 200 0 0 200 0 0 cm /Im0 Do Q\nBT /F1 18 Tf 0.5 g 0 Tr 1 0 0 1 40 100 Tm (Owned text) Tj ET\nendstream",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 7 >>\nstream\nFFFFFF>\nendstream"
+   ],
+   "pdf_sha256": "ed49801fb610441afd4d5553a348cb6e4844fa2f3dc72f6dabd30e8a7b58fd62"
+  },
+  {
+   "id": "artifact-text-image",
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length 107 >>\nstream\nq 200 0 0 200 0 0 cm /Im0 Do Q\n/Artifact BMC\nBT /F1 12 Tf 0 g 0 Tr 1 0 0 1 40 100 Tm (Owned text) Tj ET\nEMC\nendstream",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 7 >>\nstream\n000000>\nendstream"
+   ],
+   "pdf_sha256": "52b7cef28664b50eca5b6f3a35416036f2d4e34114c6528f4138ed0859e0f4e3"
+  },
+  {
+   "id": "invisible-text-image",
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length 89 >>\nstream\nq 200 0 0 200 0 0 cm /Im0 Do Q\nBT /F1 12 Tf 0 g 3 Tr 1 0 0 1 40 100 Tm (Owned text) Tj ET\nendstream",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 7 >>\nstream\nFFFFFF>\nendstream"
+   ],
+   "pdf_sha256": "b2552db47ece9c6d9a716e3d081a37e7de815d6b4bee4fabd0de2b034af899de"
+  },
+  {
+   "id": "rotated-offset-page",
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [10 20 210 220] /CropBox [20 30 200 210] /Rotate 90 /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length 89 >>\nstream\nq 200 0 0 200 0 0 cm /Im0 Do Q\nBT /F1 12 Tf 0 g 0 Tr 1 0 0 1 40 100 Tm (Owned text) Tj ET\nendstream",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 7 >>\nstream\nFFFFFF>\nendstream"
+   ],
+   "pdf_sha256": "30ac0d6f6b2765e8846321eb0393717f3e84ecd02ef7c6c313baa9c542f8c1df"
+  },
+  {
+   "id": "transparent-vector-over-image",
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> /XObject << /Im0 6 0 R >> /ExtGState << /GS0 7 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length 122 >>\nstream\nq 200 0 0 200 0 0 cm /Im0 Do Q\nq /GS0 gs 1 g 0 0 200 200 re f Q\nBT /F1 12 Tf 0 g 0 Tr 1 0 0 1 40 100 Tm (Owned text) Tj ET\nendstream",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 7 >>\nstream\n000000>\nendstream",
+    "<< /Type /ExtGState /ca 0.5 /CA 0.5 >>"
+   ],
+   "pdf_sha256": "952d7f17f0926a7e1f507f8ede207228cd2a174faed6a17f3fdf00583af04cc3"
+  }
+ ]
+}

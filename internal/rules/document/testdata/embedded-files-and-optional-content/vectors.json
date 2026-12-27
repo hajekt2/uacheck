@@ -1,0 +1,283 @@
+{
+  "cases": [
+    {
+      "id": "files-both-names",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /AF [5 0 R] >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream",
+        "<< /Type /Filespec /EF << >> /F (sample.txt) /UF (sample.txt) >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "files-missing-f",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /AF [5 0 R] >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream",
+        "<< /Type /Filespec /EF << >> /UF (sample.txt) >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:f-missing"
+        ]
+      }
+    },
+    {
+      "id": "files-missing-uf",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /AF [5 0 R] >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream",
+        "<< /Type /Filespec /EF << >> /F (sample.txt) >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:uf-missing"
+        ]
+      }
+    },
+    {
+      "id": "files-missing-both",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /AF [5 0 R] >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream",
+        "<< /Type /Filespec /EF << >> >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:file-names-missing"
+        ]
+      }
+    },
+    {
+      "id": "files-no-ef",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /AF [5 0 R] >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream",
+        "<< /Type /Filespec /F (sample.txt) /UF (sample.txt) >>"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "files-shared-reference",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /AF [5 0 R 5 0 R] >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream",
+        "<< /Type /Filespec /EF << >> /F (sample.txt) /UF (sample.txt) >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "files-two-distinct",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /AF [5 0 R 6 0 R] >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream",
+        "<< /Type /Filespec /EF << >> /F (one.txt) /UF (one.txt) >>",
+        "<< /Type /Filespec /EF << >> /F (two.txt) /UF (two.txt) >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 2
+        }
+      }
+    },
+    {
+      "id": "files-reference-cycle",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /AF [5 0 R] >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream",
+        "<< /Type /Filespec /EF << >> /F (sample.txt) /UF (sample.txt) /NextFile 5 0 R >>"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "files-no-filespec",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R  >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "files-null-names",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /AF [5 0 R] >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream",
+        "<< /Type /Filespec /EF << >> /F null /UF null >>"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:file-names-null"
+        ]
+      }
+    },
+    {
+      "id": "layers-default-clear",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [] /D << /Name (Default) >>  >> >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    },
+    {
+      "id": "layers-default-as",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [] /D << /Name (Default) /AS [] >>  >> >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "failed": 1
+        },
+        "codes": [
+          "fail:usage-state-present"
+        ]
+      }
+    },
+    {
+      "id": "layers-alternative-clear",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [] /D << /Name (Default) >> /Configs [<< /Name (Alternative) >>] >> >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 2
+        }
+      }
+    },
+    {
+      "id": "layers-alternative-as",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [] /D << /Name (Default) >> /Configs [<< /Name (Alternative) /AS [] >>] >> >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "fail",
+        "counts": {
+          "passed": 1,
+          "failed": 1
+        },
+        "codes": [
+          "fail:usage-state-present"
+        ]
+      }
+    },
+    {
+      "id": "layers-no-oc",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R  >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "not_applicable",
+        "counts": {}
+      }
+    },
+    {
+      "id": "layers-default-absent",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs []   >> >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "undecided",
+        "counts": {},
+        "codes": [
+          "undecided:default-configuration-missing"
+        ]
+      }
+    },
+    {
+      "id": "layers-as-null",
+      "objects": [
+        "<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [] /D << /AS null >>  >> >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\nendstream"
+      ],
+      "expected": {
+        "outcome": "pass",
+        "counts": {
+          "passed": 1
+        }
+      }
+    }
+  ]
+}
