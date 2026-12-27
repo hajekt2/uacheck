@@ -15,8 +15,8 @@ func TestBuiltin(t *testing.T) {
 		t.Fatal(err)
 	}
 	defs := catalogue.Definitions()
-	if len(defs) != 150 {
-		t.Errorf("got %d rules, want 150", len(defs))
+	if len(defs) != 152 {
+		t.Errorf("got %d rules, want 152", len(defs))
 	}
 	condition := regexp.MustCompile(`^(0[1-9]|[12][0-9]|3[01])-[0-9]{3}$`)
 	for _, def := range defs {

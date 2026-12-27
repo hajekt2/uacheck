@@ -1,7 +1,9 @@
 package facts
 
 import (
+	"cmp"
 	"context"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -15,16 +17,30 @@ const maxReplacedText = 16 << 20
 type Replacement struct {
 	// Element has the text itself, or it has the content with the marked content that has it.
 	Element *Element
-	// Page and Box say where the shown text begins.
-	Page int
-	Box  Rect
 	// Alternative says that the text is an Alt entry, and not ActualText.
 	Alternative bool
 	// Formula says that it is a formula or in one, which is read in words of its own.
 	Formula bool
 	// Text is what is read, and Shown what the characters on the page are, with a space where
-	// there is a gap and where a line ends.
+	// there is a gap, another size, or the end of a line.
 	Text, Shown string
+	// parts say where Shown is, in its order.
+	parts []shownPart
+}
+
+type shownPart struct {
+	from int // in Shown
+	page int
+	box  Rect
+}
+
+// Place returns the page and area of the piece of text that has a byte of Shown.
+func (r *Replacement) Place(at int) (page int, box Rect) {
+	i, found := slices.BinarySearchFunc(r.parts, at, func(p shownPart, at int) int { return cmp.Compare(p.from, at) })
+	if !found {
+		i--
+	}
+	return r.parts[max(i, 0)].page, r.parts[max(i, 0)].box
 }
 
 // ReplacementTexts has the replacements of a document whose shown text is known for certain.
@@ -32,6 +48,11 @@ type ReplacementTexts struct {
 	Known []Replacement
 	// Limited says that there are more than uacheck compares.
 	Limited bool
+	// NoPage says that a replacement is about content on a page that is not known.
+	NoPage bool
+	// Gap is the first one below an element with a replacement text, and nil without any. What
+	// such an element shows is not known.
+	Gap *Gap
 }
 
 // hasOwnText has the types whose Alt entry stands for text when they have nothing but text. For
@@ -41,8 +62,7 @@ var hasOwnText = map[string]bool{"P": true, "LI": true, "LBody": true, "Lbl": tr
 // ReplacementTexts returns the replacements around visible text whose characters are all known. Only
 // the outermost of several inside each other counts, because it is the one that is read. Left out
 // are texts with an image, and text that is invisible, turned, clipped, outside the page, written
-// from right to left or in a font that does not say which characters it shows: nothing is known
-// about these for certain.
+// from right to left or in a font that does not say for certain which characters it shows.
 func (d *Document) ReplacementTexts(ctx context.Context) (*ReplacementTexts, error) {
 	tree, err := d.Tree(ctx)
 	if err != nil {
@@ -55,10 +75,10 @@ func (d *Document) ReplacementTexts(ctx context.Context) (*ReplacementTexts, err
 	res := &ReplacementTexts{}
 	left := maxReplacedText
 	add := func(r Replacement, s *shownReader) {
-		if !s.usable() {
+		if s.unknown || s.last == nil {
 			return
 		}
-		r.Page, r.Box, r.Shown = s.page, s.first, s.text.String()
+		r.Shown, r.parts = s.text.String(), s.parts
 		if left -= len(r.Text) + len(r.Shown); left < 0 {
 			res.Limited = true
 			return
@@ -87,9 +107,16 @@ func (d *Document) ReplacementTexts(ctx context.Context) (*ReplacementTexts, err
 			continue
 		}
 		inside[i] = true
+		if e.gap != nil {
+			res.Gap = cmp.Or(res.Gap, e.gap)
+			continue
+		}
 		s := &shownReader{geometry: g, read: read}
 		for _, c := range tree.contents[e.contentStart:e.contentEnd] {
-			s.content(c)
+			res.NoPage = res.NoPage || c.Kind == MarkedContent && g.Page(c.Page) == nil
+			if s.content(c); s.unknown {
+				break
+			}
 		}
 		add(r, s)
 	}
@@ -97,10 +124,13 @@ func (d *Document) ReplacementTexts(ctx context.Context) (*ReplacementTexts, err
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		if inside[c.element.index] {
+		if inside[c.element.index] || !g.readable(c.Page) {
 			continue
 		}
 		for _, seq := range g.SequencesOf(c) {
+			if read[seq] { // another reference has them all
+				break
+			}
 			for _, outer := range replacedIn(seq, read, nil) {
 				if outer.ActualText.State != Present || outer.ActualText.Why != "" || outer.Tag != "Span" {
 					continue
@@ -112,6 +142,12 @@ func (d *Document) ReplacementTexts(ctx context.Context) (*ReplacementTexts, err
 		}
 	}
 	return res, nil
+}
+
+// readable reports whether the content of a page is known in full.
+func (g *ContentGeometry) readable(page int) bool {
+	p := g.Page(page)
+	return p != nil && p.ContentWhy == "" && !p.Truncated
 }
 
 // replacedIn appends the outermost sequences in s, or s itself, that have a replacement text. It
@@ -137,25 +173,22 @@ type shownReader struct {
 	geometry *ContentGeometry
 	read     map[*MarkedSequence]bool
 	unknown  bool
-	page     int
-	first    Rect
 	last     *PaintedItem
+	parts    []shownPart
 	text     strings.Builder
 }
 
-func (s *shownReader) usable() bool { return !s.unknown && s.last != nil }
-
 func (s *shownReader) content(c *Content) {
-	page := s.geometry.Page(c.Page)
 	if c.Kind == Annotation {
 		return // the text is in the content beside it
 	}
-	if c.Kind != MarkedContent || page == nil || page.ContentWhy != "" || page.Truncated {
+	if c.Kind != MarkedContent || !s.geometry.readable(c.Page) {
 		s.unknown = true
 		return
 	}
 	sequences := s.geometry.SequencesOf(c)
-	s.unknown = s.unknown || len(sequences) == 0
+	// What another reference has already would be missing here, or be here twice.
+	s.unknown = s.unknown || len(sequences) == 0 || s.read[sequences[0]]
 	for _, seq := range sequences {
 		s.sequence(seq)
 	}
@@ -166,7 +199,7 @@ func (s *shownReader) sequence(seq *MarkedSequence) {
 		return
 	}
 	s.read[seq] = true
-	s.unknown = s.unknown || seq.ItemsWhy != "" || !seq.Closed
+	s.unknown = seq.ItemsWhy != "" || !seq.Closed
 	for i := range seq.Items {
 		switch item := &seq.Items[i]; item.Kind {
 		case ItemTextRun:
@@ -189,16 +222,20 @@ func (s *shownReader) run(item *PaintedItem) {
 		return
 	}
 	page := s.geometry.Page(item.Page)
-	if item.TextWhy != "" || item.Font == nil || item.Box == nil || item.Clipped || page == nil || page.VisibleBox == nil || !item.Box.Overlaps(*page.VisibleBox) ||
+	if item.TextWhy != "" || item.TextDoubtful || item.Font == nil || item.Box == nil || item.Clipped || page == nil || page.VisibleBox == nil || !item.Box.Overlaps(*page.VisibleBox) ||
 		writtenFromRight(item.Text) || strings.ContainsFunc(item.Text, meansNothing) {
 		s.unknown = true
 		return
 	}
-	switch last := s.last; {
-	case last == nil:
-		s.page, s.first = item.Page, *item.Box
-	case last.Page != item.Page || !OnOneLine(item.Baseline, last.Baseline, item.Size, last.Size) || item.Box.X0 > last.Box.X1+last.Size/5 || item.Box.X1 < last.Box.X0:
+	// The raised number of a note is no part of the number before it.
+	if last := s.last; last != nil && (last.Page != item.Page || !OnOneLine(item.Baseline, last.Baseline, item.Size, last.Size) || min(item.Size, last.Size) <= raisedSize*max(item.Size, last.Size) ||
+		item.Box.X0 > last.Box.X1+last.Size/5 || item.Box.X1 < last.Box.X0) {
 		s.text.WriteByte(' ')
+	}
+	if n := len(s.parts); n > 0 && s.parts[n-1].page == item.Page && OnOneLine(item.Baseline, s.last.Baseline, item.Size, s.last.Size) {
+		s.parts[n-1].box = s.parts[n-1].box.Union(*item.Box)
+	} else {
+		s.parts = append(s.parts, shownPart{s.text.Len(), item.Page, *item.Box})
 	}
 	s.last = item
 	s.text.WriteString(item.Text)

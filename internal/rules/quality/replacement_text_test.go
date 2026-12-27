@@ -17,7 +17,12 @@ func TestReplacementTextMatchesPage(t *testing.T) {
 	for _, tt := range []struct{ name, shown, given, want string }{
 		{"the same", "Total amount 1 250,00", "Total amount 1 250,00", "pass"},
 		{"other amount", "Total amount 1 250,00", "Total amount 1 350,00", number},
-		{"other date", "1/1/2026 - 12/31/2026", "January 1, 2016 - December 31, 2026", number},
+		{"other date", "1/1/2026 - 12/31/2026", "1/1/2016 - 12/31/2026", number},
+		{"a zero more", "Total 1250", "Total 125", number},
+		{"zero", "Total 0.00", "Total 99.00", number},
+		{"parts exchanged", "Total 10.25", "Total 25.10", number},
+		{"other decimals", "Total 1.250,50", "Total 1,250.05", number},
+		{"other section", "Section 1.2", "Section 2.1", number},
 		{"digits exchanged", "Page 12", "Page 21", number},
 		{"other word", "The offer is accepted", "The offer is rejected", word},
 		{"one word", "Approved", "Declined", word},
@@ -25,6 +30,8 @@ func TestReplacementTextMatchesPage(t *testing.T) {
 		{"cut off", "Invoice covers delivery, assembly and removal", "Invoice covers", other},
 		{"blank", "1 371,00", `\n`, blank},
 		{"empty", "Annual fee", "", blank},
+		{"digit", "5", "", blank},
+		{"letter", "A", "", blank},
 
 		// Silent on purpose.
 		{"case, spaces and signs", "ANNUAL FEE - 25%", "annual  fee: 25 percent", "pass"},
@@ -40,6 +47,25 @@ func TestReplacementTextMatchesPage(t *testing.T) {
 		{"another acronym", "ASAP", "As soon as possible", "pass"},
 		{"form of a word", "Payments", "Payment", "pass"},
 		{"more than the page", "Yes", "Yes, this is included", "pass"},
+		{"date in words", "12/25/26", "December 25, 2026", "pass"},
+		{"date the other way round", "04/07/2026", "7/4/2026", "pass"},
+		{"date with other signs", "2026-12-25", "25.12.2026", "pass"},
+		{"date and digits", "July 4, 2026", "04/07/26", "pass"},
+		{"year in short beside a date", "12/25/26", "12/25/2026", "pass"},
+		{"time", "14:30", "2:30 pm", "pass"},
+		{"time without pm", "14:30", "2:30", "pass"},
+		{"seconds", "14:30:00", "2:30 pm", "pass"},
+		{"other groups", "Total 1.250,50", "Total 1,250.50", "pass"},
+		{"zeros at the end", "$1,250.00", "1250 dollars", "pass"},
+		{"no decimals", "Total 1250", "Total 1,250.00", "pass"},
+		{"Roman number", "Chapter VIII", "Chapter eight", "pass"},
+		{"Roman number in digits", "Chapter VIII", "Chapter 8", "pass"},
+		{"many acronyms", "NATO NASA HTML", "North Atlantic Treaty Organization National Aeronautics and Space Administration Hypertext Markup Language", "pass"},
+		{"acronyms with a number", "HTML CSS3 WCAG", "Hypertext Markup Language Cascading Style Sheets 3 Web Content Accessibility Guidelines", "pass"},
+		{"many abbreviations", "Dept. Assn. Intl. Corp.", "Department Association International Corporation", "pass"},
+		{"numbers in words", "eight hundred fifty seven", "857", "pass"},
+		{"one short word", "due by noon", "due at noon", "pass"},
+		{"bullet", "o", "", "pass"},
 		{"sign", "x", "multiplied by", "pass"},
 		{"hyphen", "-", "", "pass"},
 	} {
@@ -66,6 +92,7 @@ func TestReplacementTextOfWhat(t *testing.T) {
 		{name: "ActualText wins", content: text, tags: []pdftest.Element{with("P", "/ActualText "+wrong+" /Alt (Total amount 125)", 0)}, want: "warn replacement-other-number /Document[1]/P[1]"},
 		{name: "text of elements inside", content: text, tags: []pdftest.Element{{Role: "P", Entries: "/ActualText (Total amount 175 and more)", Kids: []pdftest.Element{tag("Span", 0), tag("Span", 1)}}}, want: "warn replacement-other-number /Document[1]/P[1]"},
 		{name: "number in a formula", content: text, tags: []pdftest.Element{with("Formula", "/ActualText "+wrong, 0)}, want: "warn replacement-other-number /Document[1]/Formula[1]"},
+		{name: "beside content that is not there", content: text, tags: []pdftest.Element{with("P", "/ActualText "+wrong, 0), with("P", "/ActualText (Lost)", 9)}, want: "warn replacement-other-number /Document[1]/P[1]"},
 
 		// Silent on purpose.
 		{name: "no replacement", content: text, tags: []pdftest.Element{tag("P", 0)}, want: "not_applicable"},
@@ -77,24 +104,89 @@ func TestReplacementTextOfWhat(t *testing.T) {
 		{name: "with an image", content: marked(0, "BT /F 10 Tf 20 300 Td (Total amount 125) Tj ET BI /W 1 /H 1 /CS /G /BPC 8 ID 0 EI"), tags: []pdftest.Element{with("P", "/ActualText "+wrong, 0)}, want: "not_applicable"},
 		{name: "invisible text", content: marked(0, "BT 3 Tr /F 10 Tf 20 300 Td (Total amount 125) Tj ET"), tags: []pdftest.Element{with("P", "/ActualText "+wrong, 0)}, want: "not_applicable"},
 		{name: "outside the visible page", content: text, entries: "/CropBox [0 0 300 100]", tags: []pdftest.Element{with("P", "/ActualText "+wrong, 0)}, want: "not_applicable"},
+		{name: "raised number of a note", content: marked(0, "BT /F 10 Tf 20 300 Td (Total amount 125) Tj /F 6 Tf 76 4 Td (3) Tj ET"), tags: []pdftest.Element{with("P", "/ActualText (Total amount 125, note 3)", 0)}, want: "pass"},
+		{name: "content of another element", content: text, tags: []pdftest.Element{with("P", "/ActualText (Total amount 125)", 0), with("P", "/ActualText "+wrong, 1, 0)}, want: "pass"},
 		{name: "a reference to nothing", content: text, tags: []pdftest.Element{with("P", "/ActualText "+wrong, 0, 9)}, want: "not_applicable"},
 		{name: "marked content that is no Span", content: marked(0, "/P << /ActualText "+wrong+" >> BDC BT /F 10 Tf 20 300 Td (Total amount 125) Tj ET EMC"), tags: []pdftest.Element{tag("P", 0)}, want: "not_applicable"},
 		{name: "private", content: text, tags: []pdftest.Element{group("Private", with("P", "/ActualText "+wrong, 0))}, want: "not_applicable"},
 		{name: "damaged content", content: text + "EMC", tags: []pdftest.Element{with("P", "/ActualText "+wrong, 0)}, want: "undecided page-content-unreadable page"},
+		{name: "damaged content after marked content", content: marked(0, "/Span << /ActualText "+wrong+" >> BDC BT /F 10 Tf 20 300 Td (Total amount 125) Tj ET EMC") + "EMC", tags: []pdftest.Element{tag("P", 0)}, want: "undecided page-content-unreadable page"},
 	} {
 		tt.run(t, quality.ReplacementTextMatchesPage)
 	}
 }
 
-// A font that does not say which characters it shows proves nothing.
-func TestReplacementTextOfUnknownCharacters(t *testing.T) {
-	for encoding, want := range map[string]string{"/WinAnsiEncoding": "warn", "<< /Differences [65 /g1 /g2] >>": "not_applicable", "<< /Differences [65 /uniE001 /uniE002] >>": "not_applicable", "<< /Differences [65 /uni05D0 /uni05D1] >>": "not_applicable"} {
-		page := pdftest.Page{Resources: orderFonts, Content: put(0, 20, 300, "ABBA 12")}
-		res := runQualityRule(t, quality.ReplacementTextMatchesPage, pdftest.Document([]pdftest.Page{page}, []pdftest.Element{{Role: "P", Entries: "/ActualText (Other 34)", Content: []int{0}}},
-			"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding "+encoding+" >>"))
-		if string(res.Outcome) != want {
-			t.Errorf("%s: got %s, want %s", encoding, says(res), want)
+// A font that does not say which characters it shows proves nothing. Neither does one that says two
+// things: then the replacement text may be the repair.
+func TestReplacementTextOfDoubtfulCharacters(t *testing.T) {
+	const latin = " /FontDescriptor << /Type /FontDescriptor /FontName /Helvetica /Flags 32 /Ascent 800 /Descent -200 /FontBBox [0 -200 1000 800] >> /FirstChar 32 /LastChar 126 /Widths 10 0 R"
+	own := strings.Replace(latin, "/Flags 32", "/Flags 4", 1)
+	for _, tt := range []struct{ name, font, row, given, want string }{
+		{"encoding only", "/Encoding /WinAnsiEncoding", "", "(Total 175)", "warn"},
+		{"names without a character", "/Encoding << /Differences [49 /g1 /g2] >>", "", "(Total 175)", "not_applicable"},
+		{"private characters", "/Encoding << /Differences [49 /uniE001 /uniE002] >>", "", "(Total 175)", "not_applicable"},
+		{"from right to left", "/Encoding << /Differences [49 /uni05D0 /uni05D1] >>", "", "(Total 175)", "not_applicable"},
+		{"map that agrees", "/Encoding /WinAnsiEncoding /ToUnicode 9 0 R", "<31> <31> <0031>", "(Total 175)", "warn"},
+		{"map with another digit", "/Encoding /WinAnsiEncoding /ToUnicode 9 0 R", "<31> <31> <0039>", "(Total 125)", "not_applicable"},
+		{"map and names that differ", "/Encoding << /BaseEncoding /WinAnsiEncoding /Differences [49 /nine] >> /ToUnicode 9 0 R", "<31> <31> <0031>", "(Total 925)", "not_applicable"},
+		{"map only", "/ToUnicode 9 0 R" + own, "<31> <31> <0031>", "(Total 175)", "warn"},
+		{"encoding of a font with signs", "/Encoding /WinAnsiEncoding" + own, "", "(Total 175)", "not_applicable"},
+	} {
+		page := pdftest.Page{Resources: orderFonts, Content: put(0, 20, 300, "Total 125")}
+		font := tt.font
+		if !strings.Contains(font, "/FontDescriptor") {
+			font += latin
 		}
+		cmap := strings.Replace(pdftest.ASCIIToUnicode, "<20> <7E> <0020>", tt.row+" <20> <30> <0020> <32> <7E> <0032>", 1)
+		cmap = strings.Replace(cmap, "1 beginbfrange", "3 beginbfrange", 1)
+		res := runQualityRule(t, quality.ReplacementTextMatchesPage, pdftest.Document([]pdftest.Page{page}, []pdftest.Element{{Role: "P", Entries: "/ActualText " + tt.given, Content: []int{0}}},
+			"<< /Type /Font /Subtype /TrueType /BaseFont /Helvetica "+font+" >>", pdftest.Stream("", cmap), "["+strings.Repeat("500 ", 95)+"]"))
+		if string(res.Outcome) != tt.want {
+			t.Errorf("%s: got %s, want %s", tt.name, says(res), tt.want)
+		}
+	}
+}
+
+// What is not known about one replacement leaves the document undecided beside one that is right.
+func TestReplacementTextInADamagedDocument(t *testing.T) {
+	page := pdftest.Page{Resources: orderFonts, Content: put(0, 20, 300, "Correct")}
+	right := pdftest.Element{Role: "P", Entries: "/ActualText (Correct)", Content: []int{0}}
+	for name, lost := range map[string]string{
+		"page-unknown":  "/ActualText (Unknown) /K [<< /Type /MCR /Pg 8 0 R /MCID 2 >>]",
+		"duplicate-key": "/ActualText (Unknown) /K [] /K []",
+	} {
+		res := runQualityRule(t, quality.ReplacementTextMatchesPage, orderPDF([]pdftest.Page{page}, []pdftest.Element{right, {Role: "P", Entries: lost}}))
+		if res.Outcome != rule.OutcomeUndecided || !hasCode(res, name) {
+			t.Errorf("%s: got %s", name, says(res))
+		}
+	}
+}
+
+// The finding is where the text differs, and not where it begins.
+func TestReplacementTextOverTwoPages(t *testing.T) {
+	first, second := pdftest.Page{Resources: orderFonts, Content: put(0, 20, 300, "Total 42")}, pdftest.Page{Resources: orderFonts, Content: put(0, 20, 300, "Total 97")}
+	for given, want := range map[string]string{"Total 42 Total 15": "warn replacement-other-number /P[1] page 2", "Total 15 Total 97": "warn replacement-other-number /P[1]"} {
+		tags := []pdftest.Element{{Role: "P", Entries: "/ActualText (" + given + ")", Content: []int{0}, Kids: []pdftest.Element{{Role: "Span", Page: 1, Content: []int{0}}}}}
+		if got := says(runQualityRule(t, quality.ReplacementTextMatchesPage, orderPDF([]pdftest.Page{first, second}, tags))); got != want {
+			t.Errorf("%s: got %s, want %s", given, got, want)
+		}
+	}
+}
+
+// Any number of references may name the same content, which may be there any number of times.
+func TestReplacementTextOfRepeatedContent(t *testing.T) {
+	const many = 20_000
+	page := pdftest.Page{Resources: orderFonts, Content: strings.Repeat(put(0, 20, 300, "Text"), many)}
+	doc, err := facts.Open(t.Context(), orderPDF([]pdftest.Page{page}, []pdftest.Element{tag("P", make([]int, many)...)}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := doc.ContentGeometry(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	if _, err := doc.ReplacementTexts(t.Context()); err != nil || time.Since(start) > 2*time.Second {
+		t.Errorf("%v after %s", err, time.Since(start))
 	}
 }
 
@@ -119,7 +211,7 @@ func TestReplacementTextLimits(t *testing.T) {
 		tags          []pdftest.Element
 	}{
 		{"shared", marks.String(), shared},
-		{"many words", put(0, 20, 300, words(20_000, "q%sz")), []pdftest.Element{{Role: "P", Entries: "/ActualText 9 0 R", Content: []int{0}}}},
+		{"many words", put(0, 20, 300, words(9_000, "q%sz")), []pdftest.Element{{Role: "P", Entries: "/ActualText 9 0 R", Content: []int{0}}}},
 	} {
 		doc, err := facts.Open(t.Context(), orderObjects(tt.content, tt.tags, long))
 		if err != nil {
@@ -138,8 +230,8 @@ func TestReplacementTextLimits(t *testing.T) {
 		if took > 10*time.Second {
 			t.Errorf("%s: took %s", tt.name, took)
 		}
-		if tt.name == "shared" && !hasCode(res, "replacement-text-limit") {
-			t.Errorf("%s: no limit in %+v", tt.name, res.Counts)
+		if !hasCode(res, "replacement-text-limit") || tt.name != "shared" && res.Counts.Passed > 0 {
+			t.Errorf("%s: %s %+v", tt.name, says(res), res.Counts)
 		}
 	}
 }
