@@ -2,6 +2,7 @@ package facts
 
 import (
 	"cmp"
+	"maps"
 
 	"ua1.dev/uacheck/internal/pdf"
 )
@@ -49,13 +50,32 @@ func (t *Tree) contentListing() *contentListing {
 	return l
 }
 
+// pageStreams is what the listing needs to know about the content of one page.
+type pageStreams struct {
+	only  pdf.Ref      // the stream, when the page has a single one
+	named map[int]bool // the identifiers that elements list with Stm in any stream of the page
+}
+
+func (l *contentListing) pageStreams(contents []pdf.Ref) pageStreams {
+	if len(contents) == 1 {
+		return pageStreams{contents[0], l.streams.marks[contents[0]]}
+	}
+	named, seen := map[int]bool{}, map[pdf.Ref]bool{}
+	for _, stream := range contents {
+		if !seen[stream] {
+			seen[stream] = true
+			maps.Copy(named, l.streams.marks[stream])
+		}
+	}
+	return pageStreams{named: named}
+}
+
 // lists says whether an element lists the content in the open sequences and forms of a page.
-// Contents are the streams of the page.
-func (l *contentListing) lists(page int, contents []pdf.Ref, stack []mcFrame, kind ContentLeafKind) (State, string) {
+func (l *contentListing) lists(page int, streams pageStreams, stack []mcFrame, kind ContentLeafKind) (State, string) {
 	why := l.streams.lost
 	for i := range stack {
 		f := &stack[i]
-		listed, doubt := l.frame(page, contents, f)
+		listed, doubt := l.frame(page, streams, f)
 		if listed && kind == ContentLeafText && f.repeats() {
 			listed, doubt = false, WhyRepeatedMCID
 		}
@@ -70,7 +90,7 @@ func (l *contentListing) lists(page int, contents []pdf.Ref, stack []mcFrame, ki
 	return Absent, ""
 }
 
-func (l *contentListing) frame(page int, contents []pdf.Ref, f *mcFrame) (listed bool, doubt string) {
+func (l *contentListing) frame(page int, streams pageStreams, f *mcFrame) (listed bool, doubt string) {
 	switch {
 	case f.assoc == Unknown:
 		return false, cmp.Or(f.assocWhy, WhyUnreadable)
@@ -80,20 +100,14 @@ func (l *contentListing) frame(page int, contents []pdf.Ref, f *mcFrame) (listed
 		return false, ""
 	case l.numbers[listedNumber{page: page, mcid: f.number}]:
 		return true, ""
+	case streams.only != (pdf.Ref{}) && l.numbers[listedNumber{page, streams.only, f.number}]:
+		return true, "" // Stm may name the content of the page too, although it need not (ISO 32000-1, Table 324)
+	case streams.named[f.number]:
+		return false, WhyStreamUnclear
+	case l.numbers[listedNumber{mcid: f.number}]:
+		return false, WhyNoPage
 	}
-	// Stm may name the content of the page too, although it need not (ISO 32000-1, Table 324).
-	for _, stream := range contents {
-		if len(contents) == 1 && l.numbers[listedNumber{page, stream, f.number}] {
-			return true, ""
-		}
-		if l.streams.marks[stream][f.number] {
-			doubt = WhyStreamUnclear
-		}
-	}
-	if doubt == "" && l.numbers[listedNumber{mcid: f.number}] {
-		doubt = WhyNoPage
-	}
-	return false, doubt
+	return false, ""
 }
 
 // repeats notes that the sequence has text, and reports whether an earlier one with the same

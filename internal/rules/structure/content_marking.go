@@ -331,6 +331,8 @@ func markingGapMessage(g facts.ContentMarkingGap, concern string) string {
 		msg = fmt.Sprintf("Page %d paints images or drawings that are marked for the structure tree, but no structure element refers to them. uacheck cannot tell whether they show anything, so it could not determine %s. If they show content, add them to the structure tree, and if not, mark them as artifacts.", g.Page, concern)
 	case facts.WhyRepeatedMCID:
 		msg = fmt.Sprintf("Page %d has several texts with the same marked-content identifier in one content stream, and a structure element refers to that identifier. It may mean only one of them, so uacheck could not determine %s. Give each of them an identifier of its own.", g.Page, concern)
+	case facts.WhyStreamUnclear:
+		msg = fmt.Sprintf("A structure element refers to marked content through Stm and names a content stream of page %d. It is not certain which content that is, so uacheck could not determine %s. For the content of a page, leave out Stm.", g.Page, concern)
 	case facts.WhyPartUnreadable:
 		msg = fmt.Sprintf("A referenced resource or XObject on page %d could not be read, so uacheck could not determine %s.", g.Page, concern)
 	default:

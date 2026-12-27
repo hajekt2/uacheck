@@ -285,7 +285,8 @@ type contentMarkingReader struct {
 	links *structureLinks // only for the content of appearances
 	// Only for the content of pages: what the elements list, and the streams of the page.
 	listing  *contentListing
-	contents []pdf.Ref
+	contents []pdf.Ref // the streams of the page
+	onPage   pageStreams
 	// What all contents that the reader reads share. Without choices nobody asks for them.
 	choices   *choices
 	looseLeft *int
@@ -889,6 +890,9 @@ func (r *contentMarkingReader) walkPage(pageNum int, pageRef pdf.Ref) {
 	}
 	if len(data) == 0 {
 		return
+	}
+	if r.listing != nil {
+		r.onPage = r.listing.pageStreams(r.contents)
 	}
 
 	resVal, resWhy := r.resourcesOf(pageRef, pdf.Ref{})
@@ -1643,7 +1647,7 @@ func stackOwners(stack []mcFrame) (hasArtifact, hasTagged bool, owner *mcFrame, 
 func (r *contentMarkingReader) checkLeaf(pageNum int, formRef *pdf.Ref, formOrd int, kind ContentLeafKind, stack []mcFrame) {
 	hasArt, hasTag, _, hasUnknownTag, unknownWhy := stackOwners(stack)
 	if hasTag && !hasArt && r.listing != nil {
-		listed, why := r.listing.lists(pageNum, r.contents, stack, kind)
+		listed, why := r.listing.lists(pageNum, r.onPage, stack, kind)
 		if listed == Absent && kind != ContentLeafText {
 			listed, why = Unknown, WhyUnlistedGraphics
 		}

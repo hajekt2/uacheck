@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"ua1.dev/uacheck/internal/pdftest"
 	"ua1.dev/uacheck/internal/rule"
@@ -157,6 +158,37 @@ func TestStreamsOfOnePage(t *testing.T) {
 		if got := codesOf(runAndValidate(t, structure.ContentTaggedOrArtifact, pdftest.SerializeWithInfo(objects, 5))); got != want {
 			t.Errorf("%q: got %s, want %s", kid, got, want)
 		}
+	}
+}
+
+// The work for one text does not grow with the number of streams of its page.
+func TestManyStreamsOfOnePage(t *testing.T) {
+	const many, deep = 10_000, 200
+	objects := pdftest.DocumentObjects([]pdftest.Page{{
+		Resources:   "/Font << /F 8 0 R >>",
+		Content:     strings.Repeat("/P << /MCID 1 >> BDC ", deep) + "BT /F 12 Tf " + strings.Repeat("(a) Tj ", many) + "ET " + strings.Repeat("EMC ", deep),
+		MoreContent: []string{" "},
+	}}, []pdftest.Element{{Role: "P", Content: []int{0, 1}}}, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
+	objects[10] = strings.Replace(objects[10], "/K [0 1 ", "/K [0 ", 1)
+	found := false
+	for i, object := range objects {
+		if at := strings.Index(object, "/Contents ["); at >= 0 {
+			end := at + strings.Index(object[at:], "]")
+			parts := strings.Split(strings.TrimSpace(object[at+len("/Contents ["):end]), " ")
+			second := strings.Join(parts[len(parts)-3:], " ") + " "
+			objects[i], found = object[:end]+" "+strings.Repeat(second, many)+object[end:], true
+		}
+	}
+	if !found {
+		t.Fatal("no page with several streams")
+	}
+	start := time.Now()
+	if got := codesOf(runAndValidate(t, structure.ContentTaggedOrArtifact, pdftest.SerializeWithInfo(objects, 5))); !strings.HasPrefix(got, "fail untagged-text") {
+		t.Errorf("got %s", got)
+	}
+	// It takes well under a second, and more than a minute when each text looks at each stream.
+	if took := time.Since(start); took > 20*time.Second {
+		t.Errorf("took %s", took)
 	}
 }
 
