@@ -23,7 +23,7 @@ func TestOptionalContentFindingsAndRepairs(t *testing.T) {
 		if ocProperties != "" {
 			objects[0] = strings.Replace(objects[0], "/MarkInfo << /Marked true >>", "/MarkInfo << /Marked true >> "+ocProperties, 1)
 		}
-		objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [] >>"
+		objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [11 0 R 12 0 R] >>"
 		objects = append(objects, extra...)
 		return pdftest.SerializeWithInfo(objects, 14)
 	}
@@ -164,7 +164,7 @@ func TestOptionalContentPDFDocEncodingNames(t *testing.T) {
 	file := func(ocProperties string) []byte {
 		objects := pdftest.CatalogObjects(pdftest.CatalogXMP)
 		objects[0] = strings.Replace(objects[0], "/MarkInfo << /Marked true >>", "/MarkInfo << /Marked true >> "+ocProperties, 1)
-		objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [] >>"
+		objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [11 0 R 12 0 R] >>"
 		return pdftest.SerializeWithInfo(objects, 14)
 	}
 

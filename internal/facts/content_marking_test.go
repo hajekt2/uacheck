@@ -693,7 +693,11 @@ func TestContentMarkingDeepParentChainDirectEntriesFast(t *testing.T) {
 		if i > 0 {
 			parentRef = 6 + i - 1
 		}
-		objs = append(objs, fmt.Sprintf("<< /Type /StructElem /S /Div /P %d 0 R >>", parentRef))
+		kids := "/K " + fmt.Sprintf("%d 0 R", 7+i)
+		if i == chainDepth-1 {
+			kids = "/K " + parentItems.String()
+		}
+		objs = append(objs, fmt.Sprintf("<< /Type /StructElem /S /Div /P %d 0 R %s >>", parentRef, kids))
 	}
 
 	doc, err := facts.Open(t.Context(), pdftest.Serialize(objs))

@@ -152,7 +152,11 @@ func (d *Document) ContentMarking(ctx context.Context) (*ContentMarking, error) 
 	if d.contentMarking != nil {
 		return d.contentMarking, nil
 	}
-	out, err := readContentMarking(ctx, d.PDF)
+	tree, err := d.Tree(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := readContentMarking(ctx, d.PDF, tree.contentListing())
 	if err != nil {
 		return nil, err
 	}
@@ -188,6 +192,7 @@ type mcFrame struct {
 	isArtifact bool
 	mcid       *int // set when BDC has integer MCID in page stream
 	inForm     bool
+	stream     pdf.Ref // the form that has the sequence, or the object that the frame stands for
 	assoc      State
 	assocWhy   string
 	elemRef    *pdf.Ref
@@ -196,6 +201,10 @@ type mcFrame struct {
 	number    int
 	numbered  bool
 	numberWhy string
+	// order counts the sequences of the stream, and withText has the first one with text for each
+	// number in it.
+	order    int
+	withText map[int]int
 }
 
 type cachedFormStream struct {
@@ -274,6 +283,10 @@ type contentMarkingReader struct {
 
 	parentIndex
 	links *structureLinks // only for the content of appearances
+	// Only for the content of pages: what the elements list, and the streams of the page.
+	listing  *contentListing
+	contents []pdf.Ref // the streams of the page
+	onPage   pageStreams
 	// What all contents that the reader reads share. Without choices nobody asks for them.
 	choices   *choices
 	looseLeft *int
@@ -356,8 +369,9 @@ func (r *contentMarkingReader) startPage() {
 	r.pageDroppedUntaggedGaps, r.pageDroppedArtifactGaps, r.pageDroppedTaggedGaps = nil, nil, nil
 }
 
-func readContentMarking(ctx context.Context, doc *pdf.Document) (*ContentMarking, error) {
+func readContentMarking(ctx context.Context, doc *pdf.Document, listing *contentListing) (*ContentMarking, error) {
 	r := newContentMarkingReader(ctx, doc, maxMarkingSteps)
+	r.listing = listing
 
 	if !r.pageTreeComplete() {
 		if err := r.stopped(); err != nil {
@@ -877,6 +891,9 @@ func (r *contentMarkingReader) walkPage(pageNum int, pageRef pdf.Ref) {
 	if len(data) == 0 {
 		return
 	}
+	if r.listing != nil {
+		r.onPage = r.listing.pageStreams(r.contents)
+	}
 
 	resVal, resWhy := r.resourcesOf(pageRef, pdf.Ref{})
 	pageRes := cachedResources{ofPage: true, id: idOf(resVal), dict: r.newDict(resVal), why: resWhy}
@@ -885,10 +902,12 @@ func (r *contentMarkingReader) walkPage(pageNum int, pageRef pdf.Ref) {
 }
 
 func (r *contentMarkingReader) readPageContents(contents value) ([]byte, string) {
+	r.contents = nil
 	if contents.Kind == "stream" {
 		if contents.ref == nil {
 			return nil, WhyUnreadable
 		}
+		r.contents = append(r.contents, *contents.ref)
 		return r.decodeStream(*contents.ref)
 	}
 	if len(contents.Array) == 0 {
@@ -899,6 +918,7 @@ func (r *contentMarkingReader) readPageContents(contents value) ([]byte, string)
 		if why != "" || v.Kind == "" || v.ref == nil {
 			return nil, cmp.Or(why, WhyWrongType)
 		}
+		r.contents = append(r.contents, *v.ref)
 		return r.decodeStream(*v.ref)
 	}
 	var buf bytes.Buffer
@@ -910,6 +930,7 @@ func (r *contentMarkingReader) readPageContents(contents value) ([]byte, string)
 		if why != "" || v.Kind == "" || v.ref == nil {
 			return nil, cmp.Or(why, WhyWrongType)
 		}
+		r.contents = append(r.contents, *v.ref)
 		part, pWhy := r.decodeStream(*v.ref)
 		if pWhy != "" {
 			return nil, pWhy
@@ -1013,6 +1034,8 @@ func (r *contentMarkingReader) scanStream(
 	inPath := false
 	inlineState := 0 // 0=none, 1=after BI, 2=after ID
 	compatDepth := 0
+	var order int
+	withText := map[int]int{}
 
 	for r.stopped() == nil && !r.budgetHit {
 		op, operands, more, err := scanner.Next()
@@ -1206,7 +1229,10 @@ func (r *contentMarkingReader) scanStream(
 			if formRef != nil {
 				r.links.mark(*formRef, &frame)
 				r.out.forms.mark(*formRef, frame, r.looseLeft)
+				frame.stream = *formRef
 			}
+			order++
+			frame.order, frame.withText = order, withText
 			*stack = append(*stack, frame)
 			r.checkMarkedStart(pageNum, formRef, formOrd, *stack)
 
@@ -1483,7 +1509,7 @@ func (r *contentMarkingReader) invokeXObject(
 		switch objAssoc.state {
 		case Present:
 			// Image XObject is tagged as a whole via StructParent (ISO 32000-1 Table 89 & 14.7.4.4).
-			r.out.LeavesPassed++
+			r.checkLeaf(pageNum, curFormRef, curFormOrd, ContentLeafImage, append(*stack, mcFrame{assoc: Present, stream: xobjRef}))
 			if hasArt {
 				r.recordTaggedInArtifact(TaggedInArtifact{
 					Page:        pageNum,
@@ -1566,6 +1592,7 @@ func (r *contentMarkingReader) invokeXObject(
 			}
 			*stack = append(*stack, mcFrame{
 				inForm:  true,
+				stream:  xobjRef,
 				assoc:   Present,
 				elemRef: objAssoc.elemRef,
 			})
@@ -1619,6 +1646,13 @@ func stackOwners(stack []mcFrame) (hasArtifact, hasTagged bool, owner *mcFrame, 
 
 func (r *contentMarkingReader) checkLeaf(pageNum int, formRef *pdf.Ref, formOrd int, kind ContentLeafKind, stack []mcFrame) {
 	hasArt, hasTag, _, hasUnknownTag, unknownWhy := stackOwners(stack)
+	if hasTag && !hasArt && r.listing != nil {
+		listed, why := r.listing.lists(pageNum, r.onPage, stack, kind)
+		if listed == Absent && kind != ContentLeafText {
+			listed, why = Unknown, WhyUnlistedGraphics
+		}
+		hasTag, hasUnknownTag, unknownWhy = listed == Present, listed == Unknown, why
+	}
 	if hasArt || hasTag {
 		r.out.LeavesPassed++
 		return

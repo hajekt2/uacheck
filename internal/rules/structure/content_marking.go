@@ -21,7 +21,8 @@ const (
 // every piece of real content (text-showing, painted path, image, inline image,
 // or shading operator) in a page content stream or invoked Form XObject must
 // belong to the structure tree or be enclosed in an Artifact marked-content
-// sequence.
+// sequence. Content belongs to the structure tree when an element refers to it
+// (ISO 32000-1, 14.7.4). An entry in the parent tree alone is not enough.
 func ContentTaggedOrArtifact(ctx context.Context, doc *facts.Document) (rule.Result, error) {
 	cm, err := doc.ContentMarking(ctx)
 	if err != nil {
@@ -326,6 +327,12 @@ func markingGapMessage(g facts.ContentMarkingGap, concern string) string {
 		msg = fmt.Sprintf("A Form XObject referenced on page %d invokes itself recursively, so uacheck could not determine %s.", g.Page, concern)
 	case facts.WhyXObjectUnsupported:
 		msg = fmt.Sprintf("Page %d invokes an XObject with an unsupported Subtype, so uacheck could not determine %s.", g.Page, concern)
+	case facts.WhyUnlistedGraphics:
+		msg = fmt.Sprintf("Page %d paints images or drawings that are marked for the structure tree, but no structure element refers to them. uacheck cannot tell whether they show anything, so it could not determine %s. If they show content, add them to the structure tree, and if not, mark them as artifacts.", g.Page, concern)
+	case facts.WhyRepeatedMCID:
+		msg = fmt.Sprintf("Page %d has several texts with the same marked-content identifier in one content stream, and a structure element refers to that identifier. It may mean only one of them, so uacheck could not determine %s. Give each of them an identifier of its own.", g.Page, concern)
+	case facts.WhyStreamUnclear:
+		msg = fmt.Sprintf("A structure element refers to marked content through Stm and names a content stream of page %d. It is not certain which content that is, so uacheck could not determine %s. For the content of a page, leave out Stm.", g.Page, concern)
 	case facts.WhyPartUnreadable:
 		msg = fmt.Sprintf("A referenced resource or XObject on page %d could not be read, so uacheck could not determine %s.", g.Page, concern)
 	default:
@@ -377,9 +384,9 @@ func untaggedMessage(item facts.UntaggedContent) string {
 		singular, plural = "A shading", "shadings"
 	}
 	if item.Count == 1 {
-		return fmt.Sprintf("%s on %s is neither tagged as real content nor marked as an artifact. Tag meaningful content in the structure tree, or enclose decorative content in an Artifact marked-content sequence.", singular, place)
+		return fmt.Sprintf("%s on %s is neither tagged as real content nor marked as an artifact. Refer to meaningful content from a structure element, or enclose decorative content in an Artifact marked-content sequence.", singular, place)
 	}
-	return fmt.Sprintf("%d %s on %s are neither tagged as real content nor marked as artifacts. Tag meaningful content in the structure tree, or enclose decorative content in an Artifact marked-content sequence.", item.Count, plural, place)
+	return fmt.Sprintf("%d %s on %s are neither tagged as real content nor marked as artifacts. Refer to meaningful content from a structure element, or enclose decorative content in an Artifact marked-content sequence.", item.Count, plural, place)
 }
 
 func artifactInTaggedMessage(item facts.ArtifactInTagged) string {
