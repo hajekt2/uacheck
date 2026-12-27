@@ -32,4 +32,4 @@ jobs:
           version=v0.7.0-0.dev.0.20261009230814-452d5bb86b45
           go install honnef.co/go/tools/cmd/staticcheck@"$version"
       - name: Check
-        run: make check
+        run: make check TEST_PROCS="$(nproc)" # More would let page rendering run into its time limit.
