@@ -70,7 +70,8 @@ func ReadWithLimits(ctx context.Context, data []byte, limits Limits) (*Document,
 		refusedStreams:          map[Ref]int64{},
 		refusedLimitStreams:     map[Ref]int64{},
 		syntaxCache:             &syntaxObjectCache{values: make(map[Ref]syntaxCacheEntry)},
-		objectStreamPrologCache: &objectStreamPrologCache{values: make(map[int][]byte)}}
+		objectStreamPrologCache: &objectStreamPrologCache{values: make(map[int][]byte)},
+		decoded:                 &decodedStreams{values: make(map[Ref]decodedStream)}}
 	w := &walker{ctx: ctx, cpu: cpu, limits: limits, checkInput: data, doc: doc, pages: map[Ref]bool{}, active: map[Ref]bool{}}
 	if cpu.Encrypt != nil {
 		encryptionWalker := *w

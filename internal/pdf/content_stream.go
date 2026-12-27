@@ -121,37 +121,53 @@ func (w *walker) boundedStreamBytes(ref Ref, v SyntaxValue) ([]byte, bool, error
 	return bytes.Clone(decoded), true, nil
 }
 
-// Shared with content observation so source checks spend its cumulative budget.
+// contentStreamBytes decodes a stream for a reader, which pays for it from its own
+// budgets, also when the bytes are kept from another reader. They must not be modified.
 func (w *walker) contentStreamBytes(ref Ref, v SyntaxValue) ([]byte, bool, error) {
+	if data, ok := w.kept(ref); ok {
+		return data, true, nil
+	}
+	m := w.measure()
+	data, sd, err := w.decodeStream(ref, v)
+	metered := w.metered
+	cost := m.cost()
+	if sd != nil && (metered || w.work.stopped == nil) {
+		w.keep(ref, sd, data, cost)
+	}
+	return data, sd != nil, err
+}
+
+// decodeStream returns no dictionary when the stream is not decoded.
+func (w *walker) decodeStream(ref Ref, v SyntaxValue) ([]byte, *types.StreamDict, error) {
 	sd, _, _, err := w.provenStream(ref, v)
 	if err != nil || sd == nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 	for i, f := range sd.FilterPipeline {
 		switch f.Name {
 		case "FlateDecode", "LZWDecode", "ASCIIHexDecode", "ASCII85Decode", "RunLengthDecode":
 		case "Crypt":
 			if i != 0 || !w.effectiveCryptFilterSupported(f, ref, 0) {
-				return nil, false, nil
+				return nil, nil, nil
 			}
 		default:
-			return nil, false, nil
+			return nil, nil, nil
 		}
 	}
 	limit := w.limits.Bytes
 	if int64(len(sd.Raw)) > limit || int64(len(sd.Content)) > limit {
-		return nil, false, nil
+		return nil, nil, nil
 	}
 	if limit <= w.doc.refusedStreams[ref] {
 		w.spendRefused(ref, sd, limit)
 		if limit <= w.doc.refusedLimitStreams[ref] {
-			return nil, false, limitError("PDF stream byte limit exceeded")
+			return nil, nil, limitError("PDF stream byte limit exceeded")
 		}
-		return nil, false, nil
+		return nil, nil, nil
 	}
 	decoded, err := sd.DecodeLengthWithLimit(-1, limit)
 	if stopped := w.ctx.Err(); stopped != nil {
-		return nil, false, stopped
+		return nil, nil, stopped
 	}
 	length := int64(len(decoded))
 	if err != nil || length > limit {
@@ -159,12 +175,12 @@ func (w *walker) contentStreamBytes(ref Ref, v SyntaxValue) ([]byte, bool, error
 		w.spendRefused(ref, sd, limit)
 		if err == nil || errors.Is(err, filter.ErrDecodeLimitExceeded) {
 			w.doc.refusedLimitStreams[ref] = limit
-			return nil, false, limitError("PDF stream byte limit exceeded")
+			return nil, nil, limitError("PDF stream byte limit exceeded")
 		}
-		return nil, false, err
+		return nil, nil, err
 	}
 	_ = w.spend(decodeSteps(sd, length, limit)) // whoever reads on finds out
-	return bytes.Clone(decoded), true, nil
+	return bytes.Clone(decoded), sd, nil
 }
 
 // provenStream returns the parser's stream together with its bytes as the file

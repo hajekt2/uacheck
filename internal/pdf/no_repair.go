@@ -111,6 +111,7 @@ func (d *Document) VerifyNoRepair(ctx context.Context) error {
 	d.structureSyntax, d.Structure = nil, nil
 	d.contentReads = nil
 	w.doc.forgetSyntaxCosts()
+	w.doc.decoded.forget()
 	clear(w.doc.refusedStreams)
 	clear(w.doc.refusedLimitStreams)
 	d.Content, d.Navigation, d.ContentObservation = nil, nil, nil
