@@ -194,9 +194,6 @@ func (t *textContrast) with(pixel [3]uint8) float64 {
 	return t.ratio
 }
 
-// The results of a site, which are shared because there are nine for each glyph.
-var siteMeets, siteFails = new(true), new(false)
-
 // sampleSites samples the nine grid sites of one glyph box over bm. It returns
 // ok=false when any coordinate, colour channel, or computed ratio is non-finite.
 func sampleSites(
@@ -228,10 +225,7 @@ func sampleSites(
 		if !isFinite(ratio) {
 			return glyphSample{}, false
 		}
-		out.sites[index] = siteFails
-		if ratio >= text.required {
-			out.sites[index] = siteMeets
-		}
+		out.sites[index] = new(ratio >= text.required)
 		if !out.hasWorst || ratio < out.worstRatio {
 			out.worstRatio = ratio
 			out.worstBg = pixel

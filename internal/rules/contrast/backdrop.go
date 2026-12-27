@@ -1,6 +1,7 @@
 package contrast
 
 import (
+	"context"
 	"math"
 
 	"ua1.dev/uacheck/internal/pdf"
@@ -11,6 +12,17 @@ import (
 // notes where each of them can leave a mark. A backdrop is the image that follows from
 // this: white where nothing paints, the colour of a plain box well inside it, and doubt
 // everywhere else. The page is drawn when a pixel in doubt can change an answer.
+//
+// This relies on how the renderer rounds and clips. Each assumption has a case of
+// TestBackdropEqualsRenderedPage, which has to pass with a new version of the renderer:
+//
+//   - paintMargin, lineMargin and the reach of a line in finish: "mixed"
+//   - a clip can be left out for an object that fits into it (newBackdrop): "inside a clip"
+//   - a clip without an area can paint nothing (finish): "clip without an area"
+//   - the pixels of a box (wholePixels), and a flat box as a line (filledRange): "boxes under a scale"
+//   - numbers above 32 bits are read as others (fits), and far shifts lose precision (place): "large numbers"
+//   - roundingError at the largest page coordinates: "far from the origin"
+//   - the rounding of colours (setFill): "mixed"
 
 const (
 	// maxPaints bounds the areas noted for a page, and maxPaintedCells the work to put
@@ -29,7 +41,8 @@ const (
 	roundingError = 0.01
 )
 
-// everywhere is larger than any page that has a backdrop.
+// everywhere is larger than any page that has a backdrop: pixelExtent allows no page box
+// that is farther from the origin than 14400.
 var everywhere = rect{left: -maxCoordinate, top: -maxCoordinate, right: maxCoordinate, bottom: maxCoordinate}
 
 func (a rect) intersect(b rect) rect {
@@ -96,7 +109,7 @@ func (s *paintState) setParameters(dict pdf.SyntaxValue) bool {
 		switch key {
 		case "Type", "OP", "op", "OPM", "ca", "CA", "BM", "SMask", "AIS", "SA", "SM", "FL", "RI", "LC", "LJ", "D", "Font":
 		case "LW", "ML":
-			if !isSyntaxNumber(value) {
+			if !isSyntaxNumber(value) || !fits(value) {
 				return false
 			}
 			if key == "LW" {
@@ -167,6 +180,21 @@ func (n *backdropNotes) save(s *paintState, depth int) *paintState {
 	next := *s
 	return &next
 }
+
+// fits reports whether the renderer reads the number as it is. It keeps the low 32 bits of
+// a larger whole number, or none of them.
+func fits(number pdf.SyntaxValue) bool { return math.Abs(syntaxNumber(number)) < math.MaxInt32 }
+
+// numbers looks at the operands of an operator.
+func (n *backdropNotes) numbers(operands []pdf.SyntaxValue) {
+	for _, operand := range operands {
+		n.lost = n.lost || isSyntaxNumber(operand) && !fits(operand)
+	}
+}
+
+// place looks at a new matrix. A shift that is far away loses precision, also when a later
+// one moves it back.
+func (n *backdropNotes) place(m matrix) { n.point(m, 0, 0) }
 
 // point moves a point to the page. The backdrop is lost when it is too far away.
 func (n *backdropNotes) point(m matrix, x, y float64) [2]float64 {
@@ -275,7 +303,7 @@ func (n *backdropNotes) finish(operator string, s *paintState, m matrix, optiona
 			} else if min(width, height) > 0 || !upright(m) {
 				reach *= math.Sqrt2 // for the corners of its ends
 			}
-			n.add(paint{area: edge.grow(reach), clip: s.clip, margin: margin})
+			n.add(paint{area: edge.grow(reach), clip: s.clip.grow(reach), margin: margin})
 		}
 	}
 	if !clip {
@@ -290,6 +318,8 @@ func (n *backdropNotes) finish(operator string, s *paintState, m matrix, optiona
 	if len(o.edges) > 0 {
 		s.clip = s.clip.intersect(area)
 	}
+	// The renderer paints nothing through some clips without an area.
+	s.exact = s.exact && min(s.clip.right-s.clip.left, s.clip.bottom-s.clip.top) >= 1
 }
 
 // image notes the unit square, where images are drawn.
@@ -322,8 +352,8 @@ func (b *backdrop) RGB(x, y int) (red, green, blue uint8) {
 }
 
 // newBackdrop puts the paints into an image of the visible page box, in their order. It
-// returns nil when that is too much work.
-func newBackdrop(paints []paint, box rect, size blankBitmap) *backdrop {
+// returns nil when that is too much work or takes too long.
+func newBackdrop(ctx context.Context, paints []paint, box rect, size blankBitmap) *backdrop {
 	b := &backdrop{
 		width: size.width, height: size.height,
 		cells:   make([]uint8, size.width*size.height),
@@ -355,12 +385,17 @@ func newBackdrop(paints []paint, box rect, size blankBitmap) *backdrop {
 		return true
 	}
 	for _, p := range paints {
+		if ctx.Err() != nil {
+			return nil
+		}
 		area, clip := pixels(p.area), pixels(p.clip)
 		all, sure := cellsTouched(area.grow(p.margin)), cellsTouched(area.grow(-p.margin-1))
 		if p.box {
 			all, sure = cellsFilled(area)
 		}
-		if !fill(all.intersect(cellsTouched(clip.grow(roundingError))), doubt) {
+		// The renderer leaves out a rectangular clip when the object fits into it, so what it
+		// paints outside the object can also be outside the clip.
+		if !fill(all.intersect(cellsTouched(clip.grow(p.margin))), doubt) {
 			return nil
 		}
 		if !p.known {
@@ -397,11 +432,13 @@ func filledRange(low, high float64) (first, end, sureFirst, sureEnd int) {
 	if high-low < 2*roundingError { // It can be drawn as a line instead.
 		return int(math.Floor(low)) - paintMargin, int(math.Ceil(high)) + paintMargin, 0, 0
 	}
-	first, end = wholePixels(low, high)
-	sureFirst, sureEnd = first, end
+	first, end, sureFirst, sureEnd = math.MaxInt, math.MinInt, math.MinInt, math.MaxInt
 	for _, off := range [][2]float64{{-1, -1}, {-1, 1}, {1, -1}, {1, 1}} {
-		from, to := wholePixels(low+off[0]*roundingError, high+off[1]*roundingError)
+		low, high := low+off[0]*roundingError, high+off[1]*roundingError
+		from, to := wholePixels(low, high, high-low+roundingError)
 		first, end = min(first, from), max(end, to)
+		// The length can round to a pixel less than the ends do.
+		from, to = wholePixels(low, high, high-low-roundingError)
 		sureFirst, sureEnd = max(sureFirst, from), min(sureEnd, to)
 	}
 	return first, end, sureFirst, sureEnd
@@ -409,9 +446,9 @@ func filledRange(low, high float64) (first, end, sureFirst, sureEnd int) {
 
 // wholePixels is the rule of the renderer for the sides of a box: as many pixels as the
 // length rounded up, at the end that has more of the box.
-func wholePixels(low, high float64) (first, end int) {
+func wholePixels(low, high, length float64) (first, end int) {
 	from, to := math.Floor(low), math.Ceil(high)
-	if length := max(math.Ceil(high-low), 1); to-from >= length+1 {
+	if to-from >= max(math.Ceil(length), 1)+1 {
 		if low-from > to-high {
 			from++
 		} else {
@@ -455,7 +492,7 @@ func (b *backdrop) decides(runs []pdfRun, origin pageOrigin, strict bool) bool {
 			}
 			for i := range doubts {
 				if doubts[i] {
-					sample.sites[i] = siteFails
+					sample.sites[i] = new(false)
 				}
 			}
 			if !proportionContinues(sample.sites[:]) {

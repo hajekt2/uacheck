@@ -351,7 +351,7 @@ func (r *pageReader) projectPage(
 		}
 		if knowable && notes != nil && !notes.lost && margin > 0 {
 			if size, known := r.blankPageBitmap(dict, chain, boxes); known {
-				if b := newBackdrop(notes.paints, rectangle, size); b != nil && b.decides(runs, projection.origin, r.simpleSource) {
+				if b := newBackdrop(ctx, notes.paints, rectangle, size); b != nil && b.decides(runs, projection.origin, r.simpleSource) {
 					return b, ""
 				}
 			}

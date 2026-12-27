@@ -424,6 +424,7 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 		if row.newState != 0 {
 			opState = row.newState
 		}
+		w.notes.numbers(operands)
 
 		switch operator {
 		case "q":
@@ -441,6 +442,7 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 				return nil, "cm-operands"
 			}
 			state.ctm = matrixMul(m, state.ctm)
+			w.notes.place(state.ctm)
 		case "re", "m", "l", "c", "v", "y", "h":
 			path.add(operator, operands, state.ctm)
 			w.notes.construct(operator, operands, state.ctm)
@@ -463,7 +465,7 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 		case "M":
 			state.paint.miter = syntaxNumber(operands[0])
 		case "sh":
-			w.notes.add(paint{area: everywhere, clip: state.paint.clip})
+			w.notes.add(paint{area: everywhere, clip: state.paint.clip, margin: roundingError})
 		case "BT":
 			inText = true
 			state.tm, state.tlm = matrixIdentity(), matrixIdentity()
@@ -784,7 +786,9 @@ func (w *walker) invoke(holder *contentHolder, state textState, name string, dep
 		if !ok {
 			return nil, "form-matrix"
 		}
+		w.notes.numbers(mVal.Array)
 		formState.ctm = matrixMul(composed, state.ctm)
+		w.notes.place(formState.ctm)
 	} else if err != nil {
 		return nil, "form-matrix"
 	}
