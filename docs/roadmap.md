@@ -178,13 +178,14 @@ Files that should pass:
   238 documents gets another answer than in `plain`.
 - The defect set shows which conditions uacheck covers. It does not show how often it is right about real documents.
 
-**Reading order.** `blocks-read-top-down`, `lines-read-top-down` and `structure-elements-listed-once` give advice
-and change no result:
+**Reading order.** Five rules give advice and change no result: `blocks-read-top-down`, `lines-read-top-down`,
+`table-cells-read-in-order`, `list-label-is-label` and `structure-elements-listed-once`. Measured on 2026-12-27 after
+v0.2.0:
 
 | Set | Files with advice | What it is about |
 | --- | --- | --- |
-| Defect set, layout `plain`, all 238 files | 62 | The page and the tags do have another order. The nested list stands below the third item and is tagged in the second, or the letter lists a phrase before the start of its sentence. |
-| PDF/UA-1 test corpus | 0 | |
+| Defect set, layout `plain`, all 238 files | 63 | The page and the tags do have another order. The nested list stands below the third item and is tagged in the second, or the letter lists a phrase before the start of its sentence. |
+| PDF/UA-1 test corpus | 1 of 297 | A header row whose cells are tagged in another order than they stand in. |
 | PDF/UA reference suite | 2 of 10 | 4 places that need no change: a term explained in the margin, a figure read after the text that names it, an introduction in a box, and the caption of a picture beside it. |
 
 **Replacement texts.** `replacement-text-matches-page` came after v0.2.0. It gives advice and changes no result:

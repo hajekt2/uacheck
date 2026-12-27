@@ -347,6 +347,14 @@ func TestLinesReadTopDown(t *testing.T) {
 			want: "warn text-read-backwards /Document[1]/P[1]"},
 		{name: "back to a word in the middle", content: put(0, 20, 300, "one") + put(1, 100, 300, "three") + put(2, 60, 300, "two") + put(3, 20, 280, "The next line"), tags: []pdftest.Element{tag("P", 0, 1, 2, 3)},
 			want: "warn text-read-backwards /Document[1]/P[1]"},
+		{name: "amounts of one line", content: put(0, 20, 300, "12.50") + put(1, 60, 300, "13.75"), tags: []pdftest.Element{tag("P", 1, 0)}, want: "warn text-read-backwards /Document[1]/P[1]"},
+		{name: "table cell", content: lines, tags: []pdftest.Element{group("Table", group("TR", tag("TD", 1, 0)))}, want: "warn text-read-backwards /Document[1]/Table[1]/TR[1]/TD[1]"},
+		{name: "paragraph in a table cell", content: lines, tags: []pdftest.Element{group("Table", group("TR", group("TD", tag("P", 1, 0))))}, want: "warn text-read-backwards /Document[1]/Table[1]/TR[1]/TD[1]/P[1]"},
+		{name: "caption and note", content: lines + put(3, 20, 200, "A note") + put(4, 20, 188, "goes on"), tags: []pdftest.Element{tag("Caption", 1, 0), tag("Note", 4, 3)},
+			want: "warn text-read-backwards /Document[1]/Caption[1], text-read-backwards /Document[1]/Note[1]"},
+		{name: "beside a replaced part", content: lines, tags: []pdftest.Element{group("P", tag("Span", 1), pdftest.Element{Role: "Span", Entries: "/ActualText (Third)", Content: []int{2}}, tag("Span", 0))}, want: "warn text-read-backwards /Document[1]/P[1]"},
+		{name: "rest of a line read later", content: put(0, 20, 300, "The first half") + put(1, 20, 288, "is short") + put(2, 95, 300, "of the line"), tags: []pdftest.Element{tag("P", 0, 1, 2)},
+			want: "warn text-read-backwards /Document[1]/P[1]"},
 
 		// Silent on purpose.
 		{name: "raised letters", content: put(0, 20, 300, "The 1") + put(1, 48, 304, "st") + put(2, 60, 300, "line"), tags: []pdftest.Element{tag("P", 0, 1, 2)}, want: "not_applicable"},
@@ -354,7 +362,11 @@ func TestLinesReadTopDown(t *testing.T) {
 		{name: "mark of a note", content: lines + put(3, 20, 312, "2"), tags: []pdftest.Element{tag("P", 0, 1, 2, 3)}, want: "pass"},
 		{name: "two columns", content: put(0, 20, 300, "Left one") + put(1, 20, 200, "Left two") + put(2, 160, 300, "Right one"), tags: []pdftest.Element{tag("P", 0, 1, 2)}, want: "pass"},
 		{name: "replaced", content: lines, tags: []pdftest.Element{{Role: "P", Entries: "/ActualText (All of the text)", Content: []int{1, 0}}}, want: "not_applicable"},
-		{name: "table", content: lines, tags: []pdftest.Element{group("Table", group("TR", tag("TD", 1, 0)))}, want: "not_applicable"},
+		{name: "part of it replaced", content: lines + put(3, 20, 264, "and the rest"), tags: []pdftest.Element{group("P", tag("Span", 0), pdftest.Element{Role: "Span", Entries: "/ActualText (Both)", Content: []int{2, 1}}, tag("Span", 3))}, want: "pass"},
+		{name: "large first letter", content: marked(0, "BT /F 30 Tf 20 280 Td (T) Tj ET") + put(1, 40, 300, "he first line of the text") + put(2, 40, 288, "and the second line"), tags: []pdftest.Element{tag("P", 0, 1, 2)}, want: "pass"},
+		{name: "large bullets first", content: marked(0, "BT /F 24 Tf 20 288 Td (-) Tj ET") + put(1, 40, 300, "The first line of the text") + put(2, 40, 288, "and the second line"), tags: []pdftest.Element{tag("P", 0, 1, 2)}, want: "pass"},
+		{name: "raised number in a line", content: put(0, 20, 300, "The first half") + marked(1, "BT /F 5 Tf 76 306 Td (12) Tj ET") + put(2, 83, 300, "and the rest") + put(3, 20, 288, "Next line"), tags: []pdftest.Element{tag("P", 0, 1, 2, 3)}, want: "pass"},
+		{name: "table with columns in a cell", content: put(0, 20, 300, "Left one") + put(1, 20, 288, "Left two") + put(2, 160, 300, "Right one"), tags: []pdftest.Element{group("Table", group("TR", tag("TD", 0, 1, 2)))}, want: "pass"},
 		{name: "one line of text", content: lines, tags: []pdftest.Element{tag("P", 0)}, want: "not_applicable"},
 		{name: "partly turned", content: lines + marked(3, "BT /F 10 Tf 0 1 -1 0 10 200 Tm (Turned) Tj ET"), tags: []pdftest.Element{tag("P", 1, 0, 3)}, want: "not_applicable"},
 
@@ -382,7 +394,7 @@ func TestVerticalTextHasNoOrder(t *testing.T) {
 
 // Text that is written from right to left is not judged, and neither is a tree with a lost part.
 func TestReadingOrderWithoutAnAnswer(t *testing.T) {
-	hebrew := "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Differences [65 /afii57664 /afii57665] >> >>"
+	hebrew := "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Differences [65 /uni05D0 /uni05D1] >> >>"
 	for _, check := range []func(context.Context, *facts.Document) (rule.Result, error){quality.BlocksReadTopDown, quality.LinesReadTopDown} {
 		page := pdftest.Page{Resources: orderFonts, Content: put(0, 20, 300, "AB") + put(1, 20, 200, "AB")}
 		res := runQualityRule(t, check, pdftest.Document([]pdftest.Page{page}, []pdftest.Element{tag("P", 1), tag("P", 0)}, hebrew))
@@ -392,6 +404,173 @@ func TestReadingOrderWithoutAnAnswer(t *testing.T) {
 		res = runQualityRule(t, check, orderPDF([]pdftest.Page{page}, []pdftest.Element{{Role: "P", Entries: "/K [] /K []"}}))
 		if res.Outcome != rule.OutcomeUndecided {
 			t.Errorf("lost part: %s", says(res))
+		}
+	}
+}
+
+// Reading goes from a later page back to a block in the text of an earlier one.
+func TestBlocksReadFromALaterPage(t *testing.T) {
+	text := put(0, 20, 300, "First text") + put(1, 20, 280, "Second text") + put(2, 20, 120, "Text alone") + put(3, 220, 300, "Margin")
+	on := func(role string, page int, content ...int) pdftest.Element {
+		return pdftest.Element{Role: role, Page: page, Content: content}
+	}
+	for _, tt := range []struct {
+		name, entries string
+		tags          []pdftest.Element
+		want          string
+	}{
+		{"in order", "", []pdftest.Element{on("P", 0, 0), on("P", 0, 1), on("P", 1, 0), on("P", 1, 1)}, "pass"},
+		{"last block of a page too late", "", []pdftest.Element{on("P", 0, 0), on("P", 1, 0), on("P", 0, 1), on("P", 1, 1)}, "warn read-after-later-page /P[3]"},
+		{"first page last", "", []pdftest.Element{on("P", 1, 0), on("P", 1, 1), on("P", 0, 0), on("P", 0, 1)}, "warn read-after-later-page /P[3]"},
+		// Silent on purpose.
+		{"after a box on its own", "", []pdftest.Element{on("P", 0, 0), on("H2", 1, 3), on("P", 0, 1), on("P", 1, 0), on("P", 1, 1)}, "pass"},
+		{"after a box and a note", "", []pdftest.Element{on("P", 0, 0), on("H2", 1, 3), on("Note", 0, 2), on("P", 0, 1), on("P", 1, 0)}, "pass"},
+		{"box on its own", "", []pdftest.Element{on("P", 0, 0), on("P", 0, 1), on("P", 1, 0), on("P", 0, 2)}, "pass"},
+		{"caption", "", []pdftest.Element{on("P", 0, 0), on("P", 1, 0), on("Caption", 0, 1), on("P", 1, 1)}, "pass"},
+		{"wide sheet", "/MediaBox [0 0 500 400]", []pdftest.Element{on("P", 0, 0), on("P", 1, 0), on("P", 0, 1), on("P", 1, 1)}, "pass"},
+		{"table over two pages", "", []pdftest.Element{group("Table", group("TR", on("TD", 1, 0), on("TD", 0, 1))), on("P", 1, 1)}, "pass"},
+	} {
+		page := pdftest.Page{Entries: tt.entries, Resources: orderFonts, Content: text}
+		if got := says(runQualityRule(t, quality.BlocksReadTopDown, orderPDF([]pdftest.Page{page, page}, tt.tags))); got != tt.want {
+			t.Errorf("%s: got %s, want %s", tt.name, got, tt.want)
+		}
+	}
+}
+
+func TestTableCellsReadInOrder(t *testing.T) {
+	cells := put(0, 20, 300, "Upper left") + put(1, 120, 300, "Upper right") + put(2, 20, 280, "Lower left") + put(3, 120, 280, "Lower right")
+	table := func(rows ...pdftest.Element) []pdftest.Element { return []pdftest.Element{group("Table", rows...)} }
+	const place = "/Document[1]/Table[1]"
+	for _, tt := range []orderTest{
+		{name: "in order", content: cells, tags: table(group("TR", tag("TH", 0), tag("TH", 1)), group("TR", tag("TD", 2), tag("TD", 3))), want: "pass"},
+		{name: "cells exchanged", content: cells, tags: table(group("TR", tag("TH", 1), tag("TH", 0)), group("TR", tag("TD", 2), tag("TD", 3))), want: "warn cell-read-too-late " + place + "/TR[1]/TH[2]"},
+		{name: "header cell in the middle", content: cells + put(4, 220, 300, "Last"), tags: table(group("TR", tag("TH", 1), tag("TD", 0), tag("TD", 4))), want: "warn cell-read-too-late " + place + "/TR[1]/TD[1]"},
+		{name: "rows exchanged around a table in a cell", content: cells + put(4, 220, 280, "Nested"), tags: table(group("TR", tag("TD", 2), group("TD", tag("P", 3), group("Table", group("TR", tag("TD", 4))))), group("TR", tag("TD", 0), tag("TD", 1))), want: "warn row-read-too-late " + place + "/TR[2]"},
+		{name: "paragraphs in cells", content: cells, tags: table(group("TR", group("TD", tag("P", 1)), group("TD", tag("P", 0)))), want: "warn cell-read-too-late " + place + "/TR[1]/TD[2]"},
+		{name: "two rows in one", content: cells, tags: table(group("TR", tag("TD", 0), tag("TD", 1), tag("TD", 2), tag("TD", 3))), want: "warn cell-read-too-late " + place + "/TR[1]/TD[3]"},
+		{name: "rows exchanged", content: cells, tags: table(group("TR", tag("TD", 2), tag("TD", 3)), group("TR", tag("TD", 0), tag("TD", 1))), want: "warn row-read-too-late " + place + "/TR[2]"},
+		{name: "rows exchanged in a body", content: cells, tags: table(group("TBody", group("TR", tag("TD", 2)), group("TR", tag("TD", 0)))), want: "warn row-read-too-late " + place + "/TBody[1]/TR[2]"},
+
+		// Silent on purpose.
+		{name: "cells at different heights", content: put(0, 20, 290, "In the middle") + put(1, 120, 300, "Upper line") + put(2, 200, 280, "Lower line"), tags: table(group("TR", tag("TH", 0), tag("TD", 1), tag("TD", 2))), want: "pass"},
+		{name: "table in a cell", content: cells, tags: table(group("TR", group("TD", group("Table", group("TR", tag("TD", 0), tag("TD", 1)))), tag("TD", 2))), want: "pass"},
+		{name: "two tables", content: cells, tags: append(table(group("TR", tag("TD", 2))), table(group("TR", tag("TD", 0)))...), want: "not_applicable"},
+		{name: "turned text", content: cells + marked(4, "BT /F 10 Tf 0 1 -1 0 10 280 Tm (Turned) Tj ET"), tags: table(group("TR", tag("TD", 1), tag("TH", 4), tag("TD", 0))), want: "not_applicable"},
+		{name: "only turned text", content: marked(4, "BT /F 10 Tf 0 1 -1 0 10 280 Tm (Turned) Tj ET"), tags: table(group("TR", tag("TD", 4))), want: "not_applicable"},
+		{name: "content that is not there", content: cells, tags: table(group("TR", tag("TD", 8), tag("TD", 9))), want: "not_applicable"},
+		{name: "one cell", content: cells, tags: table(group("TR", tag("TD", 0))), want: "not_applicable"},
+		{name: "header cells at the right end", content: cells, tags: table(group("TR", tag("TH", 1), tag("TD", 0)), group("TR", tag("TH", 3), tag("TD", 2))), want: "pass"},
+		{name: "declared direction", content: cells, tags: table(pdftest.Element{Role: "TR", Entries: "/A << /O /Layout /WritingMode /RlTb >>", Kids: []pdftest.Element{tag("TD", 1), tag("TD", 0)}}), want: "not_applicable"},
+		{name: "direction declared around the table", content: cells, tags: []pdftest.Element{{Role: "Sect", Entries: "/A << /O /Layout /WritingMode /RlTb >>", Kids: table(group("TR", tag("TD", 1), tag("TD", 0)))}}, want: "not_applicable"},
+		{name: "usual direction declared", content: cells, tags: []pdftest.Element{{Role: "Table", Entries: "/A << /O /Layout /WritingMode /LrTb >>", Kids: []pdftest.Element{group("TR", tag("TD", 1), tag("TD", 0))}}}, want: "warn cell-read-too-late " + place + "/TR[1]/TD[2]"},
+		{name: "page shown turned", content: cells, entries: "/Rotate 90", tags: table(group("TR", tag("TD", 1), tag("TD", 0))), want: "not_applicable"},
+		{name: "no table", content: cells, tags: []pdftest.Element{tag("P", 1), tag("P", 0)}, want: "not_applicable"},
+		{name: "damaged content", content: cells + "EMC", tags: table(group("TR", tag("TD", 1), tag("TD", 0))), want: "undecided page-content-unreadable page"},
+	} {
+		tt.run(t, quality.TableCellsReadInOrder)
+	}
+}
+
+// The header row is repeated at the top of a page, above the rest of the row that goes on there.
+func TestTableRowOverTwoPages(t *testing.T) {
+	page := pdftest.Page{Resources: orderFonts, Content: put(0, 20, 300, "Upper text") + put(1, 20, 280, "Lower text")}
+	cell := func(page, content int) pdftest.Element {
+		return pdftest.Element{Role: "TD", Page: page, Content: []int{content}}
+	}
+	tags := []pdftest.Element{group("Table", group("TR", cell(0, 0), cell(1, 1)), group("TR", cell(1, 0)))}
+	if got := says(runQualityRule(t, quality.TableCellsReadInOrder, orderPDF([]pdftest.Page{page, page}, tags))); got != "not_applicable" {
+		t.Error(got)
+	}
+}
+
+// In a table with text that is written from right to left, the first column may be the right one.
+func TestTableFromRightToLeft(t *testing.T) {
+	hebrew := "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Differences [65 /uni05D0 /uni05D1] >> >>"
+	numbers := pdftest.Page{Resources: orderFonts, Content: put(0, 20, 300, "12") + put(1, 100, 300, "34")}
+	words := pdftest.Page{Resources: orderFonts, Content: numbers.Content + put(2, 200, 300, "AB")}
+	row := func(page int, content ...int) pdftest.Element {
+		tr := group("TR")
+		for _, c := range content {
+			tr.Kids = append(tr.Kids, pdftest.Element{Role: "TD", Page: page, Content: []int{c}})
+		}
+		return tr
+	}
+	for name, tags := range map[string][]pdftest.Element{
+		"in the row":              {group("Table", row(0, 2, 1, 0))},
+		"on another page":         {group("Table", row(0, 2, 1, 0), row(1, 1, 0))},
+		"in the caption":          {group("Table", group("Caption", tag("P", 2)), row(1, 1, 0))},
+		"in the table around one": {group("Table", group("TR", tag("TD", 2), group("TD", group("Table", row(1, 1, 0)))))},
+	} {
+		if got := says(runQualityRule(t, quality.TableCellsReadInOrder, pdftest.Document([]pdftest.Page{words, numbers}, tags, hebrew))); got != "not_applicable" {
+			t.Errorf("%s: %s", name, got)
+		}
+	}
+	other := []pdftest.Element{group("Table", row(0, 2, 1, 0)), group("Table", row(1, 1, 0))}
+	if got := says(runQualityRule(t, quality.TableCellsReadInOrder, pdftest.Document([]pdftest.Page{words, numbers}, other, hebrew))); got != "warn cell-read-too-late /Table[2]/TR[1]/TD[2] page 2" {
+		t.Errorf("another table: %s", got)
+	}
+}
+
+// Only a comparison counts as a pass, and a row counts once.
+func TestTableRowsAreCountedOnce(t *testing.T) {
+	cells := put(0, 20, 300, "Upper left") + put(1, 120, 300, "Upper right") + put(2, 20, 280, "Lower left") + put(3, 120, 280, "Lower right")
+	res := runQualityRule(t, quality.TableCellsReadInOrder, orderPDF([]pdftest.Page{{Resources: orderFonts, Content: cells}},
+		[]pdftest.Element{group("Table", group("TR", tag("TD", 2), tag("TD", 3)), group("TR", tag("TD", 1), tag("TD", 0)), group("TR", tag("TD", 8)))}))
+	if res.Counts != (rule.Counts{Passed: 1, Warned: 1}) {
+		t.Errorf("%+v", res.Counts)
+	}
+}
+
+// The small first word of a line below a large one looks like a raised part, but it is not.
+func TestSmallWordBelowALargeLine(t *testing.T) {
+	page := pdftest.Page{Resources: orderFonts, Content: marked(0, "BT /F 16 Tf 40 300 Td (Rate 14.74%) Tj /F 10 Tf 0 -12 Td (when) Tj 30 0 Td (you open an account) Tj ET")}
+	if got := says(runQualityRule(t, quality.LinesReadTopDown, orderPDF([]pdftest.Page{page}, []pdftest.Element{tag("P", 0)}))); got != "pass" {
+		t.Error(got)
+	}
+}
+
+// The work of the rules about lines, cells and pages grows with the content.
+func TestOrderOfManyCellsAndPages(t *testing.T) {
+	const many = 10_000
+	var content, half strings.Builder
+	var cells, lines []pdftest.Element
+	var pieces []int
+	for i := range many {
+		content.WriteString(put(i, 20+(i*7919%many)*20, 50_000, "Text"))
+		cells = append(cells, tag("TD", i))
+		pieces = append(pieces, i)
+	}
+	for i := range many / 2 {
+		half.WriteString(put(i, 20, 50_000-15*i, "Text"))
+		lines = append(lines, pdftest.Element{Role: "P", Page: 1, Content: []int{i}}, tag("P", i))
+	}
+	for _, tt := range []struct {
+		name    string
+		content string
+		tags    []pdftest.Element
+		check   func(context.Context, *facts.Document) (rule.Result, error)
+	}{
+		{"cells of one row", content.String(), []pdftest.Element{group("Table", group("TR", cells...))}, quality.TableCellsReadInOrder},
+		{"pieces of one line", content.String(), []pdftest.Element{tag("P", pieces...)}, quality.LinesReadTopDown},
+		{"two pages in turn", half.String(), lines, quality.BlocksReadTopDown},
+	} {
+		page := pdftest.Page{Entries: "/MediaBox [0 0 100000 200000]", Resources: orderFonts, Content: tt.content}
+		doc, err := facts.Open(t.Context(), orderPDF([]pdftest.Page{page, page}, tt.tags))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := doc.ContentGeometry(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		start := time.Now()
+		res, err := tt.check(t.Context(), doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		took := time.Since(start)
+		t.Log(tt.name, took, res.Counts)
+		if res.Counts.Warned == 0 || took > 5*time.Second {
+			t.Errorf("%s: %+v in %s", tt.name, res.Counts, took)
 		}
 	}
 }
