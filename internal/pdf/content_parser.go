@@ -15,6 +15,7 @@ type contentParser struct {
 	pageResources      contentResources
 	active             map[Ref]bool
 	stack              []int
+	marked             []int // a copy of stack for the texts, or nil after a change
 	text               bool
 	textDepth          int
 	compat             int
@@ -297,7 +298,7 @@ func (p *contentParser) operator(op string, args []SyntaxValue, start int) bool 
 			m.ArtifactSubtype = p.c.g.field(properties, "Subtype", "content/properties", "name", 0)
 		}
 		ctx := &p.c.f.Contexts[p.index]
-		p.stack = append(p.stack, len(ctx.Marked))
+		p.stack, p.marked = append(p.stack, len(ctx.Marked)), nil
 		ctx.Marked = append(ctx.Marked, m)
 	case "EMC":
 		if p.c.fontsOnly {
@@ -314,7 +315,7 @@ func (p *contentParser) operator(op string, args []SyntaxValue, start int) bool 
 		}
 		end := p.endPosition(p.l.pos)
 		p.c.f.Contexts[p.index].Marked[p.stack[len(p.stack)-1]].End = &end
-		p.stack = p.stack[:len(p.stack)-1]
+		p.stack, p.marked = p.stack[:len(p.stack)-1], nil
 	case "BT":
 		if p.text {
 			p.fail("text_nested", start)
@@ -344,7 +345,10 @@ func (p *contentParser) operator(op string, args []SyntaxValue, start int) bool 
 		p.c.fonts.replaced = p.replacement()
 		p.c.fonts.render = renderVisibility(p.renderingMode)
 		strings := p.c.fonts.text(p.font, op, args)
-		ctx.Text = append(ctx.Text, TextSpan{Operator: op, Start: pos, End: p.endPosition(p.l.pos), Marked: append([]int{}, p.stack...), Font: p.font, RenderingMode: p.renderingMode, Strings: strings})
+		if p.marked == nil {
+			p.marked = append(make([]int, 0, len(p.stack)), p.stack...)
+		}
+		p.c.spans = append(p.c.spans, TextSpan{Operator: op, Start: pos, End: p.endPosition(p.l.pos), Marked: p.marked, Font: p.font, RenderingMode: p.renderingMode, Strings: strings})
 		if len(p.stack) > 0 {
 			ctx.TextInside++
 		} else {

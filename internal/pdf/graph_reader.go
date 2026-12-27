@@ -75,12 +75,7 @@ func (d *Document) StructureSyntaxWithLimits(ctx context.Context, limits GraphLi
 	}}
 	g.w.ctx, g.w.nodes = ctx, 0
 	g.w.limits.Depth, g.w.limits.Nodes = limits.Depth, limits.Work
-	for _, source := range d.Objects {
-		if !g.charge(0) {
-			break
-		}
-		g.sources[source.Object] = source
-	}
+	g.readSources(d.Objects)
 	g.observe(d.CatalogRef)
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -108,6 +103,28 @@ func (g *graphReader) charge(depth int) bool {
 	}
 	g.err = g.w.budget(depth)
 	return g.err == nil
+}
+
+// readSources indexes where the objects are. All readers of a document share one index,
+// and each pays for all objects, or reads as many as it can pay for.
+func (g *graphReader) readSources(objects []ObjectSource) {
+	doc := g.w.doc
+	if doc.sources == nil {
+		doc.sources = make(map[int]ObjectSource, len(objects))
+		for _, source := range objects {
+			doc.sources[source.Object] = source
+		}
+	}
+	if g.err == nil && g.w.pay(readCost{nodes: len(objects), steps: len(objects)}) {
+		g.sources = doc.sources
+		return
+	}
+	for _, source := range objects {
+		if !g.charge(0) {
+			break
+		}
+		g.sources[source.Object] = source
+	}
 }
 
 func (g *graphReader) diagnostic(code, path string, ref *Ref) {

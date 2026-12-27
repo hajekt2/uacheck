@@ -91,12 +91,7 @@ func (d *Document) ContentSources(ctx context.Context, content *ContentFacts, li
 	g.w.ctx, g.w.nodes = ctx, 0
 	g.w.limits.Depth, g.w.limits.Nodes = limits.Depth, limits.Work
 	f := &ContentObservation{Schema: "content-observation-1", Certificate: d.Facts.Recovery.NoRepairReadVerified, CatalogLang: GraphSlot{State: "unverified"}, CatalogMarkInfo: GraphSlot{State: "unverified"}, InfoTitle: GraphSlot{State: "unverified"}, Objects: []ContentSource{}, Trailers: []ContentTrailer{}}
-	for _, src := range d.Objects {
-		if !g.charge(0) {
-			break
-		}
-		g.sources[src.Object] = src
-	}
+	g.readSources(d.Objects)
 	terminal, _, terminalErr := classicStartXRef(g.w.checkInput)
 	for _, revision := range d.Facts.Revisions {
 		for _, section := range revision.Sections {

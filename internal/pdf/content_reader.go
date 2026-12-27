@@ -28,6 +28,7 @@ type contentReader struct {
 	glyphs        map[glyphUse]bool // of the current page or stream
 	named, forms  int               // resources that were looked up by name, and forms painted
 	stores        []*operandStore   // that no content uses now; a form is read within another
+	spans         []TextSpan        // of the contents that are being read, the inner ones last
 }
 
 func (c *contentReader) takeStore() *operandStore {
@@ -247,12 +248,7 @@ func (d *Document) contentSyntax(ctx context.Context, structure *StructureFacts,
 	if c.trace {
 		c.f.Schema = "content-2"
 	}
-	for _, source := range d.Objects {
-		if !g.charge(0) {
-			break
-		}
-		g.sources[source.Object] = source
-	}
+	g.readSources(d.Objects)
 	// Font work has separate limits for nodes and bytes. A refused font must not
 	// hide later operators or change existing structure/content linkage. Only the
 	// steps are shared: when they are used up, fonts and content both stop.
@@ -443,7 +439,11 @@ func (c *contentReader) context(page Ref, form *Ref, at *ContentPosition, raw, o
 	for _, stream := range c.f.Contexts[i].Streams {
 		p.l.ends = append(p.l.ends, stream.Start+stream.Length)
 	}
+	spans := len(c.spans)
 	p.parse()
+	c.f.Contexts[i].Text = append(c.f.Contexts[i].Text, c.spans[spans:]...)
+	clear(c.spans[spans:])
+	c.spans = c.spans[:spans]
 	c.stores = append(c.stores, p.l.store)
 	c.fonts.misnested = c.fonts.misnested || len(p.marks) > 0
 }

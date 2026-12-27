@@ -47,12 +47,7 @@ func (d *Document) NavigationSyntaxWithLimits(ctx context.Context, s *StructureF
 	g.w.ctx, g.w.nodes = ctx, 0
 	g.w.limits.Depth, g.w.limits.Nodes = limits.Depth, limits.Work
 	n := &navigationReader{g: g, d: d, annotations: map[Ref]int{}, pages: map[Ref]int{}, named: map[string][]int{}, f: &NavigationFacts{Schema: "navigation-2", Complete: true, Certificate: d.Facts.Recovery.NoRepairReadVerified, Trailers: []GraphSlot{}, Context: []SourceObject{}, Annotations: []AnnotationFacts{}, OBJRs: []AnnotationJoin{}, ContentLinks: []AnnotationContentJoin{}, NameTree: []NavigationNameNode{}, Named: []NamedDestination{}, Destinations: []DestinationFacts{}, Pages: []NavigationPage{}, NameTreeRoot: GraphSlot{State: "unverified"}, CatalogDests: GraphSlot{State: "unverified"}, CatalogNames: GraphSlot{State: "unverified"}, Diagnostics: []GraphDiagnostic{}, JoinDiagnostics: []GraphDiagnostic{}, ContextDiagnostics: []GraphDiagnostic{}}}
-	for _, src := range d.Objects {
-		if !g.charge(0) {
-			break
-		}
-		g.sources[src.Object] = src
-	}
+	g.readSources(d.Objects)
 	// Header identity is syntax only; the document's physical proof establishes
 	// revision identity separately. Do not select a Catalog Version override.
 	input := g.w.checkInput
