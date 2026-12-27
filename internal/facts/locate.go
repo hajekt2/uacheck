@@ -68,15 +68,15 @@ type stretch struct {
 // The first call reads the content of the whole document. If that is stopped, nothing
 // of it is kept.
 func (e *Element) Locate(ctx context.Context) (rule.Location, rule.Identity, error) {
-	l, id, err := e.locate(ctx)
+	l, id, err := e.LocateAlone(ctx)
 	if err == nil {
 		l.MCIDs, l.MCIDsTruncated = mcidsOn(l.Page, e.Content)
 	}
 	return l, id, err
 }
 
-// locate leaves out the marked content of the element, which can be very long.
-func (e *Element) locate(ctx context.Context) (rule.Location, rule.Identity, error) {
+// LocateAlone is Locate without the marked content of the element, which can be very long.
+func (e *Element) LocateAlone(ctx context.Context) (rule.Location, rule.Identity, error) {
 	t := e.tree
 	p, err := t.located(ctx)
 	if err != nil {
@@ -115,7 +115,7 @@ func setPlace(l *rule.Location) {
 // with its identity, but the page, marked content and text are those of the item. What is
 // not known of the item stays empty.
 func (c *Content) Locate(ctx context.Context) (rule.Location, rule.Identity, error) {
-	l, id, err := c.element.locate(ctx)
+	l, id, err := c.element.LocateAlone(ctx)
 	if err != nil {
 		return rule.Location{}, rule.Identity{}, err
 	}

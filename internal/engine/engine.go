@@ -186,6 +186,8 @@ var rules = []Rule{
 	{"tagged-content-stays-on-page", quality.TaggedContentStaysOnPage},
 	{"tagged-text-not-only-whitespace", quality.TaggedTextNotOnlyWhitespace},
 	{"link-like-text-tagged-link", quality.LinkLikeTextTaggedLink},
+	{"blocks-read-top-down", quality.BlocksReadTopDown},
+	{"lines-read-top-down", quality.LinesReadTopDown},
 	{"content-tagged-or-artifact", structure.ContentTaggedOrArtifact},
 	{"tagged-content-not-artifact", structure.TaggedContentNotArtifact},
 	{"artifact-content-not-tagged", structure.ArtifactContentNotTagged},
@@ -193,6 +195,7 @@ var rules = []Rule{
 	{"parent-tree-matches-pages", structure.ParentTreeMatchesPages},
 	{"structure-elements-know-their-parent", structure.StructureElementsKnowTheirParent},
 	{"structure-elements-well-formed", structure.StructureElementsWellFormed},
+	{"structure-elements-listed-once", structure.StructureElementsListedOnce},
 	{"text-contrast", contrast.TextContrast},
 }
 

@@ -3,7 +3,7 @@
 The [vision](vision.md) defines the product goal. This roadmap defines how to test progress toward it.
 Phases marked Done describe what is in this repository. The others describe proposed work. There are no release dates.
 
-**Phases 0 to 4 are complete.** All 146 rules run on the new engine, and the old checks and the bridge to them are
+**Phases 0 to 4 are complete.** All 149 rules run on the new engine, and the old checks and the bridge to them are
 gone. **The current priority is [public release readiness](#public-release-readiness).** Phases 5 and 6 wait until
 after the first public release of the command line program and its use in CI.
 This plan does not approve new dependencies, model weights or publication.
@@ -115,7 +115,7 @@ needed for it.
 
 Ready:
 
-- One native Go program for all 146 rules, with the commands of phases 1 to 4.
+- One native Go program for all 149 rules, with the commands of phases 1 to 4.
 - [Usage](usage.md) with exit codes for CI, the [report schema](../spec/uacheck-report-1.schema.json) and the
   [SARIF mapping](../spec/sarif.md).
 - Public [measurements](#measurements) that anyone with the public files can repeat, and a list of
@@ -180,11 +180,20 @@ Files that should pass:
   238 documents gets another answer than in `plain`.
 - The defect set shows which conditions uacheck covers. It does not show how often it is right about real documents.
 
+**Reading order.** `blocks-read-top-down`, `lines-read-top-down` and `structure-elements-listed-once` give advice
+and change no result:
+
+| Set | Files with advice | What it is about |
+| --- | --- | --- |
+| Defect set, layout `plain`, all 238 files | 62 | The page and the tags do have another order. The nested list stands below the third item and is tagged in the second, or the letter lists a phrase before the start of its sentence. |
+| PDF/UA-1 test corpus | 0 | |
+| PDF/UA reference suite | 2 of 10 | 4 places that need no change: a term explained in the margin, a figure read after the text that names it, an introduction in a box, and the caption of a picture beside it. |
+
 **Places.** The defect set has 12 files with the same defect twice. In 8 of them each defect has findings with a
 structure path of its own. In 2, both are reported without separate places: two findings about the document, and one
 finding about a page that counts two. In 1, one is a failure and the other a warning. In 1, both are missed.
 
-**Coverage.** `uacheck rules` lists 146 rules: 94 for conformance and 52 for quality. All 87 conditions of the
+**Coverage.** `uacheck rules` lists 149 rules: 94 for conformance and 55 for quality. All 87 conditions of the
 Matterhorn Protocol that software can decide now have a rule (0 of 87 unchecked).
 
 **Time and memory.** On 8 cores of an AMD Ryzen Threadripper PRO 5965WX under Linux, with a filled

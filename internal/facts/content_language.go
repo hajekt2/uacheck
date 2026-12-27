@@ -3475,7 +3475,7 @@ func (t *textRunTarget) Locate(ctx context.Context) (rule.Location, rule.Identit
 		formKey = fmt.Sprintf("f%d-%d", t.formRef.Object, t.formRef.Generation)
 	}
 	if t.elem != nil {
-		l, id, err := t.elem.locate(ctx)
+		l, id, err := t.elem.LocateAlone(ctx)
 		if err != nil {
 			return rule.Location{}, rule.Identity{}, err
 		}
@@ -3527,7 +3527,7 @@ func (t *markedContentTarget) Locate(ctx context.Context) (rule.Location, rule.I
 		formKey = fmt.Sprintf("f%d-%d", t.formRef.Object, t.formRef.Generation)
 	}
 	if t.elem != nil {
-		l, id, err := t.elem.locate(ctx)
+		l, id, err := t.elem.LocateAlone(ctx)
 		if err != nil {
 			return rule.Location{}, rule.Identity{}, err
 		}
