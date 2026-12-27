@@ -152,4 +152,11 @@ type syntaxCacheEntry struct {
 type objectStreamPrologCache struct {
 	mu     sync.Mutex
 	values map[int][]byte
+	slots  map[int][]prologSlot
+}
+
+// prologSlot is an entry in the prolog of an object stream.
+type prologSlot struct {
+	object int      // or -1 when it is no number
+	cost   readCost // of reading the prolog up to and with it
 }

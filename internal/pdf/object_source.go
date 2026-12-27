@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/types"
@@ -57,6 +58,69 @@ func (p *objectRawProof) objectStreamProlog(objectNumber int, osd types.ObjectSt
 		cache.values[objectNumber] = prolog
 	}
 	return prolog, err
+}
+
+// inProlog reports whether the prolog of an object stream, which has count objects, names
+// the object at the index. That takes all numbers up to there.
+func (p *objectRawProof) inProlog(stream int, prolog []byte, count, index, object int) (bool, error) {
+	if p.budget == nil && p.w.doc != nil && int64(len(prolog)) < min(p.w.limits.Bytes, maxObjectScan) {
+		slots := p.w.doc.objectStreamPrologCache.slotsOf(p.w, stream, prolog, count)
+		if index < len(slots) && p.w.pay(slots[index].cost) {
+			return slots[index].object == object, nil
+		}
+	}
+	lex := objectRawLexer{w: p.w, budget: p.budget, data: prolog}
+	for i := 0; ; i++ {
+		number, err := lex.word()
+		if err != nil {
+			return false, err
+		}
+		if _, err := lex.word(); err != nil {
+			return false, err
+		}
+		if i == index {
+			parsed, err := strconv.Atoi(number)
+			return err == nil && parsed == object, nil
+		}
+	}
+}
+
+// slotsOf reads a prolog once for all objects in the stream, because each reader proves
+// each of them. It takes nothing from the walker: who uses an entry pays for it.
+func (c *objectStreamPrologCache) slotsOf(w *walker, stream int, prolog []byte, count int) []prologSlot {
+	if c == nil {
+		return nil
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if slots, ok := c.slots[stream]; ok {
+		return slots
+	}
+	free := walker{ctx: w.ctx, limits: w.limits, work: &contentWork{steps: &ContentSteps{Left: math.MaxInt}}}
+	free.limits.Nodes = math.MaxInt
+	m := free.measure()
+	lex := objectRawLexer{w: &free, data: prolog}
+	slots := make([]prologSlot, 0, min(count, len(prolog)))
+	for len(slots) < count && lex.pos < len(prolog) {
+		number, err := lex.word()
+		if err == nil {
+			_, err = lex.word()
+		}
+		if err != nil { // the context ended
+			return nil
+		}
+		slot := prologSlot{object: -1}
+		if parsed, err := strconv.Atoi(number); err == nil {
+			slot.object = parsed
+		}
+		slot.cost = m.cost()
+		slots = append(slots, slot)
+	}
+	if c.slots == nil {
+		c.slots = map[int][]prologSlot{}
+	}
+	c.slots[stream] = slots
+	return slots
 }
 
 type objectRawLexer struct {
@@ -354,19 +418,8 @@ func (p *objectRawProof) object(ref Ref) (objectRawNode, bool, error) {
 		if err != nil {
 			return objectRawNode{}, false, err
 		}
-		lex := objectRawLexer{w: p.w, budget: p.budget, data: prolog}
-		for i := 0; i <= index; i++ {
-			number, err := lex.word()
-			if err != nil {
-				return objectRawNode{}, false, err
-			}
-			if _, err := lex.word(); err != nil {
-				return objectRawNode{}, false, err
-			}
-			parsedNumber, parseErr := strconv.Atoi(number)
-			if i == index && (parseErr != nil || parsedNumber != ref.Object) {
-				return objectRawNode{}, false, nil
-			}
+		if named, err := p.inProlog(*entry.ObjectStream, prolog, len(osd.ObjArray), index, ref.Object); err != nil || !named {
+			return objectRawNode{}, false, err
 		}
 	} else {
 		if entry.Offset == nil || *entry.Offset < 0 || *entry.Offset >= int64(len(p.w.checkInput)) {
@@ -440,19 +493,8 @@ func (p *objectRawProof) physicalIdentity(ref Ref) (bool, error) {
 		if err != nil {
 			return false, err
 		}
-		lex := objectRawLexer{w: p.w, budget: p.budget, data: prolog}
-		for i := 0; i <= index; i++ {
-			number, err := lex.word()
-			if err != nil {
-				return false, err
-			}
-			if _, err := lex.word(); err != nil {
-				return false, err
-			}
-			parsedNumber, parseErr := strconv.Atoi(number)
-			if i == index && (parseErr != nil || parsedNumber != ref.Object) {
-				return false, nil
-			}
+		if named, err := p.inProlog(*entry.ObjectStream, prolog, len(osd.ObjArray), index, ref.Object); err != nil || !named {
+			return false, err
 		}
 		return true, nil
 	}
