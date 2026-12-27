@@ -2,9 +2,9 @@
 // WebAssembly PDFium binding.
 //
 // The construction is the measured one: PDFium has no "do not paint text"
-// render flag, so text is removed from the page instead. Every page object of
-// type FPDF_PAGEOBJ_TEXT is removed from the last index down, form objects are
-// searched recursively, and removed objects are destroyed. The change stays in the
+// render flag, so the text of the page is hidden instead. Every page object of type
+// FPDF_PAGEOBJ_TEXT is made inactive, and form objects are searched recursively.
+// PDFium treats an inactive object as if it were not there. The change stays in the
 // loaded page: neither the open document nor the input PDF bytes are changed, so
 // one open document serves all its pages. PDFium runs in a WebAssembly guest with
 // an empty filesystem and discarded output.
@@ -405,7 +405,7 @@ func (d *Document) Close() {
 	}
 }
 
-// RenderPageTextOff renders pageIndex with every text object removed, at scale
+// RenderPageTextOff renders pageIndex with every text object hidden, at scale
 // pixels per point. The bitmap is ceil(page size * scale) pixels, where the page
 // size is the crop-box-honouring size PDFium reports. The page is filled white
 // before drawing, and annotations are rendered. The render deadline is the
@@ -417,7 +417,7 @@ func (d *Document) RenderPageTextOff(ctx context.Context, pageIndex int, scale f
 	return d.renderPage(ctx, pageIndex, scale, true)
 }
 
-// renderPage renders one page, either with its text objects removed or as
+// renderPage renders one page, either with its text objects hidden or as
 // authored. The text-on form is the reference render of the tests.
 func (d *Document) renderPage(ctx context.Context, pageIndex int, scale float64, textOff bool) (Bitmap, error) {
 	if ctx == nil {
@@ -543,7 +543,7 @@ func closeDocument(instance pdfium.Pdfium, document references.FPDF_DOCUMENT) er
 }
 
 // renderOpenPage loads one page of the open document, renders it and closes the
-// page again. It also returns the number of page objects it visited. Text removal
+// page again. It also returns the number of page objects it visited. Hiding the text
 // changes only the loaded page, so a page that is loaded again is complete again.
 func renderOpenPage(instance pdfium.Pdfium, document references.FPDF_DOCUMENT, pageIndex int, scale float64, textOff bool) (bitmap Bitmap, visited int, err error) {
 	loaded, err := instance.FPDF_LoadPage(&requests.FPDF_LoadPage{Document: document, Index: pageIndex})
@@ -559,8 +559,8 @@ func renderOpenPage(instance pdfium.Pdfium, document references.FPDF_DOCUMENT, p
 		return Bitmap{}, 0, fmt.Errorf("page size %vx%v is not positive", size.Width, size.Height)
 	}
 	if textOff {
-		if visited, err = removePageTextObjects(instance, page); err != nil {
-			return Bitmap{}, 0, fmt.Errorf("remove text: %w", err)
+		if visited, err = hidePageTextObjects(instance, page); err != nil {
+			return Bitmap{}, 0, fmt.Errorf("hide text: %w", err)
 		}
 	}
 
@@ -617,23 +617,22 @@ func getInstance(ctx context.Context) (*worker, error) {
 	return &worker{Pdfium: instance, failedBefore: failedAllocations.Load()}, nil
 }
 
-// removePageTextObjects drops every text page object, descends into form
-// objects, and returns the number of objects it visited. The render reads the
-// loaded page's object list, so it sees only what is left.
+// hidePageTextObjects hides every text page object, descends into form objects,
+// and returns the number of objects it visited. The render skips hidden objects.
+// Removing them gives the same bitmap, but PDFium searches the whole object list
+// for each removal.
 //
 // The content stream is not regenerated with FPDFPage_GenerateContent. That call
 // writes the change into the open document, where a content stream, a resource
 // dictionary or a form can belong to other pages too, and it walks the whole
 // document for every page. It does not change the bitmap.
-func removePageTextObjects(instance pdfium.Pdfium, page requests.Page) (int, error) {
+func hidePageTextObjects(instance pdfium.Pdfium, page requests.Page) (int, error) {
 	count, err := instance.FPDFPage_CountObjects(&requests.FPDFPage_CountObjects{Page: page})
 	if err != nil {
 		return 0, err
 	}
 	visited := count.Count
-	// Remove from the last index down: removing shifts the objects after it,
-	// and a forward loop would then skip one object per removal.
-	for index := count.Count - 1; index >= 0; index-- {
+	for index := range count.Count {
 		object, err := instance.FPDFPage_GetObject(&requests.FPDFPage_GetObject{Page: page, Index: index})
 		if err != nil {
 			return 0, err
@@ -644,14 +643,11 @@ func removePageTextObjects(instance pdfium.Pdfium, page requests.Page) (int, err
 		}
 		switch kind.Type {
 		case enums.FPDF_PAGEOBJ_TEXT:
-			if _, err := instance.FPDFPage_RemoveObject(&requests.FPDFPage_RemoveObject{Page: page, PageObject: object.PageObject}); err != nil {
-				return 0, err
-			}
-			if err := destroyObject(instance, object.PageObject); err != nil {
+			if err := hideObject(instance, object.PageObject); err != nil {
 				return 0, err
 			}
 		case enums.FPDF_PAGEOBJ_FORM:
-			inside, err := removeFormTextObjects(instance, object.PageObject)
+			inside, err := hideFormTextObjects(instance, object.PageObject)
 			if err != nil {
 				return 0, err
 			}
@@ -661,15 +657,15 @@ func removePageTextObjects(instance pdfium.Pdfium, page requests.Page) (int, err
 	return visited, nil
 }
 
-// removeFormTextObjects does the same for the objects of a form XObject. The
-// recursion is required: text inside a form survives page-level removal.
-func removeFormTextObjects(instance pdfium.Pdfium, form references.FPDF_PAGEOBJECT) (int, error) {
+// hideFormTextObjects does the same for the objects of a form XObject. The
+// recursion is required: a hidden text beside a form does not hide the text in it.
+func hideFormTextObjects(instance pdfium.Pdfium, form references.FPDF_PAGEOBJECT) (int, error) {
 	count, err := instance.FPDFFormObj_CountObjects(&requests.FPDFFormObj_CountObjects{PageObject: form})
 	if err != nil {
 		return 0, err
 	}
 	visited := count.Count
-	for index := count.Count - 1; index >= 0; index-- {
+	for index := range count.Count {
 		object, err := instance.FPDFFormObj_GetObject(&requests.FPDFFormObj_GetObject{PageObject: form, Index: uint64(index)})
 		if err != nil {
 			return 0, err
@@ -680,14 +676,11 @@ func removeFormTextObjects(instance pdfium.Pdfium, form references.FPDF_PAGEOBJE
 		}
 		switch kind.Type {
 		case enums.FPDF_PAGEOBJ_TEXT:
-			if _, err := instance.FPDFFormObj_RemoveObject(&requests.FPDFFormObj_RemoveObject{PageObject: form, FormObject: object.PageObject}); err != nil {
-				return 0, err
-			}
-			if err := destroyObject(instance, object.PageObject); err != nil {
+			if err := hideObject(instance, object.PageObject); err != nil {
 				return 0, err
 			}
 		case enums.FPDF_PAGEOBJ_FORM:
-			inside, err := removeFormTextObjects(instance, object.PageObject)
+			inside, err := hideFormTextObjects(instance, object.PageObject)
 			if err != nil {
 				return 0, err
 			}
@@ -697,11 +690,11 @@ func removeFormTextObjects(instance pdfium.Pdfium, form references.FPDF_PAGEOBJE
 	return visited, nil
 }
 
-// destroyObject frees a page object. Removing an object from a page or a form
-// hands its ownership to the caller, and the worker lives on, so an object that
-// is not destroyed leaks in the long-lived WebAssembly instance.
-func destroyObject(instance pdfium.Pdfium, object references.FPDF_PAGEOBJECT) error {
-	_, err := instance.FPDFPageObj_Destroy(&requests.FPDFPageObj_Destroy{PageObject: object})
+// hideObject makes PDFium treat a loaded page object as if it were not in the
+// document. The object stays in the list of its page or form, which owns it and
+// frees it when the page closes.
+func hideObject(instance pdfium.Pdfium, object references.FPDF_PAGEOBJECT) error {
+	_, err := instance.FPDFPageObj_SetIsActive(&requests.FPDFPageObj_SetIsActive{PageObject: object, Active: false})
 	return err
 }
 
