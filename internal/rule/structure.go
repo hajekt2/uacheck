@@ -84,7 +84,7 @@ var structureRules = []Definition{
 	quality(Definition{
 		ID:          "structure-elements-listed-once",
 		Title:       "Structure elements are listed once",
-		Description: "The structure tree leads to every structure element once: no parent lists a child twice, and no two parents share a child (ISO 32000-1, 14.7.2, Table 323). Assistive technology can read an element that is listed again, and everything in it, a second time. An element without any content does not count, and neither does what a Private element lists. A loop in the tree is left to structure-elements-well-formed.",
+		Description: "The structure tree leads to every structure element once: no parent lists a child twice, and no two parents share a child (ISO 32000-1, 14.7.2, Table 323). Assistive technology can read an element that is listed again, and everything in it, a second time. An element that shows nothing, or whose content cannot be read, does not count, and neither does a Private element or what it lists. A loop in the tree is left to structure-elements-well-formed.",
 		Remediation: "Remove the extra references to the element from the K entries, and keep the one at the place where the content belongs.",
 	}),
 	quality(Definition{

@@ -31,7 +31,8 @@ type TextBlock struct {
 	// no single place on the page then.
 	Split bool
 	// Unknown says that the place of some of the text is not known, or that uacheck does not
-	// know how to order it: it is turned, invisible or written from right to left.
+	// know how to order it: it is turned, invisible or written from right to left, or the page
+	// does not have the content that the element lists.
 	Unknown bool
 }
 
@@ -41,7 +42,9 @@ type TextLine struct {
 	Baseline float64
 	Size     float64
 	Letters  int
-	Content  *Content // that the piece begins in
+	// First and Last are the areas of the text that the piece begins with, and of the last one in it
+	// with more than a letter.
+	First, Last Rect
 }
 
 // ReadingPage has the text blocks of one page in reading order. Text that has a place of its own
@@ -75,9 +78,10 @@ var blockRoles = map[string]blockRole{
 }
 
 type blockOwner struct {
-	element  *Element // nil when what is in it belongs to no block
-	beside   bool
-	table    bool
+	element *Element // nil when what is in it belongs to no block
+	beside  bool
+	table   bool
+	// replaced says that the element or one in the block around it is read as another text.
 	replaced bool
 }
 
@@ -88,6 +92,9 @@ func (t *Tree) blockOwners() []blockOwner {
 		var o blockOwner
 		if e.Parent != nil {
 			o = owners[e.Parent.index]
+		}
+		if o.replaced && o.element == nil { // what is in a group that is read as another text
+			o.beside = true
 		}
 		o.replaced = o.replaced || e.ActualText.State != Absent || e.Alt.State != Absent
 		if !o.beside && !o.table {
@@ -112,6 +119,17 @@ func (t *Tree) blockOwners() []blockOwner {
 // ReadingPages returns the pages that have text blocks or could not be read, in page order. A page
 // that is shown turned is left out.
 func (d *Document) ReadingPages(ctx context.Context) ([]ReadingPage, error) {
+	if d.readingPages == nil {
+		pages, err := d.readPages(ctx)
+		if err != nil {
+			return nil, err
+		}
+		d.readingPages = pages
+	}
+	return d.readingPages, nil
+}
+
+func (d *Document) readPages(ctx context.Context) ([]ReadingPage, error) {
 	tree, err := d.Tree(ctx)
 	if err != nil {
 		return nil, err
@@ -127,7 +145,7 @@ func (d *Document) ReadingPages(ctx context.Context) ([]ReadingPage, error) {
 		page    int
 	}
 	blocks := map[key]*TextBlock{}
-	read := map[*MarkedSequence]bool{}
+	read, listed := map[*MarkedSequence]bool{}, map[*MarkedSequence]bool{}
 	for _, c := range tree.contents {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -148,15 +166,21 @@ func (d *Document) ReadingPages(ctx context.Context) ([]ReadingPage, error) {
 			pages[c.Page-1].Blocks = append(pages[c.Page-1].Blocks, b)
 		}
 		b.Replaced = b.Replaced || owner.replaced
-		sequences := g.SequencesFor(c.Page, c.Stream, c.MCID)
+		sequences := g.SequencesOf(c)
 		if len(sequences) == 0 {
-			sequences = g.OwnedFormSequencesFor(c.Page, c.element, c.MCID)
+			b.Unknown = true
+			continue
 		}
+		// Any number of references may name the same sequences.
+		if listed[sequences[0]] {
+			continue
+		}
+		listed[sequences[0]] = true
 		for _, s := range sequences {
-			b.read(s, c, read)
+			b.read(s, page.VisibleBox, read)
 		}
 	}
-	var list []ReadingPage
+	list := []ReadingPage{}
 	for i, p := range pages {
 		kept := p.Blocks[:0]
 		for _, b := range p.Blocks {
@@ -173,7 +197,7 @@ func (d *Document) ReadingPages(ctx context.Context) ([]ReadingPage, error) {
 
 // read adds a marked-content sequence. It calls itself for one inside it that belongs to the same
 // element. The content reader limits how deep that is.
-func (b *TextBlock) read(s *MarkedSequence, c *Content, done map[*MarkedSequence]bool) {
+func (b *TextBlock) read(s *MarkedSequence, visible *Rect, done map[*MarkedSequence]bool) {
 	if done[s] || s.UnderArtifact {
 		return
 	}
@@ -183,20 +207,20 @@ func (b *TextBlock) read(s *MarkedSequence, c *Content, done map[*MarkedSequence
 	for i := range s.Items {
 		switch item := &s.Items[i]; item.Kind {
 		case ItemTextRun:
-			b.addRun(item, c)
+			b.addRun(item, visible)
 		case ItemNestedSequence:
 			if n := item.Nested; !n.HasMCID || n.OwnerState != Present {
-				b.read(n, c, done)
+				b.read(n, visible, done)
 			}
 		}
 	}
 }
 
-func (b *TextBlock) addRun(item *PaintedItem, c *Content) {
-	if !item.HasNonWS && item.TextWhy == "" {
-		return
+func (b *TextBlock) addRun(item *PaintedItem, visible *Rect) {
+	if !item.HasNonWS && item.TextWhy == "" || item.Box != nil && visible != nil && !item.Box.Overlaps(*visible) {
+		return // nobody sees it
 	}
-	if item.Font == nil || item.Box == nil || writtenFromRight(item.Text) {
+	if item.Font == nil || item.Box == nil || visible == nil || writtenFromRight(item.Text) {
 		b.Unknown = true
 		return
 	}
@@ -218,13 +242,16 @@ func (b *TextBlock) addRun(item *PaintedItem, c *Content) {
 	}
 	if n := len(b.Lines); n > 0 {
 		last := &b.Lines[n-1]
-		if OnOneLine(item.Baseline, last.Baseline, item.Size, last.Size) && item.Box.X1 > last.Box.X0 {
+		if OnOneLine(item.Baseline, last.Baseline, item.Size, last.Size) && (letters < 2 || item.Box.X1 > last.Last.X0) {
+			if letters >= 2 { // a mark may be painted back over its letter
+				last.Last = *item.Box
+			}
 			last.Box, last.Size, last.Letters = last.Box.Union(*item.Box), max(last.Size, item.Size), last.Letters+letters
 			return
 		}
 		b.Split = b.Split || item.Baseline > last.Baseline && !OnOneLine(item.Baseline, last.Baseline, item.Size, last.Size)
 	}
-	b.Lines = append(b.Lines, TextLine{Box: *item.Box, Baseline: item.Baseline, Size: item.Size, Letters: letters, Content: c})
+	b.Lines = append(b.Lines, TextLine{Box: *item.Box, Baseline: item.Baseline, Size: item.Size, Letters: letters, First: *item.Box, Last: *item.Box})
 }
 
 // OnOneLine reports whether two baselines are less than half of the larger font size apart. That

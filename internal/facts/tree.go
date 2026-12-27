@@ -2,6 +2,7 @@ package facts
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"strings"
 	"unicode"
@@ -247,6 +248,7 @@ type visit struct {
 type repeat struct {
 	ref    pdf.Ref
 	parent *Element
+	loop   bool // the kid is around parent
 }
 
 type position struct{ elements, headings int }
@@ -435,10 +437,10 @@ func (r *treeReader) enter(parent *Element, ref *pdf.Ref) bool {
 			r.missHeading(parent)
 		}
 		if parent.inPrivate() {
-			r.inPrivate = append(r.inPrivate, repeat{*ref, parent})
+			r.inPrivate = append(r.inPrivate, repeat{*ref, parent, first.open})
 			return false
 		}
-		r.repeats = append(r.repeats, repeat{*ref, parent})
+		r.repeats = append(r.repeats, repeat{*ref, parent, first.open})
 		if first.parent.inPrivate() {
 			r.repeats, r.inPrivate = append(r.repeats, r.inPrivate...), nil
 		}
@@ -454,6 +456,9 @@ func (r *treeReader) listedAgain(kid repeat) {
 	first := r.seen[kid.ref]
 	if !hides(first.parent) && first.to.headings > first.from.headings {
 		r.breaks[first.from.elements], r.breaks[first.to.elements] = true, true
+	}
+	if e := cmp.Or(first.element, first.parent); kid.loop && e != nil {
+		e.looped = true
 	}
 	switch {
 	case first.element == nil:

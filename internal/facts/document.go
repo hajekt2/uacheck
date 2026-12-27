@@ -43,6 +43,7 @@ type Document struct {
 	contentLanguage    *ContentLanguage
 	contentGeometry    *ContentGeometry
 	contentMarking     *ContentMarking
+	readingPages       []ReadingPage
 	formUses           *FormUses
 	printerMarks       map[*Annot]MarkContent
 	destinations       *destinationReader

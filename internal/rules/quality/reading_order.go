@@ -16,6 +16,9 @@ const (
 	// wordLetters is from how many letters on a text counts. Marks of notes, bullets, numbers
 	// and signs that no letter is known for stand where the layout wants them.
 	wordLetters = 2
+	// maxPassed is how many blocks uacheck looks past for the place of one. It bounds the work
+	// on a page, and is more than a page of text has.
+	maxPassed = 100
 )
 
 // BlocksReadTopDown compares the order in which text blocks are read with their places on the
@@ -29,11 +32,12 @@ func BlocksReadTopDown(ctx context.Context, doc *facts.Document) (rule.Result, e
 	}
 	for _, p := range pages {
 		blocks := withoutMargins(p.Blocks, geo.Page(p.Page))
-		known := 0
+		known, unknown := 0, false
 		for _, b := range blocks {
 			if placeKnown(b) {
 				known++
 			}
+			unknown = unknown || b.Unknown
 		}
 		if known < 2 {
 			continue
@@ -51,10 +55,10 @@ func BlocksReadTopDown(ctx context.Context, doc *facts.Document) (rule.Result, e
 			// Either the lower block is read too early or the upper one too late. The one that is
 			// out of order with more of the blocks on the other side is the one to move.
 			after, before := 1, 1
-			for i+after+1 < len(blocks) && blockAbove(blocks[i+after+1], lower) {
+			for after < maxPassed && i+after+1 < len(blocks) && blockAbove(blocks[i+after+1], lower) {
 				after++
 			}
-			for i-before >= 0 && blockAbove(upper, blocks[i-before]) {
+			for before < maxPassed && i-before >= 0 && blockAbove(upper, blocks[i-before]) {
 				before++
 			}
 			if after >= before {
@@ -69,7 +73,7 @@ func BlocksReadTopDown(ctx context.Context, doc *facts.Document) (rule.Result, e
 				i += after - 1 // what is read next belongs to the same disturbed place
 			}
 		}
-		if jumps == 0 {
+		if jumps == 0 && !unknown {
 			res.Counts.Passed++
 		}
 	}
@@ -81,11 +85,15 @@ func warnMoved(ctx context.Context, res *rule.Result, b, goal *facts.TextBlock, 
 	if passes > 1 {
 		others, them = fmt.Sprintf("%d text blocks", passes), "those blocks"
 	}
+	tag := "its tag"
+	if t := b.Element.Type; (t == "LI" || t == "TOCI") && b.Element.Parent != goal.Element.Parent {
+		tag = "its tag, or the list around it," // an item cannot stand outside of one
+	}
 	code, key := "read-too-late", "move_before"
-	message := fmt.Sprintf("This %s is read too late: it stands above the %s read just before it, in the same column. Move its tag before %s in the structure tree.", b.Element.Type, others, them)
+	message := fmt.Sprintf("This %s is read too late: it stands above the %s read just before it, in the same column. Move %s before %s in the structure tree.", b.Element.Type, others, tag, them)
 	if early {
 		code, key = "read-too-early", "move_after"
-		message = fmt.Sprintf("This %s is read too early: it stands below the %s read just after it, in the same column. Move its tag after %s in the structure tree.", b.Element.Type, others, them)
+		message = fmt.Sprintf("This %s is read too early: it stands below the %s read just after it, in the same column. Move %s after %s in the structure tree.", b.Element.Type, others, tag, them)
 	}
 	at, _, err := goal.Element.Locate(ctx)
 	if err != nil {
@@ -106,10 +114,21 @@ func placeKnown(b *facts.TextBlock) bool {
 	return !b.Unknown && !b.Split && b.Letters >= wordLetters
 }
 
-// blockAbove reports whether a stands completely above b in the same column.
+// blockAbove reports whether a stands completely above b in the same column. When one of them is in
+// the other, as a paragraph in a list item, neither can move past the other.
 func blockAbove(a, b *facts.TextBlock) bool {
 	return placeKnown(a) && placeKnown(b) &&
-		a.Bottom > b.Top && !facts.OnOneLine(a.Bottom, b.Top, a.Size, b.Size) && oneColumn(a.Box, b.Box)
+		a.Bottom > b.Top && !facts.OnOneLine(a.Bottom, b.Top, a.Size, b.Size) && oneColumn(a.Box, b.Box) &&
+		!isIn(a.Element, b.Element) && !isIn(b.Element, a.Element)
+}
+
+func isIn(e, outer *facts.Element) bool {
+	for ; e != nil; e = e.Parent {
+		if e == outer {
+			return true
+		}
+	}
+	return false
 }
 
 func oneColumn(a, b facts.Rect) bool {
@@ -198,7 +217,7 @@ func LinesReadTopDown(ctx context.Context, doc *facts.Document) (rule.Result, er
 
 func goesBack(from, to facts.TextLine) bool {
 	if facts.OnOneLine(from.Baseline, to.Baseline, from.Size, to.Size) {
-		return to.Box.X1 <= from.Box.X0
+		return to.First.X1 <= from.Last.X0
 	}
 	return to.Baseline > from.Baseline && oneColumn(from.Box, to.Box)
 }

@@ -46,6 +46,7 @@ type Element struct {
 	hidden  bool // see Hidden
 	again   bool // see ListedAgain
 	twice   bool // see ListedTwice
+	looped  bool // see ListedInItself
 	missing int  // see HasEveryChild
 	stretch int  // counts the breaks in the sequence of numbered headings up to here
 	page    int  // named by Pg, 0 when not known
@@ -163,6 +164,9 @@ func (e *Element) ListedAgain() bool { return e.again }
 // ListedTwice reports whether Parent lists the element more than once. Children has
 // it once.
 func (e *Element) ListedTwice() bool { return e.twice }
+
+// ListedInItself reports whether the element, or one that it lists, leads back to it.
+func (e *Element) ListedInItself() bool { return e.looped || e.Parent != nil && e.Parent.looped }
 
 // NumberedHeadingsKnownSince reports whether Elements has every numbered heading
 // between an earlier element and this one, apart from those that are Hidden. The
