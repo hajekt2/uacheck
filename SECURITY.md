@@ -1,6 +1,6 @@
 # Security
 
-uacheck v0.1.0 is open source under [Apache-2.0](LICENSE). It parses PDF syntax with bounded
+uacheck is open source under [Apache-2.0](LICENSE). It parses PDF syntax with bounded
 self-workers but is not a hardened service. Registered checks cover only the
 machine-checkable parts of PDF/UA-1; human review is still required, and any
 unchecked machine condition would be listed under `not_checked`. Do not rely on

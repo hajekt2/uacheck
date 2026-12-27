@@ -4,7 +4,7 @@ uacheck checks PDF files against the machine-checkable requirements of PDF/UA-1 
 standard leaves out. It is one native program that says what failed, where and how to fix it, and never counts an
 undecided rule as a pass. See [the vision](docs/vision.md) and [the architecture](docs/architecture.md).
 
-uacheck v0.1.0 is open source under the [Apache License 2.0](LICENSE). Contributions use the same licence.
+uacheck is open source under the [Apache License 2.0](LICENSE). Contributions use the same licence.
 
 ## Rule policy
 

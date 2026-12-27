@@ -10,7 +10,7 @@ Our goal is an open-source, cross-platform PDF accessibility testing and debuggi
 developers, document teams and AI agents find problems, understand what a reader might lose, fix the source
 and verify the next PDF. Fixing a template once can improve every document it produces.
 
-uacheck v0.1.0 is open source under [Apache-2.0](../LICENSE).
+uacheck is open source under [Apache-2.0](../LICENSE).
 See the [README](../README.md) and [usage](usage.md) for current behaviour and the [roadmap](roadmap.md) for how
 we will test the ideas below.
 
