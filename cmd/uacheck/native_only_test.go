@@ -35,7 +35,7 @@ func forbiddenProductReference(data []byte) string {
 // Corpus tooling belongs under scripts/corpus, whose internal packages Go also
 // prevents the product from importing. Do not weaken this to a direct-import test.
 func TestProductNativeOnlyBoundary(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	for _, system := range []string{"linux", "darwin", "windows"} {
 		if err := auditProductGraphFor(ctx, ".", system); err != nil {

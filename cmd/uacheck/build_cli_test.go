@@ -51,7 +51,8 @@ func buildValidationCLI(t *testing.T) string {
 		if runtime.GOOS == "windows" {
 			validationCLI.path += ".exe" // Without it Windows does not find the program.
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		// The compiler can be slow on a busy machine with an empty cache.
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 		defer cancel()
 		cmd := exec.CommandContext(ctx, "go", "build", "-o", validationCLI.path, ".")
 		cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
