@@ -1,7 +1,20 @@
 # uacheck
 
 uacheck checks PDF files against the requirements of PDF/UA-1 (ISO 14289-1:2014). It says what failed and how to fix
-it. The native program needs no Java or network access. uacheck v0.1.0 is open source under [Apache-2.0](LICENSE).
+it. The native program needs no Java or network access. uacheck is open source under [Apache-2.0](LICENSE).
+
+## About and services
+
+uacheck is maintained by Tomas Hajek, a customer communications management (CCM) and PDF accessibility consultant.
+uacheck was built for automated PDF/UA testing and remediation in real document pipelines.
+
+If you need help integrating uacheck into your workflow, I offer:
+
+- integrating uacheck into CI/CD pipelines and automated document generation workflows
+- PDF/UA accessibility audits, troubleshooting and remediation
+- accessibility consulting for high-volume CCM and document engineering teams
+
+Homepage: <https://hajek.no> · <https://ua1.dev>. Contact: [tomas@hajek.no](mailto:tomas@hajek.no).
 
 ## What it claims
 
@@ -12,10 +25,19 @@ it. The native program needs no Java or network access. uacheck v0.1.0 is open s
 - Quality advice never changes the result.
 - It never says that a document is compliant or accessible.
 
-## Build
+## Install and build
 
-You need the Go toolchain that `go.mod` names. The program is developed and tested on Linux. It also builds for
-macOS and Windows, but [has not run there yet](docs/usage.md#platforms).
+Download a prebuilt archive for Linux, macOS or Windows (`amd64` / `arm64`) from
+[GitHub Releases](https://github.com/hajekt2/uacheck/releases), verify its SHA-256 against `SHA256SUMS.txt`, and place
+`uacheck` on `PATH`.
+
+Or install with Go (using the Go version named in `go.mod`):
+
+```sh
+go install ua1.dev/uacheck/cmd/uacheck@latest
+```
+
+To build from source:
 
 ```sh
 make build                        # -> ./build/uacheck
@@ -127,8 +149,8 @@ It exits with 1 for a new failure or a lost heading, and with 6 when it cannot t
 - **Questions for a person.** Software cannot judge, for example, whether an alternative text is right. All 87
   machine-checkable conditions of Matterhorn Protocol 1.1 have a rule (`uacheck rules`); human checks remain as
   questions about the document as a whole (`ask` in JSON) and about single places (findings with the outcome `review`).
-- **Platforms.** Tested on Linux only. There is code for macOS and Windows that opens files and stops workers, and it
-  compiles together with its tests, but none of it has run on such a computer yet ([details](docs/usage.md#platforms)).
+- **Platforms.** Primary development and full regression testing run on Linux; macOS and Windows builds are verified by
+  smoke tests in CI ([details](docs/usage.md#platforms)).
 
 [Measurements](docs/roadmap.md#measurements) on public files show what it finds and misses.
 
