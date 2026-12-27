@@ -22,7 +22,7 @@ func TestLabelIsLabel(t *testing.T) {
 		{"numbers", []item{{"1.", line}, {"2.", "Milk"}}, "pass"},
 		{"bullet", []item{{"-", "Milk"}}, "pass"},
 		{"text and an empty body", []item{{"Milk and eggs", "_"}}, holds},
-				{"exchanged with a bullet", []item{{"Milk", "\225"}}, exchanged},
+		{"exchanged with a bullet", []item{{"Milk", "\225"}}, exchanged},
 		{"exchanged beside the item before", []item{{"1.", "Milk"}, {"Eggs", "2."}}, exchanged},
 		{"exchanged beside the item after", []item{{"Milk", "1."}, {"2.", "Eggs"}}, exchanged},
 		{"exchanged Roman number", []item{{"(iii)", "Milk"}, {"Eggs", "(iv)"}}, exchanged},
