@@ -31,15 +31,11 @@ Download a prebuilt archive for Linux, macOS or Windows (`amd64` / `arm64`) from
 [GitHub Releases](https://github.com/hajekt2/uacheck/releases), verify its SHA-256 against `SHA256SUMS.txt`, and place
 `uacheck` on `PATH`.
 
-Or install with Go (using the Go version named in `go.mod`):
+To build from source (using the Go version named in `go.mod`):
 
 ```sh
-go install ua1.dev/uacheck/cmd/uacheck@latest
-```
-
-To build from source:
-
-```sh
+git clone https://github.com/hajekt2/uacheck.git
+cd uacheck
 make build                        # -> ./build/uacheck
 export PATH="$PWD/build:$PATH"    # the examples call it uacheck
 ```
