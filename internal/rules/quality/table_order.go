@@ -51,8 +51,8 @@ func TableCellsReadInOrder(ctx context.Context, doc *facts.Document) (rule.Resul
 		for _, row := range rows {
 			e := row.text.Element
 			back, first := row.back, row.first
-			if row.headedFromRight() {
-				back = 0
+			if row.toValue != nil && !row.headedFromRight() {
+				back, first = back+1, row.toValue
 			}
 			if back > 0 {
 				f := cellFinding(first, "cell-read-too-late", fmt.Sprintf("This %s is read too late: it stands to the left of the cell read just before it in the same row. Put the cells into the order of the columns, and each one into its own row.", first.Element.Type))
@@ -87,29 +87,35 @@ type cellRow struct {
 	text        *facts.TextBlock // all cells together
 	start, last *facts.TextBlock // the cell that is read first, and the one before the next
 	right       float64          // where the cells after the first one end
-	data        bool             // some cell is no header cell
+	toValue     *facts.TextBlock // the first value, when it stands to the left of a header cell that is read first
 	compared    bool             // two cells
 	back        int              // how many cells stand to the left of the one before
 	first       *facts.TextBlock // the first of these
 }
 
 func (r *cellRow) add(c *facts.TextBlock) {
-	r.data = r.data || c.Element.Type != "TH"
 	if c.Unknown {
 		r.text.Unknown, r.last = true, nil
 		return
 	}
 	r.text.Box, r.text.Size = r.text.Box.Union(c.Box), max(r.text.Size, c.Size)
 	r.text.Top, r.text.Bottom = max(r.text.Top, c.Top), min(r.text.Bottom, c.Bottom)
+	switch r.last {
+	case nil:
+	case r.start:
+		r.right = c.Box.X1
+	default:
+		r.right = max(r.right, c.Box.X1)
+	}
 	if r.start == nil {
 		r.start = c
-	} else {
-		r.right = max(r.right, c.Box.X1)
 	}
 	if r.last != nil {
 		r.compared = true
 		if facts.LeftOf(c.Box, r.last.Box, c.Size) {
-			if r.back++; r.back == 1 {
+			if r.last == r.start && r.start.Element.Type == "TH" && c.Element.Type != "TH" {
+				r.toValue = c
+			} else if r.back++; r.back == 1 {
 				r.first = c
 			}
 		}
@@ -117,10 +123,10 @@ func (r *cellRow) add(c *facts.TextBlock) {
 	r.last = c
 }
 
-// headedFromRight reports whether a row with data is read from a header cell at its right end. It is
-// a good order: the header is heard before the values.
+// headedFromRight reports whether the cell that is read first is at the right end of the row. The step
+// from a header cell there to the first value is a good one: the header is heard before the values.
 func (r *cellRow) headedFromRight() bool {
-	return r.start != nil && r.start.Element.Type == "TH" && r.data && r.right <= r.start.Box.X0+r.start.Size/4
+	return r.right <= r.start.Box.X0+r.start.Size/4
 }
 
 // tableDirections finds the tables whose columns may go another way than from left to right.
