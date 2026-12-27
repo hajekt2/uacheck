@@ -57,8 +57,8 @@ make check
 make build
 ```
 
-Run targeted tests while working, and `make check` once before you push. It is required because CI runs only on manual
-dispatch. Set `TEST_PROCS` to match your host, for example `make check TEST_PROCS=4`.
+Run targeted tests while working, and `make check` once before you push. CI runs it again for every pull request and
+every commit on `main`. Set `TEST_PROCS` to match your host, for example `make check TEST_PROCS=4`.
 
 `make wall`, part of `make check`, rejects binaries, model files, symlinks and files over 5,000,000 bytes.
 
