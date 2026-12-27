@@ -358,9 +358,6 @@ func (b *TextBlock) addRun(item *PaintedItem, visible *Rect, lines bool) {
 	} else {
 		b.Split = b.Split || !b.Table && last.Size > 0 && !raised && item.Baseline > last.Baseline && !OnOneLine(item.Baseline, last.Baseline, item.Size, last.Size)
 		b.last = TextLine{Box: *item.Box, Baseline: item.Baseline, Size: item.Size, Letters: letters, Digits: digits, First: *item.Box, Last: *item.Box}
-		if raised { // it stands before the piece that it belongs to
-			b.last.Baseline = last.Baseline
-		}
 		if lines {
 			b.Lines = append(b.Lines, b.last)
 		}

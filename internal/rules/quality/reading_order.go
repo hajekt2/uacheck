@@ -82,7 +82,8 @@ func BlocksReadTopDown(ctx context.Context, doc *facts.Document) (rule.Result, e
 	return finishQuality(&res), nil
 }
 
-// pagesReadInOrder reports where reading goes from one block straight to one on an earlier page.
+// pagesReadInOrder reports where the text of a column goes on with a block on an earlier page. Both
+// blocks have to be part of a column.
 // Tables are passed over: a row that goes on on the next page leads back for its next cell. So is
 // what has no place in the text: a page header or footer, and a box or sidebar, which is known by
 // having no other text of its page close above or below it. Pages that are wider than high are
@@ -99,26 +100,30 @@ func pagesReadInOrder(ctx context.Context, res *rule.Result, geo *facts.ContentG
 			}
 		}
 	}
-	slices.SortFunc(blocks, func(a, b *facts.TextBlock) int { return cmp.Compare(a.Order, b.Order) })
+	byPage := map[int][]*facts.TextBlock{}
+	for _, b := range blocks {
+		byPage[b.Page] = append(byPage[b.Page], b)
+	}
 	columns := map[int]*pageColumns{}
+	inColumn := func(b *facts.TextBlock) bool {
+		if columns[b.Page] == nil {
+			columns[b.Page] = newPageColumns(byPage[b.Page])
+		}
+		return columns[b.Page].continues(b)
+	}
+	slices.SortFunc(blocks, func(a, b *facts.TextBlock) int { return cmp.Compare(a.Order, b.Order) })
 	for i := 1; i < len(blocks); i++ {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		later, b := blocks[i-1], blocks[i]
-		if b.Page >= later.Page {
-			continue
-		}
-		if columns[b.Page] == nil {
-			columns[b.Page] = newPageColumns(blocks, b.Page)
-		}
-		if !columns[b.Page].continues(b) {
+		if b.Page >= later.Page || !inColumn(b) || !inColumn(later) {
 			continue
 		}
 		res.Counts.Warned++
 		res.Findings = append(res.Findings, rule.Finding{
 			RuleID: res.RuleID, Outcome: rule.OutcomeWarn, Code: "read-after-later-page",
-			Message: fmt.Sprintf("This %s on page %d is read too late: the %s read just before it starts on page %d. Check the order.", b.Element.Type, b.Page, later.Element.Type, later.Page),
+			Message: fmt.Sprintf("This %s on page %d is read too late: it comes after text (%s) that starts on page %d. Check the order.", b.Element.Type, b.Page, later.Element.Type, later.Page),
 			Facts:   map[string]any{"later_page": later.Page},
 			Target:  elementRegionTarget{elem: b.Element, page: b.Page, seqIndex: 1, bbox: b.Box.BBox()},
 		})
@@ -197,14 +202,8 @@ type pageColumns struct {
 	byTop, byBottom []*facts.TextBlock // from the bottom of the page up
 }
 
-func newPageColumns(blocks []*facts.TextBlock, page int) *pageColumns {
-	var c pageColumns
-	for _, b := range blocks {
-		if b.Page == page {
-			c.byTop = append(c.byTop, b)
-		}
-	}
-	c.byBottom = slices.Clone(c.byTop)
+func newPageColumns(blocks []*facts.TextBlock) *pageColumns {
+	c := pageColumns{byTop: slices.Clone(blocks), byBottom: slices.Clone(blocks)}
 	slices.SortStableFunc(c.byTop, func(a, b *facts.TextBlock) int { return cmp.Compare(a.Top, b.Top) })
 	slices.SortStableFunc(c.byBottom, func(a, b *facts.TextBlock) int { return cmp.Compare(a.Bottom, b.Bottom) })
 	return &c

@@ -10,8 +10,8 @@ var listRules = []Definition{
 	quality(Definition{
 		ID:          "list-label-is-label",
 		Title:       "List label holds only a label",
-		Description: "The label (Lbl) of a list item holds its number, mark or term (ISO 32000-1:2008, Table 336) and not the text of the item. Reported are a label with 50 letters or more, which is a whole line of text, and a label with words beside a body (LBody) that holds only a number or mark. Not compared: labels and bodies with an alternative or replacement text, and text that cannot be read.",
-		Remediation: "Put the number or mark of the item in its Lbl and its text in the LBody. If the text goes on from the page before, add it to the LBody of that item.",
+		Description: "The label (Lbl) of a list item holds its number, mark or term (ISO 32000-1:2008, Table 336) and not the text of the item. Reported are a label with words beside an empty body (LBody), and one beside a body that holds only the mark of the item: a bullet, or a number or letter that continues the label of the item before or after it. A long label, or a body that is a number of another kind, such as a price, is no evidence. Not compared: items with other elements than one label and one body, labels and bodies with an alternative or replacement text, labels that end with a colon and have an empty body, and text that cannot be read.",
+		Remediation: "Put the number or mark of the item in its Lbl and its text in the LBody.",
 	}),
 	conformance(Definition{
 		ID:          "lbl-element-placement",

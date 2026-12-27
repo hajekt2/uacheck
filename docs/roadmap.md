@@ -188,9 +188,23 @@ v0.2.0:
 | PDF/UA-1 test corpus | 1 of 297 | A header row whose cells are tagged in another order than they stand in. |
 | PDF/UA reference suite | 2 of 10 | 4 places that need no change: a term explained in the margin, a figure read after the text that names it, an introduction in a box, and the caption of a picture beside it. |
 
+How often the findings are right was judged on 600 real tagged files that are not published. They are not a random
+sample of all documents: most are contracts, insurance terms and price lists. Each finding was compared with the
+page, with at most two for each file and rule:
+
+| New finding | Findings | Files | Judged | Right | Doubtful |
+| --- | --- | --- | --- | --- | --- |
+| Block read after a later page | 73 | 27 | 38 | 37 | 1: a caption tagged as a paragraph |
+| Table cell read too late | 126 | 28 | 36 | 35 | 1: a title and a column heading in one row |
+| Text inside an element, new cases only | 1 | 1 | 1 | 1 | 0 |
+| List label with the text of the item | 1 | 1 | 1 | 1 | 0 |
+
+One finding shows that a rule can be right, and not how often it is. No table row and no exchanged label and body was
+found in the real files. The findings that were there before v0.2.0 were not judged again.
+
 The rules stay silent when the evidence is weak. They miss, for example, two columns that are read in the wrong order,
-cells exchanged between two rows, and blocks that are out of order on a page that is wider than high and before or after
-another page.
+cells exchanged between two rows, a label that begins with text from the item before it, and blocks that are out of
+order on a page that is wider than high and before or after another page.
 
 **Places.** The defect set has 12 files with the same defect twice. In 8 of them each defect has findings with a
 structure path of its own. In 2, both are reported without separate places: two findings about the document, and one
