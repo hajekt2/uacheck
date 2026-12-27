@@ -3,6 +3,16 @@
 uacheck checks PDF files against the requirements of PDF/UA-1 (ISO 14289-1:2014). It says what failed and how to fix
 it. The native program needs no Java or network access. uacheck is open source under [Apache-2.0](LICENSE).
 
+## Try it online
+
+You can test uacheck for free at **[ua1.dev](https://ua1.dev)**, without an account or an installation. Upload a PDF of
+up to 25 MB, or give its public web address, and read what failed, where, and how to fix it. The website runs this program.
+
+The file is sent to the server for the check and deleted right after it. For confidential documents, or for many files,
+[install uacheck](#install-and-build): it then runs on your own computer and sends nothing.
+
+Scripts and agents can use the same service through its [API](https://ua1.dev/agents).
+
 ## About and services
 
 uacheck is maintained by Tomas Hajek, a customer communications management (CCM) and PDF accessibility consultant.
