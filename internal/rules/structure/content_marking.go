@@ -3,6 +3,7 @@ package structure
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"ua1.dev/uacheck/internal/facts"
 	"ua1.dev/uacheck/internal/pdf"
@@ -21,7 +22,9 @@ const (
 // every piece of real content (text-showing, painted path, image, inline image,
 // or shading operator) in a page content stream or invoked Form XObject must
 // belong to the structure tree or be enclosed in an Artifact marked-content
-// sequence.
+// sequence. Content belongs to the structure tree when an element refers to it
+// (ISO 32000-1, 14.7.4). An entry in the parent tree alone is not enough, but only
+// content that can be seen counts then.
 func ContentTaggedOrArtifact(ctx context.Context, doc *facts.Document) (rule.Result, error) {
 	cm, err := doc.ContentMarking(ctx)
 	if err != nil {
@@ -59,7 +62,43 @@ func ContentTaggedOrArtifact(ctx context.Context, doc *facts.Document) (rule.Res
 	if cm.UntaggedDropped > 0 {
 		res.Drop(rule.OutcomeFail, cm.UntaggedDropped)
 	}
-	appendMarkingGaps(&res, cm.UntaggedGaps, cm.UntaggedGapDrops, "whether all content is tagged or marked as an artifact")
+	const concern = "whether all content is tagged or marked as an artifact"
+	appendMarkingGaps(&res, cm.UntaggedGaps, cm.UntaggedGapDrops, concern)
+
+	unlisted, gaps, err := doc.UnlistedText(ctx)
+	if err != nil {
+		return rule.Result{}, err
+	}
+	for _, item := range unlisted {
+		res.Counts.Failed += item.Count
+		res.Counts.Passed = max(0, res.Counts.Passed-item.Count) // its entry in the parent tree let it pass
+		observed := map[string]any{"items": item.Count, "mcids": item.MCIDs}
+		place := fmt.Sprintf("page %d", item.Page)
+		if item.FormRef != nil {
+			observed["in_form"] = true
+			place = "a Form XObject on " + place
+		}
+		subject, them, it := "A visible text on "+place+" is", "it", "identifier"
+		if item.Count > 1 {
+			subject, them, it = fmt.Sprintf("%d visible texts on %s are", item.Count, place), "them", "identifiers"
+		}
+		res.Findings = append(res.Findings, rule.Finding{
+			RuleID:  ruleContentTaggedOrArtifact,
+			Outcome: rule.OutcomeFail,
+			Code:    "text-not-in-structure-tree",
+			Message: fmt.Sprintf("%s marked for the structure tree, but no structure element refers to %s, so assistive technology does not read %s. Add the marked-content %s to the K entry of the element where the content belongs, or mark the content as an artifact if it is not meant to be read.", subject, them, them, it),
+			Facts:   observed,
+			Target:  pageMarkingTarget{page: item.Page, formRef: item.FormRef, formOrd: item.FormOrdinal, kind: "unlisted-text"},
+		})
+	}
+	// Whether a page could be read is said once.
+	said := map[facts.ContentMarkingGap]bool{}
+	for _, g := range cm.UntaggedGaps {
+		said[facts.ContentMarkingGap{Page: g.Page, Why: g.Why}] = true
+	}
+	appendMarkingGaps(&res, slices.DeleteFunc(gaps, func(g facts.ContentMarkingGap) bool {
+		return said[facts.ContentMarkingGap{Page: g.Page, Why: g.Why}]
+	}), 0, concern)
 	return finishMarkingResult(res), nil
 }
 
@@ -326,6 +365,8 @@ func markingGapMessage(g facts.ContentMarkingGap, concern string) string {
 		msg = fmt.Sprintf("A Form XObject referenced on page %d invokes itself recursively, so uacheck could not determine %s.", g.Page, concern)
 	case facts.WhyXObjectUnsupported:
 		msg = fmt.Sprintf("Page %d invokes an XObject with an unsupported Subtype, so uacheck could not determine %s.", g.Page, concern)
+	case facts.WhyUnlistedGraphics:
+		msg = fmt.Sprintf("Page %d paints images or drawings that are marked for the structure tree, but no structure element refers to them. uacheck cannot tell whether they show anything, so it could not determine %s. If they show content, add them to the structure tree, and if not, mark them as artifacts.", g.Page, concern)
 	case facts.WhyPartUnreadable:
 		msg = fmt.Sprintf("A referenced resource or XObject on page %d could not be read, so uacheck could not determine %s.", g.Page, concern)
 	default:

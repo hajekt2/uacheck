@@ -16,7 +16,7 @@ func TestMarkInfoFindingsAndRepairs(t *testing.T) {
 	file := func(entry string) []byte {
 		objects := pdftest.CatalogObjects(pdftest.CatalogXMP)
 		objects[0] = strings.Replace(objects[0], "/MarkInfo << /Marked true >>", entry, 1)
-		objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [] >>"
+		objects[5] = "<< /Type /StructElem /S /Document /Lang (en-US) /P 5 0 R /K [11 0 R 12 0 R] >>"
 		return pdftest.SerializeWithInfo(objects, 14)
 	}
 	dir := t.TempDir()

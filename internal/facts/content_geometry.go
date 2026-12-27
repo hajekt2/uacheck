@@ -126,6 +126,8 @@ type PaintedItem struct {
 	TextWhy          string
 	HasReadableNonWS bool
 	HasNonWS         bool
+	// Painted says whether the rendering mode of a text run paints it.
+	Painted State
 
 	// Font, Size and Baseline say how a text run looks. Size is the font size in the user
 	// space of the page, after all scaling, and Baseline the height of its line there.
@@ -1957,6 +1959,7 @@ scanLoop:
 				laterTextBoxWhy = boxWhy
 			}
 			if item != nil {
+				item.Painted = paintedText(span.RenderingMode)
 				r.addTextStyle(item, c.Page, span, geoMatrixMul(shownAt, state.ctm))
 				recordFormBox(item.Box)
 				if len(*open) > 0 {

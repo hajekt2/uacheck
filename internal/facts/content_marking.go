@@ -130,6 +130,10 @@ type ContentMarking struct {
 	TaggedInArtifactGaps     []ContentMarkingGap
 	TaggedInArtifactGapDrops int
 
+	// marked has the sequences that let content pass because the parent tree names an element for
+	// them, for UnlistedContent.
+	marked []markedLeaf
+
 	forms   formMarks   // for FormUses
 	choices *choices    // for FormUses
 	parents parentIndex // for the content of appearances, which is not in the counts above
@@ -1617,10 +1621,31 @@ func stackOwners(stack []mcFrame) (hasArtifact, hasTagged bool, owner *mcFrame, 
 	return hasArtifact, hasTagged, owner, hasUnknownTagged, unknownWhy
 }
 
+// markedLeaf is a marked-content sequence around content. Stream is the form that has the content,
+// and zero for the page.
+type markedLeaf struct {
+	page   int
+	stream pdf.Ref
+	mcid   int
+}
+
+func (m *ContentMarking) addMarked(page int, form *pdf.Ref, frame *mcFrame) {
+	leaf := markedLeaf{page: page, mcid: frame.number}
+	if form != nil && frame.inForm {
+		leaf.stream = *form
+	}
+	if n := len(m.marked); n == 0 || m.marked[n-1] != leaf {
+		m.marked = append(m.marked, leaf)
+	}
+}
+
 func (r *contentMarkingReader) checkLeaf(pageNum int, formRef *pdf.Ref, formOrd int, kind ContentLeafKind, stack []mcFrame) {
-	hasArt, hasTag, _, hasUnknownTag, unknownWhy := stackOwners(stack)
+	hasArt, hasTag, owner, hasUnknownTag, unknownWhy := stackOwners(stack)
 	if hasArt || hasTag {
 		r.out.LeavesPassed++
+		if !hasArt {
+			r.out.addMarked(pageNum, formRef, owner)
+		}
 		return
 	}
 	if hasUnknownTag {

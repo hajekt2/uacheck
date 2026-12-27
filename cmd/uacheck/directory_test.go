@@ -44,7 +44,7 @@ func TestDirectory(t *testing.T) {
 	broken := writePDF(t, dir, "broken.PDF", []byte("not a PDF"))
 	writePDF(t, dir, "notes.txt", []byte("no PDF"))
 
-	want := fmt.Sprintf("%s: NOT CHECKED - The file has no complete PDF header.\n%s: NO FAILURES FOUND - a person still has to answer 2 questions; advice from 1 rule\n"+
+	want := fmt.Sprintf("%s: NOT CHECKED - The file has no complete PDF header.\n%s: NO FAILURES FOUND - a person still has to answer 3 questions; advice from 1 rule\n"+
 		"%s: FAIL - 1 conformance rule failed; advice from 1 rule\n\n"+
 		"More about one file: uacheck check %[1]s\n"+
 		"3 files: 1 failed, 0 incomplete, 1 with no failures found, 1 not checked.\n", broken, clean, failing)

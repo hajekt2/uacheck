@@ -262,7 +262,7 @@ func TestInterruptWhileWriting(t *testing.T) {
 		started.Add(1)
 		return testInvocation(path)
 	})
-	want := done + ": NO FAILURES FOUND - a person still has to answer 2 questions; advice from 1 rule\n" +
+	want := done + ": NO FAILURES FOUND - a person still has to answer 3 questions; advice from 1 rule\n" +
 		running + ": NOT CHECKED - The check was interrupted.\n\n" +
 		"More about one file: uacheck check " + running + "\n" +
 		"2 files: 0 failed, 0 incomplete, 1 with no failures found, 1 not checked. The run was interrupted and is not complete.\n"
