@@ -13,7 +13,8 @@ import (
 var ErrStreamLimit = errors.New("stream decode limit exceeded")
 
 // ContentStreamBytes decodes an identity-checked standard-filter stream within
-// reader limits. It never resolves external files or returns replacement bytes.
+// reader limits. It never resolves external files or returns replacement bytes. The
+// document may keep the bytes for another caller, so they must not be modified.
 func (d *Document) ContentStreamBytes(ctx context.Context, ref Ref) ([]byte, bool, error) {
 	v, err := d.SyntaxObject(ctx, ref)
 	if err != nil || v.Kind != "stream" {

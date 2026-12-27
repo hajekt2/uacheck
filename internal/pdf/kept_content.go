@@ -46,7 +46,6 @@ func (c *contentReader) keepContent(cost readCost) {
 // when the pages have to be read.
 func (c *contentReader) takeContent() bool {
 	k := c.g.w.doc.content
-	// The font reader pays its nodes together with those before the first page.
 	if k == nil || k.limits != c.limits || c.g.err != nil || !c.g.w.pay(k.cost) {
 		return false
 	}
