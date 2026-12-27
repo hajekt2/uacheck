@@ -12,6 +12,7 @@ an accessibility authority: its recovery, null normalization and selected xref
 entries do not prove complete provenance.
 
 PDFium runs as a WebAssembly module under wazero, in a sandbox with an empty file
-system, and renders one page at a time for the contrast check.
+system, and renders one page at a time for the contrast check, when the page content alone
+does not give the colours behind the text.
 
 The product contains no external validator. A new dependency needs approval.

@@ -88,6 +88,8 @@ type pageReader struct {
 	decoded        map[pdf.Ref][]byte
 	fileNamesPlain *bool
 	fontSources    map[pdf.Ref]*pdf.FontResource
+	// simpleSource means that a glyph whose sites do not all agree leaves its page undecided.
+	simpleSource bool
 }
 
 func newPageReader(ctx context.Context, doc *pdf.Document) *pageReader {

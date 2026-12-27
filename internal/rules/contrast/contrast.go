@@ -124,8 +124,8 @@ func TextContrast(ctx context.Context, doc *facts.Document) (rule.Result, error)
 	}
 
 	decoded := indexDecodedShows(content)
-	simpleSource := contentLimitReached(content) || simpleSourceUsed(content)
 	reader := newPageReader(ctx, doc.PDF)
+	reader.simpleSource = contentLimitReached(content) || simpleSourceUsed(content)
 	reader.fontSources = fontSourcesFrom(content.Fonts)
 
 	result := rule.Result{RuleID: RuleID}
@@ -142,7 +142,7 @@ func TextContrast(ctx context.Context, doc *facts.Document) (rule.Result, error)
 		// Each page starts with a fresh lookup budget so one complex page does
 		// not starve later pages.
 		reader.budget = pdf.DefaultLimits().Nodes
-		pageOutcome, gap := reader.evaluatePage(ctx, pages, page, decoded, budget, simpleSource)
+		pageOutcome, gap := reader.evaluatePage(ctx, pages, page, decoded, budget)
 		if err := whole.Err(); err != nil {
 			return rule.Result{}, err
 		}
@@ -239,7 +239,6 @@ func (r *pageReader) evaluatePage(
 	page pdf.Page,
 	decoded map[pdf.Ref]decodedShows,
 	budget *renderPageBudget,
-	simpleSource bool,
 ) (pageResult, string) {
 	projection, gap := r.projectPage(ctx, pages, page, decoded, budget)
 	if gap != "" {
@@ -259,7 +258,7 @@ func (r *pageReader) evaluatePage(
 	checkedOnPage := 0
 
 	for _, run := range projection.runs {
-		eval := evaluateRun(ctx, projection, run, simpleSource)
+		eval := evaluateRun(ctx, projection, run, r.simpleSource)
 		if eval.gap != "" {
 			drawing := ""
 			if projection.bitmap != nil {
@@ -325,13 +324,14 @@ func (r *pageReader) projectPage(
 		return projection, "page-content"
 	}
 	state := initialState()
-	runs, textOnly, gap := r.contrastWalk(holder, rectangle, r.readPageMargin(dict), state, decoded[page.ObjectRef])
+	margin := r.readPageMargin(dict)
+	runs, notes, gap := r.contrastWalk(holder, rectangle, margin, state, decoded[page.ObjectRef])
 	if gap != "" {
 		return projection, gap
 	}
 	projection.runs = runs
 	pageIndex := page.Index
-	knowable := textOnly && r.doc.Facts.XRefEntriesVerified &&
+	knowable := r.doc.Facts.XRefEntriesVerified &&
 		pages.Size() <= blankMaxFile && len(holder.data) <= blankMaxContent
 	projection.bitmap = &pageBitmap{}
 	projection.render = func(ctx context.Context) (bitmap, string) {
@@ -341,13 +341,20 @@ func (r *pageReader) projectPage(
 		if gap := budget.takePage(); gap != "" {
 			return nil, gap
 		}
-		if knowable {
+		if knowable && notes == nil {
 			if blank, known := r.blankPageBitmap(dict, chain, boxes); known {
 				return blank, ""
 			}
 		}
 		if gap := r.imageGap(dict, chain, rectangle); gap != "" {
 			return nil, gap
+		}
+		if knowable && notes != nil && !notes.lost && margin > 0 {
+			if size, known := r.blankPageBitmap(dict, chain, boxes); known {
+				if b := newBackdrop(notes.paints, rectangle, size); b != nil && b.decides(runs, projection.origin, r.simpleSource) {
+					return b, ""
+				}
+			}
 		}
 		bm, rerr := pages.RenderPageTextOff(ctx, pageIndex, 1)
 		if rerr != nil {
