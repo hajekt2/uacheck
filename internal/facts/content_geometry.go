@@ -2635,7 +2635,7 @@ func (r *geoReader) processTextShow(
 	var segments []tjSegment
 	trailingAdjust := 0.0
 	if op == "TJ" && len(operands) == 1 && operands[0].Kind == "array" {
-		// Mirror pdf.mergeTJStrings: adjacent strings merge into one segment; numbers between them adjust Tm.
+		// As the content reader does: adjacent strings merge into one segment; numbers between them adjust Tm.
 		strIdx := 0
 		pending := 0.0
 		inString := false

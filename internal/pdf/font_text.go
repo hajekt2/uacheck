@@ -57,44 +57,52 @@ func (f *fontReader) graphicsFont(resources contentResources, path, name string,
 	return TextFont{State: "present", Resource: &index, Size: &n, Origin: "gs"}
 }
 
+// text decodes the strings that an operator shows.
 func (f *fontReader) text(font TextFont, op string, args []SyntaxValue) []TextCodes {
-	values := args[len(args)-1:]
-	if op == "TJ" {
-		values = mergeTJStrings(args[0].Array)
+	last := args[len(args)-1]
+	switch {
+	case op == "TJ":
+		strings := make([]TextCodes, 0, (len(last.Array)+1)/2) // a number stands between two
+		f.joinTJStrings(last.Array, func(text []byte) { strings = append(strings, f.decode(font, text)) })
+		return strings
+	case last.Kind == "string":
+		return []TextCodes{f.decode(font, last.Bytes)}
 	}
-	strings := []TextCodes{}
-	for _, v := range values {
-		if v.Kind == "string" {
-			strings = append(strings, f.decode(font, v.Bytes))
-		}
-	}
-	return strings
+	return []TextCodes{}
 }
 
-// mergeTJStrings joins the strings of a TJ array that no number separates. TJ shows each
+// joinTJStrings joins the strings of a TJ array that no number separates. TJ shows each
 // string in turn and moves the text position at a number (ISO 32000-1, Table 109), so
 // such strings show as one, and a multiple-byte code can cross the join. An item that is
-// neither a string nor a number is not allowed there; it is ignored.
-func mergeTJStrings(array []SyntaxValue) []SyntaxValue {
-	merged := []SyntaxValue{}
-	var run []byte
-	open := false
-	for _, v := range array {
-		switch v.Kind {
+// neither a string nor a number is not allowed there; it is ignored. The text that show
+// gets is only valid during the call.
+func (f *fontReader) joinTJStrings(array []SyntaxValue, show func(text []byte)) {
+	var text []byte
+	strings := 0 // in the text
+	for i := range array {
+		switch v := &array[i]; v.Kind {
 		case "string":
-			run = append(run, v.Bytes...)
-			open = true
-		case "integer", "real":
-			if open {
-				merged = append(merged, SyntaxValue{Kind: "string", Bytes: run})
-				run, open = nil, false
+			switch strings {
+			case 0:
+				text = v.Bytes
+			case 1:
+				f.joined = append(append(f.joined[:0], text...), v.Bytes...)
+				text = f.joined
+			default:
+				f.joined = append(f.joined, v.Bytes...)
+				text = f.joined
 			}
+			strings++
+		case "integer", "real":
+			if strings > 0 {
+				show(text)
+			}
+			strings = 0
 		}
 	}
-	if open {
-		merged = append(merged, SyntaxValue{Kind: "string", Bytes: run})
+	if strings > 0 {
+		show(text)
 	}
-	return merged
 }
 
 // maxTextCodes bounds the codes one document's text decodes. It is separate from
@@ -115,14 +123,21 @@ func (f *fontReader) decode(font TextFont, data []byte) TextCodes {
 		return r
 	}
 	index := *font.Resource
-	d := f.decoders[index]
+	d := &f.decoders[index]
+	composite := d.subtype == "Type0"
+	// The codes share one copy of the string, which each pays for as if it had its own.
+	most := len(data)
+	if composite {
+		most = (most + 1) / 2
+	}
+	var own []byte
 	for offset := 0; offset < len(data); {
 		if f.codes >= maxTextCodes || !f.g.charge(0) {
 			r.Complete, r.Reason = false, "font_code_limit"
 			break
 		}
 		code := cmapCode{value: uint32(data[offset]), width: 1}
-		if d.subtype == "Type0" {
+		if composite {
 			if d.encoding == nil {
 				r.Complete, r.Reason = false, "encoding_cmap_unavailable"
 				break
@@ -136,16 +151,21 @@ func (f *fontReader) decode(font TextFont, data []byte) TextCodes {
 			}
 		}
 		f.codes++
-		value := TextCode{Offset: offset, Bytes: f.g.copyBytes(data[offset : offset+code.width]), Mapping: "none"}
-		if name, known := d.differences[code.value]; known {
-			value.GlyphName = f.g.copyBytes(name)
+		value := TextCode{Offset: offset, Mapping: "none"}
+		if f.g.claimBytes(code.width) {
+			if own == nil {
+				own, r.Codes = append(own, data...), make([]TextCode, 0, min(most, codesAtOnce))
+			}
+			value.Bytes = own[offset : offset+code.width : offset+code.width]
 		}
-		if d.subtype == "Type0" && d.encoding != nil {
+		if name, known := d.differences[code.value]; known && f.g.claimBytes(len(name)) {
+			value.GlyphName = name
+		}
+		if composite {
 			if d.encoding.cids == nil { // Identity-H and Identity-V only.
-				cid := int64(code.value)
-				value.CID = &cid
+				value.CID = f.cid(int64(code.value))
 			} else if cid, ok := d.encoding.cids[code]; ok {
-				value.CID = &cid
+				value.CID = f.cid(cid)
 			}
 		}
 		if d.unicode != nil {
@@ -153,7 +173,7 @@ func (f *fontReader) decode(font TextFont, data []byte) TextCodes {
 			// fonts, without a look at the codespace ranges.
 			text, known := d.unicode.resolveValue(code.value)
 			if known {
-				value.Unicode, value.Mapping = &text, "to_unicode"
+				value.Unicode, value.Mapping = f.unicodeText(text), "to_unicode"
 			}
 		}
 		if f.g.err != nil {
@@ -171,6 +191,29 @@ func (f *fontReader) decode(font TextFont, data []byte) TextCodes {
 		f.f.Resources[index].UsageComplete = false
 	}
 	return r
+}
+
+// codesAtOnce bounds the memory for the codes of a string before they are read, because a
+// limit can end that at any code.
+const codesAtOnce = 1024
+
+// textBlock is how many CIDs or texts get their memory together.
+const textBlock = 64
+
+func (f *fontReader) cid(cid int64) *int64 {
+	if len(f.cids) == cap(f.cids) {
+		f.cids = make([]int64, 0, textBlock)
+	}
+	f.cids = append(f.cids, cid)
+	return &f.cids[len(f.cids)-1]
+}
+
+func (f *fontReader) unicodeText(text string) *string {
+	if len(f.texts) == cap(f.texts) {
+		f.texts = make([]string, 0, textBlock)
+	}
+	f.texts = append(f.texts, text)
+	return &f.texts[len(f.texts)-1]
 }
 
 func (f *fontReader) finish(content *ContentFacts, pages []Page) {

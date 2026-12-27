@@ -22,7 +22,10 @@ type fontReader struct {
 	decoders     []fontDecoder
 	bytes        int64
 	codes        int
-	programsOnly bool // see PageFonts
+	programsOnly bool    // see PageFonts
+	joined       []byte  // memory to join the strings of a TJ array
+	cids         []int64 // blocks for the CIDs and texts of codes, see cid
+	texts        []string
 	// mapWork is the work that remains for all embedded maps of this read.
 	mapWork int
 	// The others are for the notes, see font_shown.go: where the next text is, what is

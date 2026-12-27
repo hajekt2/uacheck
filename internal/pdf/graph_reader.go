@@ -132,15 +132,23 @@ func (g *graphReader) record(code, path string, ref *Ref) {
 // Count repeated scalar copies, even when their physical source was cached.
 // Work and node ceilings alone cannot bound repeated large attribute strings.
 func (g *graphReader) copyBytes(data []byte) []byte {
-	if g.err != nil {
+	if !g.claimBytes(len(data)) {
 		return nil
 	}
-	if int64(len(data)) > g.w.limits.Bytes-g.copiedBytes {
-		g.err = errGraphByteLimit
-		return nil
-	}
-	g.copiedBytes += int64(len(data))
 	return append([]byte{}, data...)
+}
+
+// claimBytes counts a copy of n bytes and reports whether it is within the limit.
+func (g *graphReader) claimBytes(n int) bool {
+	if g.err != nil {
+		return false
+	}
+	if int64(n) > g.w.limits.Bytes-g.copiedBytes {
+		g.err = errGraphByteLimit
+		return false
+	}
+	g.copiedBytes += int64(n)
+	return true
 }
 
 func (g *graphReader) object(ref Ref, path string) SyntaxValue {
@@ -279,9 +287,11 @@ func (g *graphReader) value(v SyntaxValue, depth int, compact ...bool) GraphValu
 	case "integer":
 		r.Integer = copyPointer(v.Integer)
 	case "real":
-		r.Real = &v.Number
+		number := v.Number // a pointer into v would move all of it to the heap
+		r.Real = &number
 	case "boolean":
-		r.Boolean = &v.Boolean
+		boolean := v.Boolean
+		r.Boolean = &boolean
 	case "array":
 		for _, item := range v.Array {
 			if g.err != nil {
