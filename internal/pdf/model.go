@@ -133,11 +133,17 @@ type syntaxObjectCache struct {
 	values map[Ref]syntaxCacheEntry
 	// largeSpent is the part of maxLargeSyntaxWork this document has used.
 	largeSpent int
+	// graphSpent is the part of maxGraphSyntaxWork this document has used.
+	graphSpent int
 }
 
 type syntaxCacheEntry struct {
 	value SyntaxValue
 	err   error
+	// cost is what a graph reader pays for the value. It is known only when verified is
+	// set: the identity of the object is proven and it was read without an error.
+	cost     readCost
+	verified bool
 }
 
 // objectStreamPrologCache avoids decoding the same object-stream header repeatedly.

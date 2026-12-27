@@ -110,6 +110,7 @@ func (d *Document) VerifyNoRepair(ctx context.Context) error {
 	w.cpu = cpu
 	d.structureSyntax, d.Structure = nil, nil
 	d.contentReads = nil
+	w.doc.forgetSyntaxCosts()
 	clear(w.doc.refusedStreams)
 	clear(w.doc.refusedLimitStreams)
 	d.Content, d.Navigation, d.ContentObservation = nil, nil, nil

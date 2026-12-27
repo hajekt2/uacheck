@@ -151,27 +151,38 @@ func (g *graphReader) claimBytes(n int) bool {
 	return true
 }
 
-func (g *graphReader) object(ref Ref, path string) SyntaxValue {
-	if v, ok := g.cache[ref]; ok {
-		return v
+// syntax returns the object as the file writes it. The document keeps those that it has
+// read. Reading one again costs the same, and does it when a limit could end the read.
+func (g *graphReader) syntax(ref Ref, path string) (SyntaxValue, bool) {
+	limits := &g.w.doc.reader.limits
+	shared := g.w.cpu.Encrypt == nil && g.w.limits.Depth == limits.Depth && g.w.limits.Bytes == limits.Bytes
+	if shared {
+		if entry, kept := g.w.doc.cachedSyntax(ref); kept && entry.verified && g.w.pay(entry.cost) {
+			g.identities[ref] = true
+			return entry.value, true
+		}
 	}
-	if !g.charge(0) {
-		return SyntaxValue{Kind: "unverified"}
-	}
+	m := g.w.measure()
+	defer func() {
+		if g.w.metered {
+			m.cost()
+		}
+	}()
 	ok, err := g.w.effectiveReferenceMatches(*types.NewIndirectRef(ref.Object, ref.Generation), 0)
 	if err != nil {
 		g.err = err
 	}
 	if !ok || err != nil {
-		return SyntaxValue{Kind: "unverified"}
+		return SyntaxValue{}, false
 	}
 	g.identities[ref] = true
 	p := objectRawProof{w: &g.w, cache: map[Ref]objectRawNode{}}
 	node, known, err := p.object(ref)
 	if err != nil || !known {
 		g.err = err
-		return SyntaxValue{Kind: "unverified"}
+		return SyntaxValue{}, false
 	}
+	proof := g.w.nodes
 	v, err := syntaxValue(&g.w, node, 0)
 	if err != nil {
 		var syntaxError objectRawSyntaxError
@@ -181,10 +192,29 @@ func (g *graphReader) object(ref Ref, path string) SyntaxValue {
 		} else {
 			g.err = err
 		}
-		return SyntaxValue{Kind: "unverified"}
+		return SyntaxValue{}, false
 	}
 	if node.kind == 's' {
 		v.Kind = "stream"
+	}
+	if own := g.w.nodes - proof; shared && own <= min(limits.Nodes, maxSyntaxObjectNodes) {
+		if cost := m.cost(); cost.nodes-own <= limits.Nodes {
+			g.w.doc.addSyntax(ref, v, cost)
+		}
+	}
+	return v, true
+}
+
+func (g *graphReader) object(ref Ref, path string) SyntaxValue {
+	if v, ok := g.cache[ref]; ok {
+		return v
+	}
+	if !g.charge(0) {
+		return SyntaxValue{Kind: "unverified"}
+	}
+	v, ok := g.syntax(ref, path)
+	if !ok {
+		return SyntaxValue{Kind: "unverified"}
 	}
 	// Uncompressed strings in raw syntax are ciphertext. Pair only string slots
 	// with the already decrypted parser object after verifying its identity.

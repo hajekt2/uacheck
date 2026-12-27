@@ -262,8 +262,9 @@ type walker struct {
 	// The walk resolves them with the parser, so they reach no syntax cache and
 	// PageTreeReferences needs them kept here.
 	treeRefs []Ref
-	// work is set for a content read.
-	work *contentWork
+	// work is set for a content read, and while a meter counts.
+	work    *contentWork
+	metered bool
 	// rawTooLong is set when a raw syntax read reaches its byte limit.
 	rawTooLong bool
 }
