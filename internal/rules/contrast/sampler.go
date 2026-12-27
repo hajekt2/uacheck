@@ -172,17 +172,41 @@ func isFinite(values ...float64) bool {
 	return true
 }
 
+// textContrast compares the pixels below a text with its colour. It keeps the last ratio,
+// because most texts have only one background.
+type textContrast struct {
+	colour    [3]float64
+	luminance float64
+	required  float64
+	compared  bool
+	pixel     [3]uint8
+	ratio     float64
+}
+
+func newTextContrast(colour [3]float64, required float64) *textContrast {
+	return &textContrast{colour: colour, luminance: luminance(colour[0], colour[1], colour[2]), required: required}
+}
+
+func (t *textContrast) with(pixel [3]uint8) float64 {
+	if !t.compared || t.pixel != pixel {
+		t.compared, t.pixel, t.ratio = true, pixel, luminanceRatio(pixelLuminance(pixel), t.luminance)
+	}
+	return t.ratio
+}
+
+// The results of a site, which are shared because there are nine for each glyph.
+var siteMeets, siteFails = new(true), new(false)
+
 // sampleSites samples the nine grid sites of one glyph box over bm. It returns
 // ok=false when any coordinate, colour channel, or computed ratio is non-finite.
 func sampleSites(
 	bm bitmap,
 	box deviceBox,
 	origin pageOrigin,
-	text [3]float64,
-	required float64,
+	text *textContrast,
 ) (glyphSample, bool) {
 	if !isFinite(box.X, box.Y, box.Width, box.Height, origin.Left, origin.Bottom,
-		text[0], text[1], text[2], required) {
+		text.colour[0], text.colour[1], text.colour[2], text.required) {
 		return glyphSample{}, false
 	}
 	width, height := bm.Width(), bm.Height()
@@ -192,7 +216,6 @@ func sampleSites(
 			return glyphSample{}, false
 		}
 	}
-	textLuminance := luminance(text[0], text[1], text[2])
 	var out glyphSample
 	for index, site := range sites {
 		column, row, retained := samplePixel(site.X, site.Y, width, height)
@@ -201,12 +224,14 @@ func sampleSites(
 		}
 		red, green, blue := bm.RGB(column, row)
 		pixel := [3]uint8{red, green, blue}
-		ratio := luminanceRatio(pixelLuminance(pixel), textLuminance)
+		ratio := text.with(pixel)
 		if !isFinite(ratio) {
 			return glyphSample{}, false
 		}
-		meets := ratio >= required
-		out.sites[index] = &meets
+		out.sites[index] = siteFails
+		if ratio >= text.required {
+			out.sites[index] = siteMeets
+		}
 		if !out.hasWorst || ratio < out.worstRatio {
 			out.worstRatio = ratio
 			out.worstBg = pixel

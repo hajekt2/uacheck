@@ -443,8 +443,9 @@ func evaluateRun(ctx context.Context, projection pageProjection, run pdfRun, sim
 	}
 
 	samples := make([]glyphSample, len(run.glyphs))
+	text := newTextContrast(run.colour, required)
 	for i, glyph := range run.glyphs {
-		sample, ok := sampleSites(bm, glyph.box, projection.origin, run.colour, required)
+		sample, ok := sampleSites(bm, glyph.box, projection.origin, text)
 		if !ok {
 			return runEvaluation{gap: "site_results"}
 		}

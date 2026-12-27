@@ -1,7 +1,6 @@
 package contrast
 
 import (
-	"encoding/hex"
 	"errors"
 	"math"
 	"strings"
@@ -299,17 +298,17 @@ type pdfRun struct {
 	type3         bool
 }
 
-type decodedShows map[string][]pdf.TextCodes
+// decodedShows has the texts that the content reader decoded, in their order.
+type decodedShows map[showKey][]*pdf.TextCodes
 
-func showKey(fontName, operator string, codeBytes []byte) string {
-	return fontName + "|" + operator + "|" + hex.EncodeToString(codeBytes)
-}
+type showKey struct{ font, operator, codes string }
 
 func indexDecodedShows(content *pdf.ContentFacts) map[pdf.Ref]decodedShows {
 	pages := map[pdf.Ref]decodedShows{}
 	if content == nil {
 		return pages
 	}
+	var raw []byte
 	for _, context := range content.Contexts {
 		decoded := pages[context.Page]
 		if decoded == nil {
@@ -317,12 +316,13 @@ func indexDecodedShows(content *pdf.ContentFacts) map[pdf.Ref]decodedShows {
 			pages[context.Page] = decoded
 		}
 		for _, span := range context.Text {
-			for _, codes := range span.Strings {
-				var raw []byte
+			for i := range span.Strings {
+				codes := &span.Strings[i]
+				raw = raw[:0]
 				for _, code := range codes.Codes {
 					raw = append(raw, code.Bytes...)
 				}
-				key := showKey(string(span.Font.Name), span.Operator, raw)
+				key := showKey{string(span.Font.Name), span.Operator, string(raw)}
 				decoded[key] = append(decoded[key], codes)
 			}
 		}
@@ -330,10 +330,10 @@ func indexDecodedShows(content *pdf.ContentFacts) map[pdf.Ref]decodedShows {
 	return pages
 }
 
-func (d decodedShows) take(key string) (pdf.TextCodes, bool) {
+func (d decodedShows) take(key showKey) (*pdf.TextCodes, bool) {
 	entries := d[key]
 	if len(entries) == 0 {
-		return pdf.TextCodes{}, false
+		return nil, false
 	}
 	d[key] = entries[1:]
 	return entries[0], true
@@ -786,7 +786,7 @@ func (w *walker) show(holder *contentHolder, state *textState, operator string, 
 	if !ok {
 		return run, "code-split"
 	}
-	decoded, found := w.decoded.take(showKey(state.fontName, operator, data))
+	decoded, found := w.decoded.take(showKey{state.fontName, operator, string(data)})
 	if !found || len(decoded.Codes) != len(codes) {
 		return run, "text-decoder"
 	}

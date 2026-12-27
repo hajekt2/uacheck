@@ -118,11 +118,11 @@ func TestSamplerArithmeticAndGrid(t *testing.T) {
 		t.Errorf("corner sites = %+v .. %+v", grid[0], grid[8])
 	}
 	// Non-finite input must fail cleanly.
-	if _, ok := sampleSites(solidBitmap{100, 100, [3]uint8{255, 255, 255}}, deviceBox{X: math.NaN(), Y: 0, Width: 10, Height: 10}, pageOrigin{}, [3]float64{0, 0, 0}, 4.5); ok {
+	if _, ok := sampleSites(solidBitmap{100, 100, [3]uint8{255, 255, 255}}, deviceBox{X: math.NaN(), Y: 0, Width: 10, Height: 10}, pageOrigin{}, newTextContrast([3]float64{}, 4.5)); ok {
 		t.Error("expected non-finite box to fail sampleSites")
 	}
 	// Out-of-bounds box has zero retained sites and continues.
-	sample, ok := sampleSites(solidBitmap{100, 100, [3]uint8{0, 0, 0}}, deviceBox{X: 500, Y: 500, Width: 10, Height: 10}, pageOrigin{}, [3]float64{0, 0, 0}, 4.5)
+	sample, ok := sampleSites(solidBitmap{100, 100, [3]uint8{0, 0, 0}}, deviceBox{X: 500, Y: 500, Width: 10, Height: 10}, pageOrigin{}, newTextContrast([3]float64{}, 4.5))
 	if !ok || !proportionContinues(sample.sites[:]) {
 		t.Errorf("out-of-bounds sample: ok=%v, sample=%+v", ok, sample)
 	}
