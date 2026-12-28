@@ -24,6 +24,8 @@ func TestReplacementTextMatchesPage(t *testing.T) {
 		{"number beside a date", "No. 17 of 04/07/2026", "No. 19 of 07/04/2026", number},
 		{"another text", "Payment is due before the first day", "See the terms of our partners", other},
 		{"cut off", "Invoice covers delivery, assembly and removal", "Invoice covers", other},
+		{"cut off before a number", "Invoice covers delivery, assembly and removal within 45 days", "Invoice covers", other},
+		{"name of an object", "The card and the account are described in the agreement between customer and company", "P42#y1 (Grouped Object)", other},
 		{"blank", "1 371,00", `\n`, blank},
 		{"empty", "Annual fee", "", blank},
 		{"digit", "5", "", blank},

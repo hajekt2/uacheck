@@ -219,7 +219,8 @@ was made with these files at hand, and 3 files are too few to say how often it i
 files has another number in the same text, so nothing is known about how often that finding is right.
 
 It does not judge whether an alternative text describes a picture. It misses a single other word, a wrong number that is
-also written in another way or beside other changes, an exchanged day and month, and other words beside an acronym.
+also written in another way or beside other changes, an exchanged day and month, and other words beside an acronym. A
+replacement that says the same in other words or another language is reported, because the rule cannot tell the two apart.
 
 **Places.** The defect set has 12 files with the same defect twice. In 8 of them each defect has findings with a
 structure path of its own. In 2, both are reported without separate places: two findings about the document, and one

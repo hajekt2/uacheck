@@ -17,6 +17,7 @@ import (
 const (
 	longWord        = 4        // letters of a word that is compared; shorter ones are often abbreviations and units
 	lostWords       = 3        // words of the page that a text about something else lacks, and more than half of them
+	wordsPerDigit   = 2        // that a digit can stand for at most
 	maxCompareSteps = 64 << 20 // characters that are searched, for all texts of a document
 	readSteps       = 16       // what it costs to take a character apart, in steps
 )
@@ -143,7 +144,7 @@ func sortedDate(date string) string {
 func otherText(given, shown string, steps *int) int {
 	there, _ := wordsOf(given, letters)
 	words, places := wordsOf(shown, letters)
-	if writtenShort(given, there) || writtenShort(shown, words) || digit.MatchString(given) != digit.MatchString(shown) { // a number may be in words
+	if writtenShort(given, there) || writtenShort(shown, words) {
 		return -1
 	}
 	has, all := map[string]bool{}, strings.Join(there, "") // a word may be parted at the end of a line
@@ -168,6 +169,12 @@ func otherText(given, shown string, steps *int) int {
 		}
 	}
 	if len(lost) < lostWords || 2*len(lost) <= long {
+		return -1
+	}
+	// Digits that only one text has may stand for words of the other one: "500" for "five hundred".
+	// They do not when the replacement is just the beginning of the text.
+	digits := len(digit.FindAllString(given, -1)) - len(digit.FindAllString(shown, -1))
+	if len(lost) <= wordsPerDigit*max(digits, -digits) && !strings.HasPrefix(strings.Join(words, " "), strings.Join(there, " ")) {
 		return -1
 	}
 	return lost[0]
