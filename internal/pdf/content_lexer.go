@@ -1,8 +1,24 @@
 package pdf
 
 import (
-	"fmt"
+	"bytes"
+	"errors"
+	"math"
 	"strconv"
+)
+
+var (
+	errContentLimit     = errors.New("content_limit")
+	errOperandTruncated = errors.New("operand_truncated")
+	errNameInvalid      = errors.New("name_invalid")
+	errLiteralTruncated = errors.New("literal_truncated")
+	errDictKeyInvalid   = errors.New("dictionary_key_invalid")
+	errDupPropertyKey   = errors.New("duplicate_property_key")
+	errDictTruncated    = errors.New("dictionary_truncated")
+	errHexInvalid       = errors.New("hex_invalid")
+	errHexTruncated     = errors.New("hex_truncated")
+	errArrayTruncated   = errors.New("array_truncated")
+	errOperandInvalid   = errors.New("operand_invalid")
 )
 
 // This lexer has no object-reference production. Content operands are direct
@@ -17,9 +33,9 @@ type contentLexer struct {
 	nextScanCharge int
 	// retained counts the values read since the last operator; maxRetained > 0 bounds it.
 	retained, maxRetained int
-	// accept, if set, is asked before each value is read.
-	accept func() bool
-	// store lends the memory for operands. Without one, only value can be used.
+	// acceptG, if set, spends stepsPerValue before each value is read.
+	acceptG *graphReader
+	// store lends the flat memory for operands. Without one, value lazily creates a scratch store.
 	store *operandStore
 }
 
@@ -51,22 +67,33 @@ func (l *contentLexer) scan(depth int) bool {
 }
 
 func (l *contentLexer) space() bool {
-	for l.pos < len(l.data) {
+	data := l.data
+	n := len(data)
+	for l.pos < n {
 		if len(l.ends) > 0 {
 			l.advanceSegment()
 		}
 		if l.pos >= l.nextScanCharge && !l.scan(0) {
 			return false
 		}
-		if rawPDFSpace(l.data[l.pos]) {
-			l.pos++
+		limit := n
+		if len(l.ends) > 0 {
+			limit = l.ends[l.segment]
+		}
+		end := min(limit, l.nextScanCharge)
+		p := l.pos
+		for p < end && pdfSpaces[data[p]] {
+			p++
+		}
+		l.pos = p
+		if p == end {
 			continue
 		}
-		if l.data[l.pos] != '%' {
+		if data[p] != '%' {
 			break
 		}
-		for l.pos < l.limit() && l.data[l.pos] != '\r' && l.data[l.pos] != '\n' {
-			if !l.scan(0) {
+		for l.pos < limit && data[l.pos] != '\r' && data[l.pos] != '\n' {
+			if l.pos >= l.nextScanCharge && !l.scan(0) {
 				return false
 			}
 			l.pos++
@@ -79,17 +106,26 @@ func (l *contentLexer) word() string { return string(l.token()) }
 
 // token returns the bytes up to the next delimiter as they stand in the data.
 func (l *contentLexer) token() []byte {
+	data := l.data
 	start, limit := l.pos, l.limit()
-	for l.pos < limit && !pdfDelimiters[l.data[l.pos]] {
-		if l.pos >= l.nextScanCharge && !l.scan(0) {
+	for l.pos < limit {
+		end := min(limit, l.nextScanCharge)
+		p := l.pos
+		for p < end && !pdfDelimiters[data[p]] {
+			p++
+		}
+		l.pos = p
+		if p == limit || pdfDelimiters[data[p]] {
 			break
 		}
-		l.pos++
+		if !l.scan(0) {
+			break
+		}
 	}
-	return l.data[start:l.pos]
+	return data[start:l.pos]
 }
 
-// pdfDelimiters is rawPDFDelimiter as a table.
+// pdfDelimiters and pdfSpaces are lookup tables for rawPDFDelimiter and rawPDFSpace.
 var pdfDelimiters = func() (table [256]bool) {
 	for b := range table {
 		table[b] = rawPDFDelimiter(byte(b))
@@ -97,59 +133,95 @@ var pdfDelimiters = func() (table [256]bool) {
 	return table
 }()
 
-// value reads one value that the caller can keep.
-func (l *contentLexer) value(depth int) (v SyntaxValue, err error) {
-	err = l.read(&v, depth, false)
-	return v, err
+var pdfSpaces = func() (table [256]bool) {
+	for b := range table {
+		table[b] = rawPDFSpace(byte(b))
+	}
+	return table
+}()
+
+var literalSpecial = [256]bool{
+	'\\': true,
+	'\r': true,
+	'(':  true,
+	')':  true,
 }
 
-// operand reads one value into the list of operands of the store. The memory of the value
-// is lent, see operandStore.
+// value reads one value that the caller can keep as an owned SyntaxValue.
+func (l *contentLexer) value(depth int) (SyntaxValue, error) {
+	s := l.store
+	if s == nil {
+		s = &operandStore{}
+		l.store = s
+	}
+	bLen, mLen, tLen := len(s.bytes), len(s.members), len(s.tmp)
+	v, err := l.readFlat(s, depth)
+	if err != nil {
+		s.bytes, s.members, s.tmp = s.bytes[:bLen], s.members[:mLen], s.tmp[:tLen]
+		return SyntaxValue{}, err
+	}
+	sv := s.SyntaxValue(v)
+	s.bytes, s.members, s.tmp = s.bytes[:bLen], s.members[:mLen], s.tmp[:tLen]
+	return sv, nil
+}
+
+// operand reads one flat value into the list of operands of the store.
 func (l *contentLexer) operand() error {
 	s := l.store
-	s.operands = append(s.operands, SyntaxValue{})
-	err := l.read(&s.operands[len(s.operands)-1], 0, true)
+	v, err := l.readFlat(s, 0)
 	if err != nil {
-		s.operands = s.operands[:len(s.operands)-1]
+		return err
 	}
-	return err
+	s.operands = append(s.operands, v)
+	return nil
 }
 
-// read reads one value into v, which is empty. Lend says that the memory for it can come
-// from the store.
-func (l *contentLexer) read(v *SyntaxValue, depth int, lend bool) error {
+// readFlat reads one flat operand value into s.
+func (l *contentLexer) readFlat(s *operandStore, depth int) (ContentValue, error) {
 	if !l.space() {
-		return fmt.Errorf("content_limit")
+		return ContentValue{}, errContentLimit
 	}
-	if l.accept != nil && !l.accept() {
-		return fmt.Errorf("content_limit")
+	if l.acceptG != nil && !l.acceptG.spend(stepsPerValue) {
+		return ContentValue{}, errContentLimit
 	}
 	if l.maxRetained > 0 {
 		if l.retained++; l.retained > l.maxRetained {
-			return fmt.Errorf("content_limit")
+			return ContentValue{}, errContentLimit
 		}
 	}
 	if l.pos == len(l.data) {
-		return fmt.Errorf("operand_truncated")
+		return ContentValue{}, errOperandTruncated
 	}
-	b := l.data[l.pos]
+	data := l.data
+	b := data[l.pos]
 	l.pos++
 	switch b {
 	case '/':
-		name, err := l.name(l.token())
-		if err != nil {
-			err = fmt.Errorf("name_invalid")
+		from := len(s.bytes)
+		var ok bool
+		s.bytes, ok = appendDecodedName(s.bytes, l.token())
+		if !ok {
+			s.bytes = s.bytes[:from]
+			return ContentValue{}, errNameInvalid
 		}
-		v.Kind, v.Name = "name", name
-		return err
+		return ContentValue{Kind: KindName, bits: packRange(from, len(s.bytes)-from)}, nil
 	case '(':
 		start, limit := l.pos, l.limit()
 		nesting, plain := 1, true
 		for l.pos < limit && nesting > 0 {
-			if l.pos >= l.nextScanCharge && !l.scan(depth+nesting) {
-				return fmt.Errorf("content_limit")
+			end := min(limit, l.nextScanCharge)
+			p := l.pos
+			for p < end && !literalSpecial[data[p]] {
+				p++
 			}
-			b = l.data[l.pos]
+			l.pos = p
+			if p == limit {
+				break
+			}
+			if p >= l.nextScanCharge && !l.scan(depth+nesting) {
+				return ContentValue{}, errContentLimit
+			}
+			b = data[l.pos]
 			l.pos++
 			switch b {
 			case '\\':
@@ -162,125 +234,153 @@ func (l *contentLexer) read(v *SyntaxValue, depth int, lend bool) error {
 			case '(':
 				nesting++
 				if !l.charge(depth + nesting) {
-					return fmt.Errorf("content_limit")
+					return ContentValue{}, errContentLimit
 				}
 			case ')':
 				nesting--
 			}
 		}
 		if nesting != 0 {
-			return fmt.Errorf("literal_truncated")
+			return ContentValue{}, errLiteralTruncated
 		}
-		v.Kind, v.Bytes = "string", l.literal(l.data[start:l.pos-1], plain, lend)
-		return nil
+		from := len(s.bytes)
+		raw := data[start : l.pos-1]
+		if plain {
+			s.bytes = append(s.bytes, raw...)
+		} else {
+			s.bytes = appendLiteralString(s.bytes, raw)
+		}
+		return ContentValue{Kind: KindString, bits: packRange(from, len(s.bytes)-from)}, nil
 	case '<':
-		if l.pos < l.limit() && l.data[l.pos] == '<' {
+		if l.pos < l.limit() && data[l.pos] == '<' {
 			// A container spends one unit where it opens, so nesting stays
 			// depth-checked without charging every member.
 			if !l.charge(depth) {
-				return fmt.Errorf("content_limit")
+				return ContentValue{}, errContentLimit
 			}
 			l.pos++
-			v.Kind, v.Dict = "dictionary", map[string]SyntaxValue{}
-			for l.space() && l.pos < len(l.data) {
-				if l.data[l.pos] == '>' && l.pos+1 < l.limit() && l.data[l.pos+1] == '>' {
+			base := len(s.tmp)
+			var seen map[string]struct{}
+			for l.space() && l.pos < len(data) {
+				if data[l.pos] == '>' && l.pos+1 < l.limit() && data[l.pos+1] == '>' {
 					l.pos += 2
-					return nil
+					return s.seal(KindDict, base), nil
 				}
-				key, err := l.value(depth + 1)
-				if err != nil && err.Error() == "content_limit" {
-					return err
+				key, err := l.readFlat(s, depth+1)
+				if err == errContentLimit {
+					return ContentValue{}, err
 				}
-				if err != nil || key.Kind != "name" {
-					return fmt.Errorf("dictionary_key_invalid")
+				if err != nil || key.Kind != KindName {
+					return ContentValue{}, errDictKeyInvalid
 				}
-				item, err := l.value(depth + 1)
+				item, err := l.readFlat(s, depth+1)
 				if err != nil {
-					return err
+					return ContentValue{}, err
 				}
-				if _, ok := v.Dict[key.Name]; ok {
-					return fmt.Errorf("duplicate_property_key")
+				kBytes := s.Bytes(key)
+				pairs := (len(s.tmp) - base) / 2
+				if seen != nil {
+					if _, dup := seen[string(kBytes)]; dup {
+						return ContentValue{}, errDupPropertyKey
+					}
+					seen[string(kBytes)] = struct{}{}
+				} else if pairs < 16 {
+					for i := base; i < len(s.tmp); i += 2 {
+						if bytes.Equal(s.Bytes(s.tmp[i]), kBytes) {
+							return ContentValue{}, errDupPropertyKey
+						}
+					}
+				} else {
+					seen = make(map[string]struct{}, pairs+8)
+					for i := base; i < len(s.tmp); i += 2 {
+						seen[string(s.Bytes(s.tmp[i]))] = struct{}{}
+					}
+					if _, dup := seen[string(kBytes)]; dup {
+						return ContentValue{}, errDupPropertyKey
+					}
+					seen[string(kBytes)] = struct{}{}
 				}
-				v.Dict[key.Name] = item
+				s.tmp = append(s.tmp, key, item)
 			}
-			return fmt.Errorf("dictionary_truncated")
+			return ContentValue{}, errDictTruncated
 		}
-		start := l.pos
-		for l.pos < l.limit() {
+		from := len(s.bytes)
+		limit := l.limit()
+		var high byte
+		half := false
+		for l.pos < limit {
 			if l.pos >= l.nextScanCharge && !l.scan(depth) {
-				return fmt.Errorf("content_limit")
+				return ContentValue{}, errContentLimit
 			}
-			b = l.data[l.pos]
+			b = data[l.pos]
 			l.pos++
 			if b == '>' {
-				v.Kind, v.Bytes = "string", l.hexadecimal(l.data[start:l.pos-1], lend)
-				return nil
+				if half {
+					s.bytes = append(s.bytes, high)
+				}
+				return ContentValue{Kind: KindString, bits: packRange(from, len(s.bytes)-from)}, nil
 			}
-			if !rawPDFSpace(b) && !(b >= '0' && b <= '9' || b >= 'A' && b <= 'F' || b >= 'a' && b <= 'f') {
-				return fmt.Errorf("hex_invalid")
+			if pdfSpaces[b] {
+				continue
 			}
+			n := hexTable[b]
+			if n < 0 {
+				return ContentValue{}, errHexInvalid
+			}
+			if half {
+				s.bytes = append(s.bytes, high|byte(n))
+			} else {
+				high = byte(n) << 4
+			}
+			half = !half
 		}
-		return fmt.Errorf("hex_truncated")
+		return ContentValue{}, errHexTruncated
 	case '[':
 		if !l.charge(depth) {
-			return fmt.Errorf("content_limit")
+			return ContentValue{}, errContentLimit
 		}
-		v.Kind = "array"
-		// Only one array at a time can grow in the store, so one within another has its own
-		// memory.
-		members := &v.Array
-		first := 0
-		if lend && depth == 0 {
-			members = &l.store.members
-			first = len(*members)
-		}
-		for l.space() && l.pos < len(l.data) {
-			if l.data[l.pos] == ']' {
+		base := len(s.tmp)
+		for l.space() && l.pos < len(data) {
+			if data[l.pos] == ']' {
 				l.pos++
-				if n := len(*members); n > first {
-					v.Array = (*members)[first:n:n]
-				}
-				return nil
+				return s.seal(KindArray, base), nil
 			}
-			*members = append(*members, SyntaxValue{})
-			if err := l.read(&(*members)[len(*members)-1], depth+1, lend); err != nil {
-				return err
+			v, err := l.readFlat(s, depth+1)
+			if err != nil {
+				return ContentValue{}, err
 			}
+			s.tmp = append(s.tmp, v)
 		}
-		return fmt.Errorf("array_truncated")
+		return ContentValue{}, errArrayTruncated
 	default:
 		l.pos--
 		word := l.token()
 		if integer, number, real, ok := shortNumber(word); ok {
 			if real {
-				v.Kind, v.Number = "real", number
-			} else {
-				v.Kind, v.Integer = "integer", l.integer(integer)
+				return ContentValue{Kind: KindReal, bits: math.Float64bits(number)}, nil
 			}
-			return nil
+			return ContentValue{Kind: KindInt, bits: uint64(integer)}, nil
 		}
 		switch string(word) {
 		case "null":
-			v.Kind = "null"
-			return nil
-		case "true", "false":
-			v.Kind, v.Boolean = "boolean", len(word) == len("true")
-			return nil
+			return ContentValue{Kind: KindNull}, nil
+		case "true":
+			return ContentValue{Kind: KindBool, bits: 1}, nil
+		case "false":
+			return ContentValue{Kind: KindBool, bits: 0}, nil
 		}
-		v.Long = len(word) > maxNumberLength
+		long := len(word) > maxNumberLength
 		if looksLikeInteger(string(word)) {
 			if n, err := strconv.ParseInt(string(word), 10, 64); err == nil {
-				v.Kind, v.Integer = "integer", l.integer(n)
-				return nil
+				return ContentValue{Kind: KindInt, bits: uint64(n), Long: long}, nil
 			}
 		}
 		if validPDFReal(word) {
 			if n, err := strconv.ParseFloat(string(word), 64); err == nil {
-				v.Kind, v.Number = "real", n
-				return nil
+				return ContentValue{Kind: KindReal, bits: math.Float64bits(n), Long: long}, nil
 			}
 		}
-		return fmt.Errorf("operand_invalid")
+		return ContentValue{}, errOperandInvalid
 	}
 }
 

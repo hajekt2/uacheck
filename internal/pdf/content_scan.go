@@ -139,15 +139,26 @@ func (s *ContentScanner) SkipInlineImageData(dict map[string]SyntaxValue) (int, 
 // their arrays and dictionaries. The budget has only the operands themselves.
 func (s *ContentScanner) Values() int { return s.l.retained }
 
-// Next returns the next operator and the operands that precede it. ok is false
-// at the end of the stream. Operands left over at the end, a malformed operand
-// or a token that is neither an operand nor an operator is an error, because
-// tokenizing damaged content is not claimed here.
-//
-// The operands are lent until the next call: the list, the members of an array in it and
-// the bytes of a string in either are overwritten then. A caller that keeps one of them
-// has to copy it. Names, numbers and everything in a dictionary can be kept.
-func (s *ContentScanner) Next() (operator string, operands []SyntaxValue, ok bool, err error) {
+// Bytes returns the lent bytes of a KindString or KindName operand from the last NextFlat call.
+func (s *ContentScanner) Bytes(v ContentValue) []byte { return s.store.Bytes(v) }
+
+// Name returns the decoded name string of a KindName operand from the last NextFlat call.
+func (s *ContentScanner) Name(v ContentValue) string { return s.store.Name(v) }
+
+// Items returns the lent children of a KindArray or KindDict operand from the last NextFlat call.
+func (s *ContentScanner) Items(v ContentValue) []ContentValue { return s.store.Items(v) }
+
+// DictEntry looks up key in a KindDict operand from the last NextFlat call without allocating a map.
+func (s *ContentScanner) DictEntry(v ContentValue, key string) (ContentValue, bool) {
+	return s.store.DictEntry(v, key)
+}
+
+// SyntaxValue converts a flat ContentValue from the last NextFlat call into an owned SyntaxValue.
+func (s *ContentScanner) SyntaxValue(v ContentValue) SyntaxValue { return s.store.SyntaxValue(v) }
+
+// NextFlat returns the next operator and its flat operands. The returned slice and
+// any slices obtained from Bytes or Items are lent until the next call.
+func (s *ContentScanner) NextFlat() (operator string, operands []ContentValue, ok bool, err error) {
 	s.l.retained = 0
 	s.store.next()
 	for {
@@ -182,4 +193,23 @@ func (s *ContentScanner) Next() (operator string, operands []SyntaxValue, ok boo
 			return "", nil, false, err
 		}
 	}
+}
+
+// Next returns the next operator and the operands that precede it. ok is false
+// at the end of the stream. Operands left over at the end, a malformed operand
+// or a token that is neither an operand nor an operator is an error, because
+// tokenizing damaged content is not claimed here.
+//
+// The operands are converted to SyntaxValue so callers that need them can read
+// them directly. Hot callers should use NextFlat.
+func (s *ContentScanner) Next() (operator string, operands []SyntaxValue, ok bool, err error) {
+	operator, flat, ok, err := s.NextFlat()
+	if err != nil || !ok || len(flat) == 0 {
+		return operator, nil, ok, err
+	}
+	operands = make([]SyntaxValue, len(flat))
+	for i, v := range flat {
+		operands[i] = s.store.SyntaxValue(v)
+	}
+	return operator, operands, true, nil
 }

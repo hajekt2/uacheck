@@ -26,6 +26,11 @@ type fontReader struct {
 	joined       []byte  // memory to join the strings of a TJ array
 	cids         []int64 // blocks for the CIDs and texts of codes, see cid
 	texts        []string
+	codeBytes    []byte
+	codeBuf      []TextCode
+	textCodesBuf []TextCodes
+	decodeTmp    []TextCode
+	tjTmp        []TextCodes
 	// mapWork is the work that remains for all embedded maps of this read.
 	mapWork int
 	// The others are for the notes, see font_shown.go: where the next text is, what is
@@ -153,8 +158,8 @@ func (f *fontReader) font(slot GraphSlot, v SyntaxValue, path string, depth int)
 	if !f.programsOnly || d.subtype == "Type3" {
 		r.Encoding, d.encoding = f.encoding(v.Dict["Encoding"], path+"/Encoding", d.subtype == "Type0")
 	}
-	if r.Encoding.Complete && d.subtype != "Type0" {
-		d.differences = map[uint32][]byte{}
+	if r.Encoding.Complete && d.subtype != "Type0" && len(r.Encoding.Entries) > 0 {
+		d.differences = make(map[uint32][]byte, len(r.Encoding.Entries))
 		for _, entry := range r.Encoding.Entries {
 			d.differences[uint32(entry.Code)] = entry.Name
 		}

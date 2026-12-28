@@ -109,13 +109,10 @@ type drawing struct {
 	placed bool      // a path from the origin is painted
 }
 
-func (d *drawing) construct(operator string, operands []pdf.SyntaxValue) {
+func (d *drawing) construct(operator string, operands []pdf.ContentValue) {
 	d.path.addOperator(operator)
 	for i, v := range operands {
-		n := v.Number
-		if v.Integer != nil {
-			n = float64(*v.Integer)
-		}
+		n := v.Number()
 		if len(d.origin) == i && i < 2 {
 			d.origin = append(d.origin, n)
 		}
@@ -443,7 +440,7 @@ func (r *passageReader) scan(c *pdf.ContentContext, page int, open *[]*passage) 
 	scanner := pdf.NewContentScanner(data, &r.steps.Left)
 	marked, text, images := 0, 0, 0
 	for r.stopped() == nil {
-		operator, operands, more, err := scanner.Next()
+		operator, operands, more, err := scanner.NextFlat()
 		// This can go a little below zero. The values were read, so the scan of the last
 		// operands is still complete.
 		r.steps.Left -= scanner.Values()
@@ -500,7 +497,7 @@ func (r *passageReader) scan(c *pdf.ContentContext, page int, open *[]*passage) 
 			if len(operands) != 1 {
 				return false
 			}
-			r.paint(c, page, r.xobject(r.xobjects(c, stream), operands[0].Name), owner)
+			r.paint(c, page, r.xobject(r.xobjects(c, stream), scanner.Name(operands[0])), owner)
 		case "ID": // the entries since BI are its operands
 			if images == c.InlineImages {
 				return false
@@ -508,7 +505,7 @@ func (r *passageReader) scan(c *pdf.ContentContext, page int, open *[]*passage) 
 			images++
 			entries := map[string]pdf.SyntaxValue{}
 			for i := 0; i+1 < len(operands); i += 2 {
-				entries[operands[i].Name] = operands[i+1]
+				entries[scanner.Name(operands[i])] = scanner.SyntaxValue(operands[i+1])
 			}
 			// This decodes the data again, at most as much as the content reader did.
 			encoded, err := scanner.InlineImageData(entries)

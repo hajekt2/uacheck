@@ -63,6 +63,16 @@ func operatorName(word []byte) string {
 
 func (p *contentParser) position(offset int) ContentPosition {
 	streams := p.c.f.Contexts[p.index].Streams
+	if len(streams) == 1 {
+		s := streams[0]
+		if r := slotRef(s.Slot); r != nil {
+			if offset < s.Start+s.Length {
+				return ContentPosition{Stream: *r, Offset: offset - s.Start, Segment: 0}
+			}
+			return ContentPosition{Stream: *r, Offset: s.Length, Segment: 0}
+		}
+		return ContentPosition{}
+	}
 	i := sort.Search(len(streams), func(i int) bool { return offset < streams[i].Start+streams[i].Length })
 	if i < len(streams) {
 		if r := slotRef(streams[i].Slot); r != nil {
@@ -99,6 +109,15 @@ func (p *contentParser) failSlot(slot GraphSlot, code string, offset int) {
 
 func (p *contentParser) endPosition(offset int) ContentPosition {
 	streams := p.c.f.Contexts[p.index].Streams
+	if len(streams) == 1 {
+		s := streams[0]
+		if offset > s.Start && offset <= s.Start+s.Length {
+			if ref := slotRef(s.Slot); ref != nil {
+				return ContentPosition{Stream: *ref, Offset: offset - s.Start, Segment: 0}
+			}
+		}
+		return p.position(offset)
+	}
 	i := sort.Search(len(streams), func(i int) bool { return offset <= streams[i].Start+streams[i].Length })
 	if i < len(streams) && offset > streams[i].Start {
 		if ref := slotRef(streams[i].Slot); ref != nil {
@@ -151,7 +170,7 @@ func (p *contentParser) parse() {
 			p.fail("unknown_operator", at)
 			return
 		}
-		if !contentArguments(signature, operands, op) {
+		if !contentArguments(signature, store, operands, op) {
 			p.fail("operator_operands_invalid", at)
 			return
 		}
@@ -183,10 +202,10 @@ func (p *contentParser) parse() {
 	p.c.f.Contexts[p.index].SaveUnclosed = len(p.fontStack) > 0 || p.fontOverflow > 0
 }
 
-func contentArguments(signature string, args []SyntaxValue, op string) bool {
+func contentArguments(signature string, store *operandStore, args []ContentValue, op string) bool {
 	if signature == "*" {
 		for i, v := range args {
-			if v.Kind != "integer" && v.Kind != "real" && !(v.Kind == "name" && i == len(args)-1 && (op == "SCN" || op == "scn")) {
+			if !v.IsNumber() && !(v.Kind == KindName && i == len(args)-1 && (op == "SCN" || op == "scn")) {
 				return false
 			}
 		}
@@ -195,15 +214,40 @@ func contentArguments(signature string, args []SyntaxValue, op string) bool {
 	if len(signature) != len(args) {
 		return false
 	}
-	for i, s := range signature {
+	for i := 0; i < len(signature); i++ {
 		kind := args[i].Kind
-		if !(s == 'n' && (kind == "integer" || kind == "real") || s == 'i' && kind == "integer" || s == 's' && kind == "string" || s == '/' && kind == "name" || s == 'a' && kind == "array" || s == 'p' && (kind == "dictionary" || kind == "name")) {
+		switch signature[i] {
+		case 'n':
+			if kind != KindInt && kind != KindReal {
+				return false
+			}
+		case 'i':
+			if kind != KindInt {
+				return false
+			}
+		case 's':
+			if kind != KindString {
+				return false
+			}
+		case '/':
+			if kind != KindName {
+				return false
+			}
+		case 'a':
+			if kind != KindArray {
+				return false
+			}
+		case 'p':
+			if kind != KindDict && kind != KindName {
+				return false
+			}
+		default:
 			return false
 		}
 	}
 	if op == "TJ" || op == "d" {
-		for _, v := range args[0].Array {
-			if v.Kind != "integer" && v.Kind != "real" && !(op == "TJ" && v.Kind == "string") {
+		for _, v := range store.Items(args[0]) {
+			if !v.IsNumber() && !(op == "TJ" && v.Kind == KindString) {
 				return false
 			}
 		}
@@ -211,11 +255,11 @@ func contentArguments(signature string, args []SyntaxValue, op string) bool {
 	return true
 }
 
-func (p *contentParser) operator(op string, args []SyntaxValue, start int) bool {
-	pos := p.position(start)
+func (p *contentParser) operator(op string, args []ContentValue, start int) bool {
+	s := p.l.store
 	switch op {
 	case "Tf":
-		p.font = p.c.fonts.selectFont(p.c.f.Contexts[p.index], args[0].Name, fontNumber(args[1]))
+		p.font = p.c.fonts.selectFont(p.c.f.Contexts[p.index], s.Name(args[0]), args[1].Number())
 	case "Tr":
 		p.renderingMode = p.mode(args[0])
 	case "q":
@@ -251,7 +295,7 @@ func (p *contentParser) operator(op string, args []SyntaxValue, start int) bool 
 			p.fontStack = p.fontStack[:len(p.fontStack)-1]
 		}
 	case "gs":
-		p.font = p.c.fonts.graphicsFont(p.resources, p.c.f.Contexts[p.index].Path, args[0].Name, p.font)
+		p.font = p.c.fonts.graphicsFont(p.resources, p.c.f.Contexts[p.index].Path, s.Name(args[0]), p.font)
 	case "BMC", "BDC":
 		if p.c.fontsOnly {
 			p.mark(op, args)
@@ -264,38 +308,38 @@ func (p *contentParser) operator(op string, args []SyntaxValue, start int) bool 
 		if !p.c.event() {
 			return false
 		}
-		m := MarkedSpan{Tag: p.c.g.copyBytes([]byte(args[0].Name)), Start: pos, Properties: GraphSlot{State: "absent"}, MCIDSource: GraphSlot{State: "absent"}, Artifact: args[0].Name == "Artifact", ArtifactType: GraphSlot{State: "absent"}, ArtifactSubtype: GraphSlot{State: "absent"}}
+		tagBytes := s.Bytes(args[0])
+		m := MarkedSpan{Tag: p.c.g.copyBytes(tagBytes), Start: p.position(start), Properties: GraphSlot{State: "absent"}, MCIDSource: GraphSlot{State: "absent"}, Artifact: string(tagBytes) == "Artifact", ArtifactType: GraphSlot{State: "absent"}, ArtifactSubtype: GraphSlot{State: "absent"}}
 		if len(p.stack) > 0 {
 			m.Parent = copyPointer(&p.stack[len(p.stack)-1])
 		}
 		if op == "BDC" {
-			raw := args[1]
+			if args[1].Kind == KindDict {
+				if items := s.Items(args[1]); len(items) == 2 && string(s.Bytes(items[0])) == "MCID" && items[1].Kind == KindInt && items[1].Int() >= 0 {
+					if p.c.fastInlineMCID(&m, items[1].Int()) {
+						ctx := &p.c.f.Contexts[p.index]
+						p.stack, p.marked = append(p.stack, len(ctx.Marked)), nil
+						ctx.Marked = append(ctx.Marked, m)
+						return true
+					}
+				}
+			}
 			var properties SyntaxValue
-			if raw.Kind == "name" {
-				m.PropertyName = p.c.g.copyBytes([]byte(raw.Name))
-				m.Properties, properties = p.c.resource(p.resources.value, "Properties", raw.Name, p.c.f.Contexts[p.index].Path)
+			if args[1].Kind == KindName {
+				propName := s.Name(args[1])
+				m.PropertyName = p.c.g.copyBytes(s.Bytes(args[1]))
+				m.Properties, properties = p.c.resource(p.resources.value, "Properties", propName, p.c.f.Contexts[p.index].Path)
 			} else {
-				m.Properties, properties = p.c.g.slot(raw, "content/properties", "dictionary", 0, true)
+				m.Properties, properties = p.c.g.slot(s.SyntaxValue(args[1]), "content/properties", "dictionary", 0, true)
 			}
 			if m.Properties.State != "present" || properties.Kind != "dictionary" || properties.Duplicate {
 				p.failSlot(m.Properties, "marked_properties_invalid", start)
 				return false
 			}
-			value := p.c.g.value(properties, 0)
-			m.Properties.Value = &value
-			m.MCIDSource = p.c.g.field(properties, "MCID", "content/properties", "integer", 0)
-			// Null dictionary entries behave as absent (ISO 32000-1 7.3.9).
-			// Keep MCIDSource unchanged so the snapshot retains the source state.
-			if m.MCIDSource.State != "absent" && m.MCIDSource.State != "null" {
-				mcid := integerSlot(m.MCIDSource)
-				if mcid == nil || *mcid < 0 {
-					p.failSlot(m.MCIDSource, "mcid_invalid", start)
-					return false
-				}
-				m.MCID = copyPointer(mcid)
+			if !p.c.readProperties(&m, properties) {
+				p.failSlot(m.MCIDSource, "mcid_invalid", start)
+				return false
 			}
-			m.ArtifactType = p.c.g.field(properties, "Type", "content/properties", "name", 0)
-			m.ArtifactSubtype = p.c.g.field(properties, "Subtype", "content/properties", "name", 0)
 		}
 		ctx := &p.c.f.Contexts[p.index]
 		p.stack, p.marked = append(p.stack, len(ctx.Marked)), nil
@@ -344,10 +388,11 @@ func (p *contentParser) operator(op string, args []SyntaxValue, start int) bool 
 		ctx := &p.c.f.Contexts[p.index]
 		p.c.fonts.replaced = p.replacement()
 		p.c.fonts.render = renderVisibility(p.renderingMode)
-		strings := p.c.fonts.text(p.font, op, args)
+		strings := p.c.fonts.text(p.font, op, s, args)
 		if p.marked == nil {
 			p.marked = append(make([]int, 0, len(p.stack)), p.stack...)
 		}
+		pos := p.position(start)
 		p.c.spans = append(p.c.spans, TextSpan{Operator: op, Start: pos, End: p.endPosition(p.l.pos), Marked: p.marked, Font: p.font, RenderingMode: p.renderingMode, Strings: strings})
 		if len(p.stack) > 0 {
 			ctx.TextInside++
@@ -358,7 +403,7 @@ func (p *contentParser) operator(op string, args []SyntaxValue, start int) bool 
 			return false
 		}
 	case "Do":
-		if !p.form(args[0].Name, pos) {
+		if !p.form(s.Name(args[0]), p.position(start)) {
 			return false
 		}
 	case "BI":
@@ -379,6 +424,65 @@ func (p *contentParser) operator(op string, args []SyntaxValue, start int) bool 
 		}
 		p.compat--
 	}
+	return true
+}
+
+// readProperties fills in a span from its property list. It returns false when the MCID is invalid.
+func (c *contentReader) readProperties(m *MarkedSpan, properties SyntaxValue) bool {
+	value := c.g.value(properties, 0)
+	m.Properties.Value = &value
+	m.MCIDSource = c.g.field(properties, "MCID", "content/properties", "integer", 0)
+	// Null dictionary entries behave as absent (ISO 32000-1 7.3.9).
+	// Keep MCIDSource unchanged so the snapshot retains the source state.
+	if m.MCIDSource.State != "absent" && m.MCIDSource.State != "null" {
+		mcid := integerSlot(m.MCIDSource)
+		if mcid == nil || *mcid < 0 {
+			return false
+		}
+		m.MCID = copyPointer(mcid)
+	}
+	m.ArtifactType = c.g.field(properties, "Type", "content/properties", "name", 0)
+	m.ArtifactSubtype = c.g.field(properties, "Subtype", "content/properties", "name", 0)
+	return true
+}
+
+var mcidKeyBytes = []byte("MCID")
+
+const mcidSlabBlock = 256
+
+// fastInlineMCID fills in the span of a BDC with the usual << /MCID N >>. It charges what
+// graphReader.slot and readProperties charge for it: four nodes, steps and bytes. It returns
+// false, and charges nothing, when they are not left.
+func (c *contentReader) fastInlineMCID(m *MarkedSpan, n int64) bool {
+	g := c.g
+	if g.err != nil || g.w.ctx.Err() != nil || g.w.limits.Depth < 1 || g.w.nodes+4 > g.w.limits.Nodes || 4 > g.w.limits.Bytes-g.copiedBytes {
+		return false
+	}
+	if g.w.work != nil && (g.w.work.stopped != nil || g.w.work.steps.Left < 4) {
+		return false
+	}
+	g.w.nodes += 4
+	_ = g.w.spend(4)
+	g.copiedBytes += 4
+	if len(c.mcidInts) == cap(c.mcidInts) {
+		c.mcidInts = make([]int64, 0, mcidSlabBlock)
+	}
+	c.mcidInts = append(c.mcidInts, n)
+	ip := &c.mcidInts[len(c.mcidInts)-1]
+	if len(c.mcidEntries) == cap(c.mcidEntries) {
+		c.mcidEntries = make([]GraphEntry, 0, mcidSlabBlock)
+	}
+	ei := len(c.mcidEntries)
+	c.mcidEntries = append(c.mcidEntries, GraphEntry{Name: mcidKeyBytes, Value: GraphValue{Kind: "integer", Integer: ip}})
+	entries := c.mcidEntries[ei : ei+1 : ei+1]
+	if cap(c.mcidValues)-len(c.mcidValues) < 2 {
+		c.mcidValues = make([]GraphValue, 0, 2*mcidSlabBlock)
+	}
+	vi := len(c.mcidValues)
+	c.mcidValues = append(c.mcidValues, GraphValue{Kind: "dictionary", Entries: entries}, GraphValue{Kind: "integer", Integer: ip})
+	m.Properties = GraphSlot{State: "present", Form: "direct", Value: &c.mcidValues[vi]}
+	m.MCIDSource = GraphSlot{State: "present", Form: "direct", Value: &c.mcidValues[vi+1]}
+	m.MCID = ip
 	return true
 }
 
@@ -411,18 +515,17 @@ func (p *contentParser) form(name string, at ContentPosition) bool {
 	return p.c.g.err == nil
 }
 
-func (p *contentParser) mode(v SyntaxValue) GraphSlot {
-	slot := GraphSlot{State: "present", Form: "direct"}
-	value := p.c.g.value(v, 0)
-	if p.c.g.err != nil {
+func (p *contentParser) mode(v ContentValue) GraphSlot {
+	if !p.c.g.charge(0) {
 		return GraphSlot{State: "unverified"}
 	}
-	slot.Value = &value
-	return slot
+	n := v.Int()
+	value := GraphValue{Kind: "integer", Integer: &n}
+	return GraphSlot{State: "present", Form: "direct", Value: &value}
 }
 
 // Recording has its own event charge. A truncated record is never appended.
-func (p *contentParser) record(op string, args []SyntaxValue, start int, known bool) bool {
+func (p *contentParser) record(op string, args []ContentValue, start int, known bool) bool {
 	if !p.c.trace {
 		return true
 	}
@@ -438,8 +541,9 @@ func (p *contentParser) record(op string, args []SyntaxValue, start int, known b
 	}
 	r := ContentOperator{Operator: op, Known: known, Start: p.position(start), End: p.endPosition(p.l.pos), Operands: []GraphValue{}}
 	if p.c.traceOperands {
+		s := p.l.store
 		for _, a := range args {
-			r.Operands = append(r.Operands, p.c.g.value(a, 0))
+			r.Operands = append(r.Operands, p.c.g.value(s.SyntaxValue(a), 0))
 		}
 	}
 	if p.c.g.err != nil {

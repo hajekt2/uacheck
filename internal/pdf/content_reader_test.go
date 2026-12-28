@@ -524,6 +524,71 @@ func TestContentReadsKeepTheirOwnEventBudget(t *testing.T) {
 	}
 }
 
+// PageContent over all pages matches ContentSyntaxWithoutTrace identically after linking,
+// and VerifyNoRepair invalidates the cached pre-link snapshot.
+func TestPageContentReusedByContentSyntaxWithoutTrace(t *testing.T) {
+	data := pdftest.Serialize(contentObjects("/P /P0 BDC BT (a) Tj ET EMC /Fm Do"))
+	cold, err := Read(t.Context(), data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := cold.ContentSyntaxWithoutTrace(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	warm, err := Read(t.Context(), data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	steps := ContentSteps{Left: defaultContentSteps}
+	if _, err := warm.PageContent(t.Context(), warm.Pages, &steps); err != nil {
+		t.Fatal(err)
+	}
+	if warm.decoded.getFullPageContent() == nil {
+		t.Fatal("expected full-document PageContent snapshot to be cached")
+	}
+	got, err := warm.ContentSyntaxWithoutTrace(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("reused ContentSyntaxWithoutTrace differs from cold read")
+	}
+	if err := warm.VerifyNoRepair(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if warm.decoded.getFullPageContent() != nil {
+		t.Fatal("VerifyNoRepair did not clear cached PageContent snapshot")
+	}
+
+	// Reverse direction: ContentSyntaxWithoutTrace first, then PageContent.
+	coldPage, err := Read(t.Context(), data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantSteps := ContentSteps{Left: defaultContentSteps}
+	wantPage, err := coldPage.PageContent(t.Context(), coldPage.Pages, &wantSteps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	warmPage, err := Read(t.Context(), data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := warmPage.ContentSyntaxWithoutTrace(t.Context(), nil); err != nil {
+		t.Fatal(err)
+	}
+	gotSteps := ContentSteps{Left: defaultContentSteps}
+	gotPage, err := warmPage.PageContent(t.Context(), warmPage.Pages, &gotSteps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotSteps.Left != wantSteps.Left || !reflect.DeepEqual(gotPage, wantPage) {
+		t.Fatalf("reused PageContent differs from cold read: left %d vs %d", gotSteps.Left, wantSteps.Left)
+	}
+}
+
 // VerifyNoRepair replaces the parser graph. Later reads must come from the new
 // graph, so whatever the first graph produced cannot reach them.
 func TestNoRepairParseReadsContentAgain(t *testing.T) {
@@ -605,5 +670,35 @@ func TestColdContentReadHasOneTimeBudget(t *testing.T) {
 				}
 			})
 		})
+	}
+}
+
+// The short way for << /MCID N >> gives the same span for the same cost as the long one.
+func TestInlineMCIDCostsTheSame(t *testing.T) {
+	doc, err := Read(t.Context(), pdftest.Serialize(contentObjects("")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	absent := GraphSlot{State: "absent"}
+	span := func(read func(*contentReader, *MarkedSpan) bool) (MarkedSpan, [3]int) {
+		steps := ContentSteps{Left: 1000}
+		g := &graphReader{w: *doc.reader, facts: &StructureFacts{Complete: true}}
+		g.w.ctx, g.w.nodes, g.w.work = t.Context(), 0, &contentWork{steps: &steps}
+		m := MarkedSpan{Properties: absent, MCIDSource: absent, ArtifactType: absent, ArtifactSubtype: absent}
+		if !read(&contentReader{g: g}, &m) || g.err != nil {
+			t.Fatal("not read", g.err)
+		}
+		return m, [3]int{steps.Left, g.w.nodes, int(g.copiedBytes)}
+	}
+	n := int64(7)
+	short, shortCost := span(func(c *contentReader, m *MarkedSpan) bool { return c.fastInlineMCID(m, n) })
+	long, longCost := span(func(c *contentReader, m *MarkedSpan) bool {
+		dict := SyntaxValue{Kind: "dictionary", Dict: map[string]SyntaxValue{"MCID": {Kind: "integer", Integer: &n}}}
+		slot, properties := c.g.slot(dict, "content/properties", "dictionary", 0, true)
+		m.Properties = slot
+		return c.readProperties(m, properties)
+	})
+	if !reflect.DeepEqual(short, long) || shortCost != longCost {
+		t.Errorf("short %+v for %v, long %+v for %v", short, shortCost, long, longCost)
 	}
 }

@@ -16,9 +16,32 @@ const (
 // decodedStreams has the streams of a document that were decoded first. The readers of
 // the texts, the fonts, the marks and the languages all need the content of the pages.
 type decodedStreams struct {
-	mu     sync.Mutex
-	values map[Ref]decodedStream
-	bytes  int
+	mu              sync.Mutex
+	values          map[Ref]decodedStream
+	bytes           int
+	fullPageContent *cachedPageContent
+	objectSources   map[int]ObjectSource
+}
+
+// cachedPageContent keeps one complete read of all pages under the default limits, so that
+// ContentSyntaxWithoutTrace and PageContent do not both parse them. The counts say what the
+// read cost. They, diags, complete and parsed are from before the content was linked to the
+// structure tree, which differs between the two. Only a read of all pages may use it: a read
+// of a part has limits of its own.
+type cachedPageContent struct {
+	contexts        []ContentContext
+	data            [][]byte
+	fonts           *FontFacts
+	diags           []ContentDiagnostic
+	complete        bool
+	parsed          bool
+	gNodes          int
+	events          int
+	stepsUsed       int
+	finishSteps     int
+	diagBytes       int
+	finishDiagBytes int
+	workBytes       int
 }
 
 type decodedStream struct {
@@ -66,6 +89,37 @@ func (w *walker) keep(ref Ref, sd *types.StreamDict, data []byte, cost readCost)
 	d.values[ref] = decodedStream{data: data[:len(data):len(data)], size: int64(max(len(data), len(sd.Raw))), limit: w.limits.Bytes, cost: cost}
 }
 
+func (d *decodedStreams) getFullPageContent() *cachedPageContent {
+	if d == nil {
+		return nil
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.fullPageContent
+}
+
+func (d *decodedStreams) setFullPageContent(c *cachedPageContent) {
+	if d == nil {
+		return
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.fullPageContent = c
+}
+
+func (d *decodedStreams) getObjectSources(objects []ObjectSource) map[int]ObjectSource {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.objectSources == nil {
+		m := make(map[int]ObjectSource, len(objects))
+		for _, source := range objects {
+			m[source.Object] = source
+		}
+		d.objectSources = m
+	}
+	return d.objectSources
+}
+
 // forget drops all kept streams.
 func (d *decodedStreams) forget() {
 	if d == nil {
@@ -75,4 +129,6 @@ func (d *decodedStreams) forget() {
 	defer d.mu.Unlock()
 	clear(d.values)
 	d.bytes = 0
+	d.fullPageContent = nil
+	d.objectSources = nil
 }

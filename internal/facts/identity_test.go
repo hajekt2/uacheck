@@ -310,7 +310,7 @@ func TestDrawingWithHugeCoordinates(t *testing.T) {
 	of := func(numbers ...float64) digest {
 		var d drawing
 		for _, n := range numbers {
-			d.construct("m", []pdf.SyntaxValue{{Number: 0}, {Number: n}})
+			d.construct("m", []pdf.ContentValue{pdf.ContentReal(0), pdf.ContentReal(n)})
 		}
 		d.paint("S")
 		return d.digest
@@ -327,8 +327,8 @@ func TestDrawingWithHugeCoordinates(t *testing.T) {
 		}
 	}
 	var d drawing // the first point itself
-	d.construct("m", []pdf.SyntaxValue{{Number: math.Inf(1)}, {Number: 0}})
-	d.construct("l", []pdf.SyntaxValue{{Number: 1}, {Number: 0}})
+	d.construct("m", []pdf.ContentValue{pdf.ContentReal(math.Inf(1)), pdf.ContentReal(0)})
+	d.construct("l", []pdf.ContentValue{pdf.ContentReal(1), pdf.ContentReal(0)})
 	if d.path.length != 6 {
 		t.Errorf("got %+v", d)
 	}

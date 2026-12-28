@@ -82,13 +82,13 @@ type pathState struct {
 	rectangle *rect
 }
 
-func (p *pathState) add(operator string, operands []pdf.SyntaxValue, m matrix) {
+func (p *pathState) add(operator string, operands []pdf.ContentValue, m matrix) {
 	p.parts++
 	p.rectangle = nil
 	if operator != "re" || p.parts > 1 || len(operands) != 4 || m[1] != 0 || m[2] != 0 {
 		return
 	}
-	x, y, width, height := syntaxNumber(operands[0]), syntaxNumber(operands[1]), syntaxNumber(operands[2]), syntaxNumber(operands[3])
+	x, y, width, height := operands[0].Number(), operands[1].Number(), operands[2].Number(), operands[3].Number()
 	p.rectangle, _ = boundingRect(transformedCorners([4][2]float64{{x, y}, {x + width, y}, {x + width, y + height}, {x, y + height}}, m))
 }
 
@@ -130,11 +130,11 @@ func (w *walker) paintsOver(space pdf.SyntaxValue) bool {
 	return false
 }
 
-func (w *walker) seeThroughState(holder *contentHolder, operands []pdf.SyntaxValue) (parameters pdf.SyntaxValue, seeThrough bool) {
-	if len(operands) != 1 || operands[0].Kind != "name" {
+func (w *walker) seeThroughState(holder *contentHolder, scanner *pdf.ContentScanner, operands []pdf.ContentValue) (parameters pdf.SyntaxValue, seeThrough bool) {
+	if len(operands) != 1 || operands[0].Kind != pdf.KindName {
 		return pdf.SyntaxValue{}, true
 	}
-	_, dict, found, err := w.rawResource(holder, "ExtGState", operands[0].Name)
+	_, dict, found, err := w.rawResource(holder, "ExtGState", scanner.Name(operands[0]))
 	if err != nil || !found || dict.Kind != "dictionary" {
 		return pdf.SyntaxValue{}, true
 	}

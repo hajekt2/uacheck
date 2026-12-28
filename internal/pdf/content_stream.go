@@ -63,6 +63,9 @@ func (d *Document) StreamBytesWithSteps(ctx context.Context, ref Ref, maxBytes i
 }
 
 func (w *walker) boundedStreamBytes(ref Ref, v SyntaxValue) ([]byte, bool, error) {
+	if data, ok := w.kept(ref); ok {
+		return bytes.Clone(data), true, nil
+	}
 	sd, _, _, err := w.provenStream(ref, v)
 	if err != nil {
 		if msg := err.Error(); msg == "physical_stream_decode_limit" || msg == "raw object byte limit exceeded" {

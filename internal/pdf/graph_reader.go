@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -107,6 +108,15 @@ func (g *graphReader) charge(depth int) bool {
 
 // readSources indexes where the objects are.
 func (g *graphReader) readSources(objects []ObjectSource) {
+	n := len(objects)
+	if n > 0 && g.err == nil && g.w.ctx.Err() == nil && g.w.doc != nil && g.w.doc.decoded != nil &&
+		n <= g.w.limits.Nodes-g.w.nodes &&
+		(g.w.work == nil || (g.w.work.stopped == nil && g.w.work.steps.Left >= n)) {
+		g.w.nodes += n
+		_ = g.w.spend(n)
+		g.sources = g.w.doc.decoded.getObjectSources(objects)
+		return
+	}
 	for _, source := range objects {
 		if !g.charge(0) {
 			break
@@ -350,7 +360,9 @@ func (g *graphReader) value(v SyntaxValue, depth int, compact ...bool) GraphValu
 
 func (g *graphReader) slot(v SyntaxValue, path, allowed string, depth int, compact ...bool) (GraphSlot, SyntaxValue) {
 	f := GraphSlot{State: "present", Form: "direct"}
-	seen := map[Ref]bool{}
+	var firstRef Ref
+	var seen map[Ref]bool
+	hops := 0
 	for v.Kind == "reference" && v.Ref != nil && g.charge(depth) {
 		f.Form = "reference"
 		ref := *v.Ref
@@ -358,12 +370,26 @@ func (g *graphReader) slot(v SyntaxValue, path, allowed string, depth int, compa
 		if source, ok := g.sources[ref.Object]; ok {
 			r.Source = &source
 		}
-		if seen[ref] {
+		cycle := false
+		if hops == 1 {
+			cycle = ref == firstRef
+		} else if hops > 1 {
+			cycle = seen[ref]
+		}
+		if cycle {
 			g.diagnostic("reference_cycle", path, &ref)
 			f.State = "unverified"
 			break
 		}
-		seen[ref] = true
+		if hops == 0 {
+			firstRef = ref
+		} else {
+			if seen == nil {
+				seen = map[Ref]bool{firstRef: true}
+			}
+			seen[ref] = true
+		}
+		hops++
 		v = g.object(ref, path)
 		r.Verified = g.identities[ref]
 		f.References = append(f.References, r)
@@ -437,11 +463,16 @@ func (g *graphReader) textField(d SyntaxValue, key, path string, depth int) Grap
 }
 
 func (g *graphReader) fields(d SyntaxValue, path string, depth int, schema map[string]string) map[string]GraphSlot {
-	fields := map[string]GraphSlot{}
-	for _, key := range sortedSyntaxKeys(d.Dict) {
-		if _, exists := schema[key]; !exists {
-			continue
+	fields := make(map[string]GraphSlot, len(schema))
+	var keyBuf [16]string
+	keys := keyBuf[:0]
+	for key := range schema {
+		if _, exists := d.Dict[key]; exists {
+			keys = append(keys, key)
 		}
+	}
+	slices.Sort(keys)
+	for _, key := range keys {
 		if g.err != nil {
 			break
 		}

@@ -53,7 +53,7 @@ const unknownGlyph = -1
 // glyphs reads those that a text shows as if they were forms: the graphics state and the
 // limits are the same. It returns false when a limit is reached. In mode 3 a Type 3 font
 // shows nothing (ISO 32000-1, 9.3.6), whatever its glyphs do.
-func (p *contentParser) glyphs(text SyntaxValue, at ContentPosition) bool {
+func (p *contentParser) glyphs(text ContentValue, at ContentPosition) bool {
 	if p.font.State != "present" || p.font.Resource == nil {
 		return true
 	}
@@ -73,15 +73,18 @@ func (p *contentParser) glyphs(text SyntaxValue, at ContentPosition) bool {
 	if font.resources != nil { // the references in them are the same for all pages
 		resources, id = *font.resources, font.id
 	}
-	strings := []SyntaxValue{text}
-	if text.Kind == "array" {
-		strings = text.Array
+	store := p.l.store
+	var single [1]ContentValue
+	strings := single[:]
+	single[0] = text
+	if text.Kind == KindArray {
+		strings = store.Items(text)
 	}
 	for _, s := range strings {
-		if s.Kind != "string" {
+		if s.Kind != KindString {
 			continue
 		}
-		for _, code := range s.Bytes {
+		for _, code := range store.Bytes(s) {
 			use.code = int(code)
 			if p.c.glyphs[use] {
 				continue

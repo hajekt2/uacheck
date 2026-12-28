@@ -124,18 +124,18 @@ var operatorTable = map[string]operatorRow{
 	"y":   {8, 4, "nnnn", 0},
 }
 
-func operandMatchesClass(class byte, v pdf.SyntaxValue) bool {
+func operandMatchesClass(class byte, v pdf.ContentValue) bool {
 	switch class {
 	case 'n':
-		return isSyntaxNumber(v)
+		return v.IsNumber()
 	case 'i':
-		return v.Kind == "integer"
+		return v.Kind == pdf.KindInt
 	case 's':
-		return v.Kind == "string"
+		return v.Kind == pdf.KindString
 	case '/':
-		return v.Kind == "name"
+		return v.Kind == pdf.KindName
 	case 'a':
-		return v.Kind == "array"
+		return v.Kind == pdf.KindArray
 	}
 	return false
 }
@@ -148,7 +148,7 @@ func isBranchingOperator(op string) bool {
 	return false
 }
 
-func checkOperands(op string, row operatorRow, state int, operands []pdf.SyntaxValue) bool {
+func checkOperands(op string, row operatorRow, state int, operands []pdf.ContentValue) bool {
 	if row.stateMask != 0 && state&row.stateMask == 0 {
 		return false
 	}
@@ -165,12 +165,12 @@ func checkOperands(op string, row operatorRow, state int, operands []pdf.SyntaxV
 	}
 	switch op {
 	case "BDC", "DP":
-		if operands[0].Kind != "name" || (operands[1].Kind != "name" && operands[1].Kind != "dictionary") {
+		if operands[0].Kind != pdf.KindName || (operands[1].Kind != pdf.KindName && operands[1].Kind != pdf.KindDict) {
 			return false
 		}
 	case "sc", "SC":
 		for _, operand := range operands {
-			if !isSyntaxNumber(operand) {
+			if !operand.IsNumber() {
 				return false
 			}
 		}
@@ -180,11 +180,11 @@ func checkOperands(op string, row operatorRow, state int, operands []pdf.SyntaxV
 			return true
 		}
 		numbers := operands
-		if operands[last].Kind == "name" {
+		if operands[last].Kind == pdf.KindName {
 			numbers = operands[:last]
 		}
 		for _, operand := range numbers {
-			if !isSyntaxNumber(operand) {
+			if !operand.IsNumber() {
 				return false
 			}
 		}
@@ -192,16 +192,17 @@ func checkOperands(op string, row operatorRow, state int, operands []pdf.SyntaxV
 	return true
 }
 
-func inlineDictionary(operands []pdf.SyntaxValue) (map[string]pdf.SyntaxValue, bool) {
+func inlineDictionary(scanner *pdf.ContentScanner, operands []pdf.ContentValue) (map[string]pdf.SyntaxValue, bool) {
 	dict := make(map[string]pdf.SyntaxValue, len(operands)/2)
 	for i := 0; i < len(operands); i += 2 {
-		if i+1 >= len(operands) || operands[i].Kind != "name" {
+		if i+1 >= len(operands) || operands[i].Kind != pdf.KindName {
 			return nil, false
 		}
-		if _, seen := dict[operands[i].Name]; seen {
+		k := scanner.Name(operands[i])
+		if _, seen := dict[k]; seen {
 			return nil, false
 		}
-		dict[operands[i].Name] = operands[i+1]
+		dict[k] = scanner.SyntaxValue(operands[i+1])
 	}
 	return dict, true
 }
@@ -394,15 +395,17 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 	compat := 0
 	opState := opStatePage
 
+	var eiChecked = [1]pdf.ContentValue{{Kind: pdf.KindString}}
+	var joined []byte
 	for {
-		operator, operands, ok, err := scanner.Next()
+		operator, operands, ok, err := scanner.NextFlat()
 		if err != nil {
 			return nil, scanGap(err)
 		}
 		if !ok {
 			break
 		}
-		plain := namesPlain(operands...)
+		plain := flatNamesPlain(scanner, operands)
 		w.marks = w.marks || !marklessOperators[operator] || !plain
 		w.notes.lost = w.notes.lost || !plain
 		row, known := operatorTable[operator]
@@ -415,7 +418,7 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 		}
 		checked := operands
 		if operator == "EI" {
-			checked = []pdf.SyntaxValue{{Kind: "string"}}
+			checked = eiChecked[:]
 		}
 		if (operator == "scn" || operator == "SCN") && len(checked) == 0 {
 			return nil, "colour-last-operand"
@@ -426,7 +429,7 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 		if row.newState != 0 {
 			opState = row.newState
 		}
-		w.notes.numbers(operands)
+		w.notes.flatNumbers(operands)
 
 		switch operator {
 		case "q":
@@ -439,7 +442,7 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 			state = stack[len(stack)-1]
 			stack = stack[:len(stack)-1]
 		case "cm":
-			m, ok := sixNumbers(operands)
+			m, ok := sixFlatNumbers(operands)
 			if !ok {
 				return nil, "cm-operands"
 			}
@@ -456,16 +459,16 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 			w.notes.finish(operator, state.paint, state.ctm, slices.ContainsFunc(marked, markedSlot.hides), clipping)
 			clipping = false
 		case "gs":
-			parameters, seeThrough := w.seeThroughState(holder, operands)
+			parameters, seeThrough := w.seeThroughState(holder, scanner, operands)
 			state.seeThrough = state.seeThrough || seeThrough
 			state.paint.mixed = state.paint.mixed || seeThrough
 			if parameters.Kind != "dictionary" || !state.paint.setParameters(parameters) {
 				w.notes.lost = true
 			}
 		case "w":
-			state.paint.lineWidth = syntaxNumber(operands[0])
+			state.paint.lineWidth = operands[0].Number()
 		case "M":
-			state.paint.miter = syntaxNumber(operands[0])
+			state.paint.miter = operands[0].Number()
 		case "sh":
 			w.notes.add(paint{area: everywhere, clip: state.paint.clip, margin: roundingError})
 		case "BT":
@@ -474,16 +477,16 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 		case "ET":
 			inText = false
 		case "Tf":
-			if len(operands) != 2 || operands[0].Kind != "name" || !isSyntaxNumber(operands[1]) {
+			if len(operands) != 2 || operands[0].Kind != pdf.KindName || !operands[1].IsNumber() {
 				return nil, "tf-operands"
 			}
-			state.fontName = operands[0].Name
-			state.size = syntaxNumber(operands[1])
+			state.fontName = scanner.Name(operands[0])
+			state.size = operands[1].Number()
 		case "Tr":
-			if len(operands) != 1 || operands[0].Kind != "integer" || operands[0].Integer == nil {
+			if len(operands) != 1 || operands[0].Kind != pdf.KindInt {
 				return nil, "tr-operands"
 			}
-			raw := *operands[0].Integer
+			raw := operands[0].Int()
 			if raw < 0 || raw > 7 {
 				return nil, "tr-range"
 			}
@@ -493,10 +496,10 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 				state.paint.exact = false
 			}
 		case "Tc", "Tw", "Tz", "Ts", "TL":
-			if len(operands) != 1 || !isSyntaxNumber(operands[0]) {
+			if len(operands) != 1 || !operands[0].IsNumber() {
 				return nil, "text-state-operands"
 			}
-			value := syntaxNumber(operands[0])
+			value := operands[0].Number()
 			switch operator {
 			case "Tc":
 				state.charSpace = value
@@ -510,16 +513,16 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 				state.leading = value
 			}
 		case "Tm":
-			m, ok := sixNumbers(operands)
+			m, ok := sixFlatNumbers(operands)
 			if !ok {
 				return nil, "tm-operands"
 			}
 			state.tm, state.tlm = m, m
 		case "Td", "TD":
-			if len(operands) != 2 || !isSyntaxNumber(operands[0]) || !isSyntaxNumber(operands[1]) {
+			if len(operands) != 2 || !operands[0].IsNumber() || !operands[1].IsNumber() {
 				return nil, "td-operands"
 			}
-			tx, ty := syntaxNumber(operands[0]), syntaxNumber(operands[1])
+			tx, ty := operands[0].Number(), operands[1].Number()
 			if operator == "TD" {
 				state.leading = -ty
 			}
@@ -529,61 +532,73 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 			state.tlm = matrixMul(matrix{1, 0, 0, 1, 0, -state.leading}, state.tlm)
 			state.tm = state.tlm
 		case "Tj":
-			if !inText || len(operands) != 1 || operands[0].Kind != "string" {
+			if !inText || len(operands) != 1 || operands[0].Kind != pdf.KindString {
 				return nil, "tj-operands"
 			}
-			if len(operands[0].Bytes) == 0 {
+			data := scanner.Bytes(operands[0])
+			if len(data) == 0 {
 				break
 			}
-			run, gap := w.show(holder, &state, "Tj", operands[0].Bytes, 0, markedQuery{slots: marked, inherited: inheritedArtifact})
+			run, gap := w.show(holder, &state, "Tj", data, 0, markedQuery{slots: marked, inherited: inheritedArtifact})
 			if gap != "" {
 				return nil, gap
 			}
 			runs = append(runs, run)
 		case "'":
-			if len(operands) != 1 || operands[0].Kind != "string" {
+			if len(operands) != 1 || operands[0].Kind != pdf.KindString {
 				return nil, "quote-operands"
 			}
 			state.tlm = matrixMul(matrix{1, 0, 0, 1, 0, -state.leading}, state.tlm)
 			state.tm = state.tlm
-			if len(operands[0].Bytes) == 0 {
+			data := scanner.Bytes(operands[0])
+			if len(data) == 0 {
 				break
 			}
-			run, gap := w.show(holder, &state, "'", operands[0].Bytes, 0, markedQuery{slots: marked, inherited: inheritedArtifact})
+			run, gap := w.show(holder, &state, "'", data, 0, markedQuery{slots: marked, inherited: inheritedArtifact})
 			if gap != "" {
 				return nil, gap
 			}
 			runs = append(runs, run)
 		case "\"":
-			if len(operands) != 3 || !isSyntaxNumber(operands[0]) || !isSyntaxNumber(operands[1]) || operands[2].Kind != "string" {
+			if len(operands) != 3 || !operands[0].IsNumber() || !operands[1].IsNumber() || operands[2].Kind != pdf.KindString {
 				return nil, "double-quote-operands"
 			}
-			state.wordSpace = syntaxNumber(operands[0])
-			state.charSpace = syntaxNumber(operands[1])
+			state.wordSpace = operands[0].Number()
+			state.charSpace = operands[1].Number()
 			state.tlm = matrixMul(matrix{1, 0, 0, 1, 0, -state.leading}, state.tlm)
 			state.tm = state.tlm
-			if len(operands[2].Bytes) == 0 {
+			data := scanner.Bytes(operands[2])
+			if len(data) == 0 {
 				break
 			}
-			run, gap := w.show(holder, &state, "\"", operands[2].Bytes, 0, markedQuery{slots: marked, inherited: inheritedArtifact})
+			run, gap := w.show(holder, &state, "\"", data, 0, markedQuery{slots: marked, inherited: inheritedArtifact})
 			if gap != "" {
 				return nil, gap
 			}
 			runs = append(runs, run)
 		case "TJ":
-			if len(operands) != 1 || operands[0].Kind != "array" {
+			if len(operands) != 1 || operands[0].Kind != pdf.KindArray {
 				return nil, "tj-array-operands"
 			}
 			pending := 0.0
-			elements := joinAdjacentStrings(operands[0].Array)
+			elements := scanner.Items(operands[0])
 			for i := 0; i < len(elements); i++ {
 				element := elements[i]
 				switch {
-				case isSyntaxNumber(element):
-					pending += syntaxNumber(element)
+				case element.IsNumber():
+					pending += element.Number()
 					continue
-				case element.Kind != "string":
+				case element.Kind != pdf.KindString:
 					return nil, "tj-array-element"
+				}
+				data := scanner.Bytes(element)
+				if i+1 < len(elements) && elements[i+1].Kind == pdf.KindString {
+					joined = append(joined[:0], data...)
+					for i+1 < len(elements) && elements[i+1].Kind == pdf.KindString {
+						i++
+						joined = append(joined, scanner.Bytes(elements[i])...)
+					}
+					data = joined
 				}
 				if pending != 0 {
 					move := -pending / 1000 * state.size * state.hScale / 100
@@ -591,15 +606,15 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 					pending = 0
 				}
 				adjustment := 0.0
-				if i+1 < len(elements) && isSyntaxNumber(elements[i+1]) {
-					adjustment = syntaxNumber(elements[i+1])
+				if i+1 < len(elements) && elements[i+1].IsNumber() {
+					adjustment = elements[i+1].Number()
 					i++
 				}
-				if len(element.Bytes) == 0 {
+				if len(data) == 0 {
 					pending += adjustment
 					continue
 				}
-				run, gap := w.show(holder, &state, "TJ", element.Bytes, adjustment, markedQuery{slots: marked, inherited: inheritedArtifact})
+				run, gap := w.show(holder, &state, "TJ", data, adjustment, markedQuery{slots: marked, inherited: inheritedArtifact})
 				if gap != "" {
 					return nil, gap
 				}
@@ -612,10 +627,11 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 				}
 			}
 		case "BDC", "BMC":
-			if len(operands) == 0 || operands[0].Kind != "name" {
+			if len(operands) == 0 || operands[0].Kind != pdf.KindName {
 				return nil, "marked-operands"
 			}
-			marked = append(marked, markedSlot{artifact: operands[0].Name == "Artifact", optional: operands[0].Name == "OC"})
+			tag := scanner.Bytes(operands[0])
+			marked = append(marked, markedSlot{artifact: string(tag) == "Artifact", optional: string(tag) == "OC"})
 		case "EMC":
 			if len(marked) == 0 {
 				return nil, "marked-underflow"
@@ -631,7 +647,7 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 		case "BI":
 		case "ID":
 			w.notes.lost = true
-			dict, ok := inlineDictionary(operands)
+			dict, ok := inlineDictionary(scanner, operands)
 			if !ok {
 				return nil, "inline-image-dictionary"
 			}
@@ -640,10 +656,10 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 			}
 		case "EI":
 		case "cs", "CS":
-			if len(operands) != 1 || operands[0].Kind != "name" {
+			if len(operands) != 1 || operands[0].Kind != pdf.KindName {
 				return nil, "cs-operands"
 			}
-			space, gap := w.resolveColourSpaceName(holder, operands[0].Name)
+			space, gap := w.resolveColourSpaceName(holder, scanner.Name(operands[0]))
 			if gap != "" {
 				return nil, gap
 			}
@@ -655,29 +671,29 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 				state.paint.known, state.paint.pattern = false, space.kind == spacePattern
 			}
 		case "g", "G":
-			if len(operands) != 1 || !isSyntaxNumber(operands[0]) {
+			if len(operands) != 1 || !operands[0].IsNumber() {
 				return nil, "gray-operands"
 			}
 			space, _ := deviceColourSpace("DeviceGray")
-			state.setDeviceColour(operator == "g", space, []float64{syntaxNumber(operands[0])})
+			state.setDeviceColour(operator == "g", space, []float64{operands[0].Number()})
 			if operator == "g" {
 				state.paint.setFill(operands...)
 			}
 		case "rg", "RG":
-			if len(operands) != 3 || !isSyntaxNumber(operands[0]) || !isSyntaxNumber(operands[1]) || !isSyntaxNumber(operands[2]) {
+			if len(operands) != 3 || !operands[0].IsNumber() || !operands[1].IsNumber() || !operands[2].IsNumber() {
 				return nil, "rgb-operands"
 			}
 			space, _ := deviceColourSpace("DeviceRGB")
-			state.setDeviceColour(operator == "rg", space, []float64{syntaxNumber(operands[0]), syntaxNumber(operands[1]), syntaxNumber(operands[2])})
+			state.setDeviceColour(operator == "rg", space, []float64{operands[0].Number(), operands[1].Number(), operands[2].Number()})
 			if operator == "rg" {
 				state.paint.setFill(operands...)
 			}
 		case "k", "K":
-			if len(operands) != 4 || !isSyntaxNumber(operands[0]) || !isSyntaxNumber(operands[1]) || !isSyntaxNumber(operands[2]) || !isSyntaxNumber(operands[3]) {
+			if len(operands) != 4 || !operands[0].IsNumber() || !operands[1].IsNumber() || !operands[2].IsNumber() || !operands[3].IsNumber() {
 				return nil, "cmyk-operands"
 			}
 			space, _ := deviceColourSpace("DeviceCMYK")
-			state.setDeviceColour(operator == "k", space, []float64{syntaxNumber(operands[0]), syntaxNumber(operands[1]), syntaxNumber(operands[2]), syntaxNumber(operands[3])})
+			state.setDeviceColour(operator == "k", space, []float64{operands[0].Number(), operands[1].Number(), operands[2].Number(), operands[3].Number()})
 			if operator == "k" {
 				state.paint.known, state.paint.pattern = false, false
 			}
@@ -692,10 +708,10 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 				state.paint.known, state.paint.pattern = false, pattern
 			}
 		case "Do":
-			if len(operands) != 1 || operands[0].Kind != "name" {
+			if len(operands) != 1 || operands[0].Kind != pdf.KindName {
 				return nil, "do-operands"
 			}
-			formRuns, gap := w.invoke(holder, state, operands[0].Name, depth, active, markedInherit{slots: marked, outer: &inherited})
+			formRuns, gap := w.invoke(holder, state, scanner.Name(operands[0]), depth, active, markedInherit{slots: marked, outer: &inherited})
 			if gap != "" {
 				return nil, gap
 			}
@@ -721,16 +737,16 @@ func scanGap(err error) string {
 	return "content-scan"
 }
 
-func colourComponents(operands []pdf.SyntaxValue) (components []float64, pattern bool, gap string) {
+func colourComponents(operands []pdf.ContentValue) (components []float64, pattern bool, gap string) {
 	for i, operand := range operands {
-		if i == len(operands)-1 && operand.Kind == "name" {
+		if i == len(operands)-1 && operand.Kind == pdf.KindName {
 			pattern = true
 			continue
 		}
-		if !isSyntaxNumber(operand) {
+		if !operand.IsNumber() {
 			return nil, false, "colour-components"
 		}
-		components = append(components, syntaxNumber(operand))
+		components = append(components, operand.Number())
 	}
 	return components, pattern, ""
 }
@@ -1007,6 +1023,20 @@ func syntaxNumber(v pdf.SyntaxValue) float64 {
 	return v.Number
 }
 
+func sixFlatNumbers(operands []pdf.ContentValue) (matrix, bool) {
+	if len(operands) != 6 {
+		return matrix{}, false
+	}
+	var m matrix
+	for i, operand := range operands {
+		if !operand.IsNumber() {
+			return matrix{}, false
+		}
+		m[i] = operand.Number()
+	}
+	return m, true
+}
+
 func sixNumbers(operands []pdf.SyntaxValue) (matrix, bool) {
 	if len(operands) != 6 {
 		return matrix{}, false
@@ -1026,35 +1056,6 @@ func sixNumbersValue(v pdf.SyntaxValue) (matrix, bool) {
 		return matrix{}, false
 	}
 	return sixNumbers(v.Array)
-}
-
-func joinAdjacentStrings(items []pdf.SyntaxValue) []pdf.SyntaxValue {
-	adjacent := false
-	for i := 1; i < len(items) && !adjacent; i++ {
-		adjacent = items[i-1].Kind == "string" && items[i].Kind == "string"
-	}
-	if !adjacent {
-		return items
-	}
-	joined := make([]pdf.SyntaxValue, 0, len(items))
-	var run []byte
-	open := false
-	for _, item := range items {
-		if item.Kind == "string" {
-			run = append(run, item.Bytes...)
-			open = true
-			continue
-		}
-		if open {
-			joined = append(joined, pdf.SyntaxValue{Kind: "string", Bytes: run})
-			run, open = nil, false
-		}
-		joined = append(joined, item)
-	}
-	if open {
-		joined = append(joined, pdf.SyntaxValue{Kind: "string", Bytes: run})
-	}
-	return joined
 }
 
 func textMatrixFor(state textState) matrix {
