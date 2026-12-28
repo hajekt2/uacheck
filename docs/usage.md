@@ -378,7 +378,9 @@ and not followed.
 
 ## Renderer cache
 
-The contrast check renders pages through a WebAssembly PDFium module. Its compiled code is cached between runs in the
+The contrast check compares text with what is behind it. It renders a page, through a WebAssembly PDFium module, only
+when the page content does not give the colour there, for example with text on a picture, on a CMYK colour or on a
+transparent area. The compiled code of the module is cached between runs in the
 user cache directory under `uacheck/pdfium`, about 21 MB per entry. The directory has mode 0700, and no group or other
 user may be able to write it. Set `UACHECK_PDFIUM_CACHE_DIR` to use another such directory. You can delete the cache at
 any time. Entries of an older wazero or PDFium module are not cleaned up. On Windows the cache is not used, because

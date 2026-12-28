@@ -75,7 +75,8 @@ func textLines(count int) string {
 }
 
 // The renderer is started for the first page whose background has to be drawn, and once. A
-// page without text, one whose text cannot be read and one with nothing but text need none.
+// page without text, one whose text cannot be read and one with nothing but plain
+// background below its text need none.
 func TestLazyRendererLifecycle(t *testing.T) {
 	if err := raster.Close(); err != nil {
 		t.Fatalf("close raster pool: %v", err)
@@ -87,6 +88,7 @@ func TestLazyRendererLifecycle(t *testing.T) {
 		panel  = "q 1 0 0 1 20 200 cm /X Do Q\n"
 		drawn  = "0 0 0 rg BT /F 9 Tf 20 100 Td (Pier) Tj ET\n"
 	)
+	onPanel := textDocument(mapped, panel+drawn+"0 1 1 0 k BT /F 9 Tf 25 220 Td (West) Tj ET\n")
 	clipped := textDocument(mapped, clip+textLines(30)+"Q\n", clip+"0 0 0.5 rg "+textLines(5)+"Q\n"+panel)
 	// The text object starts in the first stream and ends in the second one. The streams divide
 	// between an array of strings and its operator, so neither can be read alone.
@@ -106,9 +108,10 @@ func TestLazyRendererLifecycle(t *testing.T) {
 		{"unknown characters and a panel", textDocument(mapped, panel+"BT /J 12 Tf 20 300 Td <0361> Tj ET\n"), rule.OutcomeUndecided, rule.Counts{}, 0},
 		{"nothing but text", textDocument(mapped, textLines(35)), rule.OutcomePass, rule.Counts{Passed: 70}, 0},
 		{"nothing but a text object in two streams", split, rule.OutcomePass, rule.Counts{Passed: 6}, 0},
-		{"clipped text on two pages", clipped, rule.OutcomePass, rule.Counts{Passed: 70}, 1},
-		{"low contrast", textDocument(mapped, panel+drawn+"0 1 1 0 k BT /F 9 Tf 25 220 Td (West) Tj ET\n"), rule.OutcomeWarn, rule.Counts{Passed: 1, Warned: 1}, 1},
-		{"the clipped text again", clipped, rule.OutcomePass, rule.Counts{Passed: 70}, 1},
+		{"text beside a panel", textDocument(mapped, panel+drawn), rule.OutcomePass, rule.Counts{Passed: 1}, 0},
+		{"clipped text on two pages", clipped, rule.OutcomePass, rule.Counts{Passed: 70}, 0},
+		{"text on a panel", onPanel, rule.OutcomeWarn, rule.Counts{Passed: 1, Warned: 1}, 1},
+		{"text on the panel again", onPanel, rule.OutcomeWarn, rule.Counts{Passed: 1, Warned: 1}, 1},
 	} {
 		res := runContrast(t, tc.data)
 		if res.Outcome != tc.outcome || res.Counts != tc.counts {

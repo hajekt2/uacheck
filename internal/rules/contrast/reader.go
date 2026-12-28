@@ -88,6 +88,10 @@ type pageReader struct {
 	decoded        map[pdf.Ref][]byte
 	fileNamesPlain *bool
 	fontSources    map[pdf.Ref]*pdf.FontResource
+	// misread means that the renderer can read a number of a page or a resource as another one.
+	misread bool
+	// simpleSource means that a glyph whose sites do not all agree leaves its page undecided.
+	simpleSource bool
 }
 
 func newPageReader(ctx context.Context, doc *pdf.Document) *pageReader {
@@ -141,6 +145,7 @@ func (r *pageReader) value(v pdf.SyntaxValue) (pdf.SyntaxValue, error) {
 		}
 		return pdf.SyntaxValue{}, readGap("syntax-unavailable")
 	}
+	r.misread = r.misread || isSyntaxNumber(resolved) && !fits(resolved)
 	return resolved, nil
 }
 

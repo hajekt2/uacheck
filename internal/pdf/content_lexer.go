@@ -267,6 +267,7 @@ func (l *contentLexer) read(v *SyntaxValue, depth int, lend bool) error {
 			v.Kind, v.Boolean = "boolean", len(word) == len("true")
 			return nil
 		}
+		v.Long = len(word) > maxNumberLength
 		if looksLikeInteger(string(word)) {
 			if n, err := strconv.ParseInt(string(word), 10, 64); err == nil {
 				v.Kind, v.Integer = "integer", l.integer(n)

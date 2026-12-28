@@ -130,13 +130,13 @@ func (w *walker) paintsOver(space pdf.SyntaxValue) bool {
 	return false
 }
 
-func (w *walker) seeThroughState(holder *contentHolder, operands []pdf.SyntaxValue) bool {
+func (w *walker) seeThroughState(holder *contentHolder, operands []pdf.SyntaxValue) (parameters pdf.SyntaxValue, seeThrough bool) {
 	if len(operands) != 1 || operands[0].Kind != "name" {
-		return true
+		return pdf.SyntaxValue{}, true
 	}
 	_, dict, found, err := w.rawResource(holder, "ExtGState", operands[0].Name)
 	if err != nil || !found || dict.Kind != "dictionary" {
-		return true
+		return pdf.SyntaxValue{}, true
 	}
 	off := func(v pdf.SyntaxValue) bool { return v.Kind == "boolean" && !v.Boolean }
 	for _, entry := range []struct {
@@ -152,8 +152,8 @@ func (w *walker) seeThroughState(holder *contentHolder, operands []pdf.SyntaxVal
 		}},
 	} {
 		if value, present, err := w.r.entry(dict, entry.key, "graphics-state"); err != nil || present && !entry.harmless(value) {
-			return true
+			return dict, true
 		}
 	}
-	return false
+	return dict, false
 }

@@ -1,9 +1,9 @@
 package contrast
 
 import (
-	"encoding/hex"
 	"errors"
 	"math"
+	"slices"
 	"strings"
 
 	"ua1.dev/uacheck/internal/pdf"
@@ -220,6 +220,8 @@ func (c colourState) converted() ([3]float64, bool) {
 
 type markedSlot struct{ artifact, optional bool }
 
+func (s markedSlot) hides() bool { return s.optional }
+
 type textState struct {
 	ctm        matrix
 	font       *fontFacts
@@ -236,6 +238,7 @@ type textState struct {
 	tm         matrix
 	tlm        matrix
 	seeThrough bool
+	paint      *paintState
 }
 
 func initialState() textState {
@@ -247,6 +250,7 @@ func initialState() textState {
 		stroke: colourState{space: gray, components: []float64{0}},
 		tm:     matrixIdentity(),
 		tlm:    matrixIdentity(),
+		paint:  initialPaintState(),
 	}
 }
 
@@ -299,17 +303,17 @@ type pdfRun struct {
 	type3         bool
 }
 
-type decodedShows map[string][]pdf.TextCodes
+// decodedShows has the texts that the content reader decoded, in their order.
+type decodedShows map[showKey][]*pdf.TextCodes
 
-func showKey(fontName, operator string, codeBytes []byte) string {
-	return fontName + "|" + operator + "|" + hex.EncodeToString(codeBytes)
-}
+type showKey struct{ font, operator, codes string }
 
 func indexDecodedShows(content *pdf.ContentFacts) map[pdf.Ref]decodedShows {
 	pages := map[pdf.Ref]decodedShows{}
 	if content == nil {
 		return pages
 	}
+	var raw []byte
 	for _, context := range content.Contexts {
 		decoded := pages[context.Page]
 		if decoded == nil {
@@ -317,12 +321,13 @@ func indexDecodedShows(content *pdf.ContentFacts) map[pdf.Ref]decodedShows {
 			pages[context.Page] = decoded
 		}
 		for _, span := range context.Text {
-			for _, codes := range span.Strings {
-				var raw []byte
+			for i := range span.Strings {
+				codes := &span.Strings[i]
+				raw = raw[:0]
 				for _, code := range codes.Codes {
 					raw = append(raw, code.Bytes...)
 				}
-				key := showKey(string(span.Font.Name), span.Operator, raw)
+				key := showKey{string(span.Font.Name), span.Operator, string(raw)}
 				decoded[key] = append(decoded[key], codes)
 			}
 		}
@@ -330,10 +335,10 @@ func indexDecodedShows(content *pdf.ContentFacts) map[pdf.Ref]decodedShows {
 	return pages
 }
 
-func (d decodedShows) take(key string) (pdf.TextCodes, bool) {
+func (d decodedShows) take(key showKey) (*pdf.TextCodes, bool) {
 	entries := d[key]
 	if len(entries) == 0 {
-		return pdf.TextCodes{}, false
+		return nil, false
 	}
 	d[key] = entries[1:]
 	return entries[0], true
@@ -345,12 +350,13 @@ type walker struct {
 	fonts   map[fontKey]*fontFacts
 	sources map[pdf.Ref]*pdf.FontResource
 	marks   bool
+	notes   backdropNotes
 	page    rect
 	margin  float64
 	hidden  bool
 }
 
-func (r *pageReader) contrastWalk(holder *contentHolder, page rect, margin float64, state textState, decoded decodedShows) (runs []pdfRun, textOnly bool, gap string) {
+func (r *pageReader) contrastWalk(holder *contentHolder, page rect, margin float64, state textState, decoded decodedShows) (runs []pdfRun, notes *backdropNotes, gap string) {
 	w := &walker{
 		r:       r,
 		page:    page,
@@ -360,7 +366,10 @@ func (r *pageReader) contrastWalk(holder *contentHolder, page rect, margin float
 		sources: r.fontSources,
 	}
 	runs, gap = w.walk(holder, state, 0, map[pdf.Ref]bool{}, markedInherit{})
-	return runs, !w.marks, gap
+	if !w.marks {
+		return runs, nil, gap
+	}
+	return runs, &w.notes, gap
 }
 
 func (w *walker) walk(holder *contentHolder, state textState, depth int, active map[pdf.Ref]bool, inherited markedInherit) ([]pdfRun, string) {
@@ -381,7 +390,7 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 	var marked []markedSlot
 	inheritedArtifact := inherited.artifactOpen()
 	var path pathState
-	inText := false
+	inText, clipping := false, false
 	compat := 0
 	opState := opStatePage
 
@@ -393,10 +402,13 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 		if !ok {
 			break
 		}
-		w.marks = w.marks || !marklessOperators[operator] || !namesPlain(operands...)
+		plain := namesPlain(operands...)
+		w.marks = w.marks || !marklessOperators[operator] || !plain
+		w.notes.lost = w.notes.lost || !plain
 		row, known := operatorTable[operator]
 		if !known {
 			if compat > 0 {
+				w.notes.lost = true
 				continue
 			}
 			return nil, "content-operator"
@@ -414,10 +426,12 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 		if row.newState != 0 {
 			opState = row.newState
 		}
+		w.notes.numbers(operands)
 
 		switch operator {
 		case "q":
 			stack = append(stack, state)
+			state.paint = w.notes.save(state.paint, len(stack))
 		case "Q":
 			if len(stack) == 0 {
 				return nil, "restore-without-save"
@@ -430,14 +444,30 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 				return nil, "cm-operands"
 			}
 			state.ctm = matrixMul(m, state.ctm)
+			w.notes.transform(state.paint, m, state.ctm)
 		case "re", "m", "l", "c", "v", "y", "h":
 			path.add(operator, operands, state.ctm)
+			w.notes.construct(operator, operands, state.paint, state.ctm)
 		case "W", "W*":
 			state.seeThrough = state.seeThrough || w.clipsPage(path)
+			clipping = true
 		case "n", "f", "F", "f*", "S", "s", "B", "B*", "b", "b*":
 			path = pathState{}
+			w.notes.finish(operator, state.paint, state.ctm, slices.ContainsFunc(marked, markedSlot.hides), clipping)
+			clipping = false
 		case "gs":
-			state.seeThrough = state.seeThrough || w.seeThroughState(holder, operands)
+			parameters, seeThrough := w.seeThroughState(holder, operands)
+			state.seeThrough = state.seeThrough || seeThrough
+			state.paint.mixed = state.paint.mixed || seeThrough
+			if parameters.Kind != "dictionary" || !state.paint.setParameters(parameters) {
+				w.notes.lost = true
+			}
+		case "w":
+			state.paint.lineWidth = syntaxNumber(operands[0])
+		case "M":
+			state.paint.miter = syntaxNumber(operands[0])
+		case "sh":
+			w.notes.add(paint{area: everywhere, clip: state.paint.clip, margin: roundingError})
 		case "BT":
 			inText = true
 			state.tm, state.tlm = matrixIdentity(), matrixIdentity()
@@ -459,6 +489,9 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 			}
 			state.mode = int(raw) % 4
 			state.seeThrough = state.seeThrough || raw > 3
+			if raw > 3 {
+				state.paint.exact = false
+			}
 		case "Tc", "Tw", "Tz", "Ts", "TL":
 			if len(operands) != 1 || !isSyntaxNumber(operands[0]) {
 				return nil, "text-state-operands"
@@ -597,6 +630,7 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 			compat--
 		case "BI":
 		case "ID":
+			w.notes.lost = true
 			dict, ok := inlineDictionary(operands)
 			if !ok {
 				return nil, "inline-image-dictionary"
@@ -617,24 +651,36 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 				return nil, "colour-space"
 			}
 			state.setSpace(operator == "cs", space)
+			if operator == "cs" {
+				state.paint.known, state.paint.pattern = false, space.kind == spacePattern
+			}
 		case "g", "G":
 			if len(operands) != 1 || !isSyntaxNumber(operands[0]) {
 				return nil, "gray-operands"
 			}
 			space, _ := deviceColourSpace("DeviceGray")
 			state.setDeviceColour(operator == "g", space, []float64{syntaxNumber(operands[0])})
+			if operator == "g" {
+				state.paint.setFill(operands...)
+			}
 		case "rg", "RG":
 			if len(operands) != 3 || !isSyntaxNumber(operands[0]) || !isSyntaxNumber(operands[1]) || !isSyntaxNumber(operands[2]) {
 				return nil, "rgb-operands"
 			}
 			space, _ := deviceColourSpace("DeviceRGB")
 			state.setDeviceColour(operator == "rg", space, []float64{syntaxNumber(operands[0]), syntaxNumber(operands[1]), syntaxNumber(operands[2])})
+			if operator == "rg" {
+				state.paint.setFill(operands...)
+			}
 		case "k", "K":
 			if len(operands) != 4 || !isSyntaxNumber(operands[0]) || !isSyntaxNumber(operands[1]) || !isSyntaxNumber(operands[2]) || !isSyntaxNumber(operands[3]) {
 				return nil, "cmyk-operands"
 			}
 			space, _ := deviceColourSpace("DeviceCMYK")
 			state.setDeviceColour(operator == "k", space, []float64{syntaxNumber(operands[0]), syntaxNumber(operands[1]), syntaxNumber(operands[2]), syntaxNumber(operands[3])})
+			if operator == "k" {
+				state.paint.known, state.paint.pattern = false, false
+			}
 		case "sc", "SC", "scn", "SCN":
 			fill := operator == "sc" || operator == "scn"
 			components, pattern, gap := colourComponents(operands)
@@ -642,6 +688,9 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 				return nil, gap
 			}
 			state.setComponents(fill, components, pattern)
+			if fill {
+				state.paint.known, state.paint.pattern = false, pattern
+			}
 		case "Do":
 			if len(operands) != 1 || operands[0].Kind != "name" {
 				return nil, "do-operands"
@@ -697,6 +746,7 @@ func (w *walker) invoke(holder *contentHolder, state textState, name string, dep
 	}
 	if subtype.Name == "Image" {
 		w.hidden = w.hidesPage(value, state, inherited.slots)
+		w.notes.image(state.paint, state.ctm)
 	}
 	if subtype.Name != "Form" {
 		return nil, ""
@@ -730,13 +780,17 @@ func (w *walker) invoke(holder *contentHolder, state textState, name string, dep
 	formState.font, formState.fontName = nil, ""
 	formState.mode = 0
 	formState.seeThrough = true
+	formState.paint = w.notes.save(state.paint, 0)
+	formState.paint.exact = false // its box, which is not looked at, clips it
 	formState.tm, formState.tlm = matrixIdentity(), matrixIdentity()
 	if mVal, present, err := w.r.entry(value, "Matrix", "form-matrix"); err == nil && present {
 		composed, ok := sixNumbersValue(mVal)
 		if !ok {
 			return nil, "form-matrix"
 		}
+		w.notes.numbers(mVal.Array)
 		formState.ctm = matrixMul(composed, state.ctm)
+		w.notes.transform(formState.paint, composed, formState.ctm)
 	} else if err != nil {
 		return nil, "form-matrix"
 	}
@@ -786,7 +840,7 @@ func (w *walker) show(holder *contentHolder, state *textState, operator string, 
 	if !ok {
 		return run, "code-split"
 	}
-	decoded, found := w.decoded.take(showKey(state.fontName, operator, data))
+	decoded, found := w.decoded.take(showKey{state.fontName, operator, string(data)})
 	if !found || len(decoded.Codes) != len(codes) {
 		return run, "text-decoder"
 	}
