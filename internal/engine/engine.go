@@ -188,6 +188,7 @@ var rules = []Rule{
 	{"link-like-text-tagged-link", quality.LinkLikeTextTaggedLink},
 	{"blocks-read-top-down", quality.BlocksReadTopDown},
 	{"lines-read-top-down", quality.LinesReadTopDown},
+	{"table-cells-read-in-order", quality.TableCellsReadInOrder},
 	{"content-tagged-or-artifact", structure.ContentTaggedOrArtifact},
 	{"tagged-content-not-artifact", structure.TaggedContentNotArtifact},
 	{"artifact-content-not-tagged", structure.ArtifactContentNotTagged},
