@@ -38,6 +38,8 @@ func TestReplacementTextMatchesPage(t *testing.T) {
 		{"a period exchanged", "01-02-2026 - 03-02-2026", "02-01-2026 - 02-03-2026", "pass"},
 		{"one other word", "The offer is accepted", "The offer is rejected", "pass"},
 		{"two other words", "Approved today", "Declined yesterday", "pass"},
+		{"number in words in a sentence", "Please pay five hundred sixty seven dollars today", "Please pay 567 dollars today", "pass"},
+		{"one word many times", "Very very very good", "Excellent", "pass"},
 		{"half of the words", "Annual payment every month without interest", "Annual payment every year", "pass"},
 		{"acronym for many words", "Web Content Accessibility Guidelines", "WCAG", "pass"},
 		{"amount in words", "Total eight hundred fifty seven euro", "Total 857 EUR", "pass"},
@@ -268,4 +270,13 @@ func hasCode(res rule.Result, code string) bool {
 		}
 	}
 	return false
+}
+
+// The same number may be written with the digits of another script.
+func TestReplacementTextWithOtherDigits(t *testing.T) {
+	page := pdftest.Page{Resources: orderFonts, Content: put(0, 20, 300, "123")}
+	tags := []pdftest.Element{{Role: "P", Entries: "/ActualText <FEFF096709680969>", Content: []int{0}}}
+	if got := says(runQualityRule(t, quality.ReplacementTextMatchesPage, orderPDF([]pdftest.Page{page}, tags))); got != "pass" {
+		t.Error(got)
+	}
 }

@@ -84,7 +84,7 @@ func compareReplacement(r *facts.Replacement, steps *int) (code, message string,
 			return "replacement-other-number", "has another number than the page shows." + advice, at
 		}
 		if at = otherText(r.Text, r.Shown, steps); at >= 0 && !r.Formula { // which is read in words
-			return "replacement-other-text", "lacks most of the words that the page shows." + advice, at
+			return "replacement-other-text", "lacks most of the words that the page shows. If it says the same in other words, it can stay. Otherwise give it the words of the page.", at
 		}
 	}
 	return "", "", 0
@@ -92,6 +92,7 @@ func compareReplacement(r *facts.Replacement, steps *int) (code, message string,
 
 var (
 	digit   = regexp.MustCompile(`\p{N}`)
+	ascii   = regexp.MustCompile(`[0-9]`)
 	date    = regexp.MustCompile(`[0-9]+( ?[-/.] ?[0-9]+)+`)
 	acronym = regexp.MustCompile(`(^|\PL)\p{Lu}{2,6}(\PL|$)`) // such as "UNICEF"
 	piece   = regexp.MustCompile(`[^\s\p{Z}]+`)
@@ -114,14 +115,14 @@ func wordsOf(text string, part *regexp.Regexp) (words []string, places []int) {
 	return words, places
 }
 
-// otherNumber returns the place where two texts differ when nothing but digits differs, and -1
-// otherwise. A number that is written in another way may be the same one, and so may a date whose day
+// otherNumber returns the place where two texts differ when nothing but the digits 0 to 9 differs,
+// and -1 otherwise. A number that is written in another way may be the same one, and so may a date whose day
 // and month are exchanged.
 func otherNumber(given, shown string) int {
 	there, _ := wordsOf(given, piece)
 	words, places := wordsOf(shown, piece)
 	g, s := strings.Join(there, " "), strings.Join(words, " ")
-	if digit.ReplaceAllString(g, "0") != digit.ReplaceAllString(s, "0") || date.ReplaceAllStringFunc(g, sortedDate) == date.ReplaceAllStringFunc(s, sortedDate) {
+	if ascii.ReplaceAllString(g, "0") != ascii.ReplaceAllString(s, "0") || date.ReplaceAllStringFunc(g, sortedDate) == date.ReplaceAllStringFunc(s, sortedDate) {
 		return -1
 	}
 	at := 0
@@ -142,7 +143,7 @@ func sortedDate(date string) string {
 func otherText(given, shown string, steps *int) int {
 	there, _ := wordsOf(given, letters)
 	words, places := wordsOf(shown, letters)
-	if writtenShort(given, there) || writtenShort(shown, words) {
+	if writtenShort(given, there) || writtenShort(shown, words) || digit.MatchString(given) != digit.MatchString(shown) { // a number may be in words
 		return -1
 	}
 	has, all := map[string]bool{}, strings.Join(there, "") // a word may be parted at the end of a line
@@ -150,10 +151,12 @@ func otherText(given, shown string, steps *int) int {
 		has[t] = true
 	}
 	long, lost := 0, []int{} // places
+	counted := map[string]bool{}
 	for i, w := range words {
-		if utf8.RuneCountInString(w) < longWord {
+		if utf8.RuneCountInString(w) < longWord || counted[w] {
 			continue
 		}
+		counted[w] = true
 		if long++; has[w] {
 			continue
 		}
