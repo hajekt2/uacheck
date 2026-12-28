@@ -68,7 +68,7 @@ Write staged archives under `build/dist/` so `scripts/check-wall.sh` (which exem
 limit) does not trip on release archives if `make check` is run afterwards:
 
 ```sh
-VERSION=v0.2.1   # replace with the release tag
+VERSION=v0.3.0   # replace with the release tag
 make notices
 mkdir -p build/dist
 
