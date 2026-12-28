@@ -341,6 +341,7 @@ func (r *pageReader) projectPage(
 		if gap := budget.takePage(); gap != "" {
 			return nil, gap
 		}
+		knowable := knowable && !r.misread
 		if knowable && notes == nil {
 			if blank, known := r.blankPageBitmap(dict, chain, boxes); known {
 				return blank, ""

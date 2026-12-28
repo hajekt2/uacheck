@@ -17,14 +17,14 @@ const backdropBox = "/MediaBox [0 0 100 100]"
 
 // backdropPDF is a page with an image, a form that paints a box and a line, and graphics
 // states: G0 changes nothing that shows, G1 mixes colours, G2 and G3 set the line width. The
-// form Fb has a large number in its matrix.
+// form Fb has a large number in its matrix. G4, the form Fl and object 9 have a long number.
 func backdropPDF(box, content string) []byte {
 	return pdftest.Serialize([]string{
 		"<< /Type /Catalog /Pages 2 0 R >>",
 		"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
 		"<< /Type /Page /Parent 2 0 R " + box + " /Contents 4 0 R /Resources <<" +
-			" /XObject << /Im 5 0 R /Fm 6 0 R /Fb 8 0 R >> /Pattern << /P1 7 0 R >>" +
-			" /ExtGState << /G0 << /ca 1 /BM /Normal /SMask /None >> /G1 << /ca 0.5 /BM /Multiply >> /G2 << /LW 7 /ML 2 >> /G3 << /LW 4294967297 >> >>" +
+			" /XObject << /Im 5 0 R /Fm 6 0 R /Fb 8 0 R /Fl 10 0 R >> /Pattern << /P1 7 0 R >>" +
+			" /ExtGState << /G0 << /ca 1 /BM /Normal /SMask /None >> /G1 << /ca 0.5 /BM /Multiply >> /G2 << /LW 7 /ML 2 >> /G3 << /LW 4294967297 >> /G4 << /ca " + strings.Repeat("0", 300) + "1 >> >>" +
 			" /Shading << /Sh << /ShadingType 2 /ColorSpace /DeviceGray /Coords [0 0 100 0] /Extend [true true]" +
 			" /Function << /FunctionType 2 /Domain [0 1] /C0 [0] /C1 [0.5] /N 1 >> >> >> >> >>",
 		pdftest.Stream("", content),
@@ -35,46 +35,41 @@ func backdropPDF(box, content string) []byte {
 			"0 0 1 rg 0 0 4 4 re f"),
 		pdftest.Stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Matrix [1 0 0 1 4294967296 0] /Resources << >>",
 			"0.3 g 20 20 30 30 re f"),
+		strings.Repeat("0", 300) + "100",
+		pdftest.Stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Matrix ["+strings.Repeat("0", 300)+"1 0 0 1 30 0] /Resources << >>",
+			"0.3 g 20 20 30 30 re f"),
 	})
 }
 
 // backdropOf returns the backdrop of the first page and what the renderer makes of it. The
-// backdrop is nil when the page has to be drawn in any case.
+// backdrop is nil when the check has the page drawn.
 func backdropOf(t *testing.T, data []byte) (*backdrop, raster.Bitmap) {
 	t.Helper()
 	doc, err := pdf.Read(t.Context(), data)
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
-	reader := newPageReader(t.Context(), doc)
-	page, err := reader.value(pdf.SyntaxValue{Kind: "reference", Ref: &doc.Pages[0].ObjectRef})
-	if err != nil {
-		t.Fatalf("page: %v", err)
-	}
-	boxes, err := reader.pageBoxes(page)
-	if err != nil {
-		t.Fatalf("boxes: %v", err)
-	}
-	box, _ := visiblePage(boxes)
-	holder, err := reader.pageHolder("page", page)
-	if err != nil {
-		t.Fatalf("content: %v", err)
-	}
-	_, notes, gap := reader.contrastWalk(holder, box, pageMarginPoints, initialState(), nil)
-	if gap != "" {
-		t.Fatalf("walk: %s\n%s", gap, holder.data)
-	}
 	pages := raster.NewDocument(data)
 	defer pages.Close()
+	projection, gap := newPageReader(t.Context(), doc).projectPage(t.Context(), pages, doc.Pages[0], nil, &renderPageBudget{remaining: 1})
+	if gap != "" {
+		t.Fatalf("project: %s", gap)
+	}
 	drawn, err := pages.RenderPageTextOff(t.Context(), 0, 1)
 	if err != nil {
 		t.Fatalf("render: %v", err)
 	}
-	size, ok := reader.blankPageBitmap(page, nil, boxes)
-	if notes == nil || notes.lost || !ok {
-		return nil, drawn
+	known, gap := projection.render(t.Context())
+	if gap != "" {
+		t.Fatalf("background: %s", gap)
 	}
-	return newBackdrop(t.Context(), notes.paints, box, size), drawn
+	switch b := known.(type) {
+	case *backdrop:
+		return b, drawn
+	case blankBitmap:
+		return newBackdrop(t.Context(), nil, *projection.box, b), drawn
+	}
+	return nil, drawn
 }
 
 // checkBackdrop compares every pixel that is not in doubt, and returns how many are not.
@@ -231,10 +226,45 @@ func (r drawings) largeNumbers() string {
 	) + "20 20 50 50 re f 10 10 m 80 10 l 80 40 l S "
 }
 
+// matrixChains has matrices whose product in single precision differs from the exact one.
+func (r drawings) matrixChains() string {
+	step := r.number(0.01, 0.3)
+	repeat := func(content string, most int) string { return strings.Repeat(content, 1+r.IntN(most)) }
+	power := []int{3, 6, 7, 8, 9}[r.IntN(5)]
+	large, small := "1"+strings.Repeat("0", power), "0."+strings.Repeat("0", power-1)+"1"
+	back := 1 + r.IntN(6)
+	return pick(r.Rand,
+		repeat("1 0 0 1 "+step+"658 0 cm ", 3000)+"1 0 0 1 -"+r.number(0, 300)+" 0 cm ",
+		repeat("1 0 0 1 0 0.0000018 cm ", 3000),
+		repeat("1.00001 0 0 1 0 0 cm ", 3000),
+		"1 "+large+" 0 1 0 0 cm 1 -"+large+"."+pick(r.Rand, "3", "6", "9")+" 0 1 0 0 cm ",
+		"1 0 "+large+" 1 0 0 cm 1 0 -"+large+"."+pick(r.Rand, "3", "6", "9")+" 1 0 0 cm ",
+		"1 0 0 1 "+large+".3 0 cm 1 0 0 1 -"+large+".3 0 cm ",
+		strings.Repeat(small+" 0 0 "+small+" 0 0 cm ", back)+strings.Repeat(large+" 0 0 "+large+" 0 0 cm ", back),
+		strings.Repeat(large+" 0 0 1 0 0 cm ", back)+strings.Repeat(small+" 0 0 1 0 0 cm ", back),
+		"0.7071 0.7071 -0.7071 0.7071 50 0 cm 1 0 0 1 "+large+" "+large+" cm 1 0 0 1 -"+large+" -"+large+" cm ",
+	) + pick(r.Rand, "0.2 g ", "0.2 g /Fm Do ") + r.box() + "f " + r.paint()
+}
+
+// longNumbers has numbers with more characters than the renderer reads.
+func (r drawings) longNumbers() string {
+	number := func(digits string) string {
+		if r.IntN(3) == 0 {
+			return strings.Repeat("0", []int{100, 240, 253, 254, 255, 256, 300, 1000}[r.IntN(8)]) + digits
+		}
+		return digits
+	}
+	return pick(r.Rand, "/G4 gs ", "/Fl Do ", number("1")+" 0 0 1 0 0 cm ", number("9")+" w ") +
+		number("1") + " g 0 0 50 50 re f 0.2 g " + number("20") + " " + number("30") + " " + number("40") + " 50 re f 10 10 m " + number("80") + " 80 l S "
+}
+
 // Whatever the content paints, a pixel that is not in doubt has the colour that the
 // renderer gives it.
 func TestBackdropEqualsRenderedPage(t *testing.T) {
 	near := []string{backdropBox, backdropBox, "/MediaBox [0 0 95.32 101.92]", "/MediaBox [-20 -10 200 300] /CropBox [1.5 2.25 98.7 99.5]"}
+	zeros := strings.Repeat("0", 300)
+	odd := []string{backdropBox, backdropBox + " /Rotate 2147483880", backdropBox + " /Rotate 193273528320", backdropBox + " /Rotate 360", backdropBox + " /Rotate " + zeros + "360",
+		"/MediaBox [0 0 " + zeros + "100 100]", "/MediaBox [0 0 100 100] /CropBox [0 " + zeros + "20 100 100]", "/MediaBox [-4294967296 0 4294967396 100] /CropBox [0 0 100 100]", "/MediaBox [0 0 100 9 0 R]"}
 	far := []string{"/MediaBox [14300 -14400 14400 -14300]"}
 	for _, tc := range []struct {
 		name    string
@@ -248,6 +278,8 @@ func TestBackdropEqualsRenderedPage(t *testing.T) {
 		{"boxes under a scale", drawings.scaledBoxes, near, 300, 0.5},
 		{"clip without an area", drawings.thinClip, near, 200, 0.5},
 		{"large numbers", drawings.largeNumbers, near, 200, 0},
+		{"chains of matrices", drawings.matrixChains, near, 300, 0.1},
+		{"long numbers and page entries", drawings.longNumbers, odd, 200, 0},
 		{"far from the origin", func(r drawings) string {
 			return "1 0 0 1 14300 -14400 cm " + pick(r.Rand, r.insideClip(), r.scaledBoxes())
 		}, far, 100, 0.5},

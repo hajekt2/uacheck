@@ -31,10 +31,15 @@ type SyntaxValue struct {
 	Integer   *int64
 	Boolean   bool
 	Duplicate bool
+	// Long means a number that is written with more than maxNumberLength characters.
+	// PDFium, for one, cuts it off and reads another number.
+	Long bool `json:"-"`
 	// Source is the written token of a string, delimiters included, before
 	// escape and digit decoding. It is empty for every other kind.
 	Source []byte
 }
+
+const maxNumberLength = 200
 
 // SyntaxAvailable distinguishes a loaded reader from an empty Document value.
 func (d *Document) SyntaxAvailable() bool { return d.effectiveMetadataReaderAvailable() == nil }
@@ -932,6 +937,7 @@ func syntaxValue(w *walker, node objectRawNode, depth int) (SyntaxValue, error) 
 			v.Kind, v.Boolean = "boolean", string(node.data) == "true"
 		default:
 			word := string(node.data)
+			v.Long = len(word) > maxNumberLength
 			// Asking ParseInt for a decimal allocates its syntax error, and a
 			// document is mostly decimals and operator words, so the shape is
 			// checked first. looksLikeInteger accepts every token ParseInt base 10

@@ -20,7 +20,9 @@ import (
 //   - a clip can be left out for an object that fits into it (newBackdrop): "inside a clip"
 //   - a clip without an area can paint nothing (finish): "clip without an area"
 //   - the pixels of a box (wholePixels), and a flat box as a line (filledRange): "boxes under a scale"
-//   - numbers above 32 bits are read as others (fits), and far shifts lose precision (place): "large numbers"
+//   - numbers above 32 bits are read as others (fits): "large numbers"
+//   - numbers and names above 255 characters are cut off (fits, plainName): "long numbers and page entries"
+//   - matrices are multiplied in single precision, in the order of transform: "chains of matrices"
 //   - roundingError at the largest page coordinates: "far from the origin"
 //   - the rounding of colours (setFill): "mixed"
 
@@ -70,6 +72,8 @@ type paint struct {
 
 // paintState is the part of the graphics state that decides where and how a path paints.
 type paintState struct {
+	// ctm is the matrix as the renderer has it, in single precision.
+	ctm [6]float32
 	// Nothing paints outside clip. exact means that everything inside it can.
 	clip             rect
 	exact            bool
@@ -82,7 +86,7 @@ type paintState struct {
 }
 
 func initialPaintState() *paintState {
-	return &paintState{clip: everywhere, exact: true, lineWidth: 1, miter: 10, known: true}
+	return &paintState{ctm: [6]float32{1, 0, 0, 1, 0, 0}, clip: everywhere, exact: true, lineWidth: 1, miter: 10, known: true}
 }
 
 // setFill notes a fill colour of DeviceGray or DeviceRGB. Any other one is not known,
@@ -105,6 +109,9 @@ func (s *paintState) setFill(components ...pdf.SyntaxValue) {
 // setParameters applies an ExtGState dictionary. It reports false when that can change
 // what a line covers in a way that is not known.
 func (s *paintState) setParameters(dict pdf.SyntaxValue) bool {
+	if !namesPlain(dict) {
+		return false
+	}
 	for key, value := range dict.Dict {
 		switch key {
 		case "Type", "OP", "op", "OPM", "ca", "CA", "BM", "SMask", "AIS", "SA", "SM", "FL", "RI", "LC", "LJ", "D", "Font":
@@ -182,8 +189,10 @@ func (n *backdropNotes) save(s *paintState, depth int) *paintState {
 }
 
 // fits reports whether the renderer reads the number as it is. It keeps the low 32 bits of
-// a larger whole number, or none of them.
-func fits(number pdf.SyntaxValue) bool { return math.Abs(syntaxNumber(number)) < math.MaxInt32 }
+// a larger whole number, or none of them, and cuts off a number with too many characters.
+func fits(number pdf.SyntaxValue) bool {
+	return !number.Long && math.Abs(syntaxNumber(number)) < math.MaxInt32
+}
 
 // numbers looks at the operands of an operator.
 func (n *backdropNotes) numbers(operands []pdf.SyntaxValue) {
@@ -192,23 +201,53 @@ func (n *backdropNotes) numbers(operands []pdf.SyntaxValue) {
 	}
 }
 
-// place looks at a new matrix. A shift that is far away loses precision, also when a later
-// one moves it back.
-func (n *backdropNotes) place(m matrix) { n.point(m, 0, 0) }
+// transform follows a new matrix in single precision, in the order of the renderer. exact
+// is the product so far. Large and small factors that cancel out make the two differ.
+func (n *backdropNotes) transform(s *paintState, m, exact matrix) {
+	if n.lost {
+		return
+	}
+	var f [6]float32
+	for i := range m {
+		f[i] = float32(m[i])
+	}
+	c := s.ctm
+	// The conversions keep a processor from skipping the rounding of a product.
+	sum := func(a, b, c, d float32) float32 { return float32(a*b) + float32(c*d) }
+	s.ctm = [6]float32{
+		sum(f[0], c[0], f[1], c[2]), sum(f[0], c[1], f[1], c[3]),
+		sum(f[2], c[0], f[3], c[2]), sum(f[2], c[1], f[3], c[3]),
+		sum(f[4], c[0], f[5], c[2]) + c[4], sum(f[4], c[1], f[5], c[3]) + c[5],
+	}
+	// This is for the width of lines. The method point looks at the places.
+	size := max(math.Abs(exact[0]), math.Abs(exact[1]), math.Abs(exact[2]), math.Abs(exact[3]))
+	for i := range 4 {
+		n.lost = n.lost || !(math.Abs(float64(s.ctm[i])-exact[i]) <= size/1000)
+	}
+}
 
-// point moves a point to the page. The backdrop is lost when it is too far away.
-func (n *backdropNotes) point(m matrix, x, y float64) [2]float64 {
+// point moves a point to the page. The backdrop is lost when it is too far away, or when
+// the matrix of the renderer moves it to another place.
+func (n *backdropNotes) point(s *paintState, m matrix, x, y float64) [2]float64 {
 	far := func(v float64) bool { return !(math.Abs(v) <= maxCoordinate) }
 	if far(m[0]*x) || far(m[1]*x) || far(m[2]*y) || far(m[3]*y) || far(m[4]) || far(m[5]) {
 		n.lost = true
 		return [2]float64{}
 	}
 	px, py := matrixPoint(m, x, y)
+	var single matrix
+	for i, v := range s.ctm {
+		single[i] = float64(v)
+	}
+	sx, sy := matrixPoint(single, x, y)
+	if !(math.Hypot(px-sx, py-sy) <= roundingError/4) {
+		n.lost = true
+	}
 	return [2]float64{px, py}
 }
 
 // construct adds a path operator, whose operands are numbers.
-func (n *backdropNotes) construct(operator string, operands []pdf.SyntaxValue, m matrix) {
+func (n *backdropNotes) construct(operator string, operands []pdf.SyntaxValue, s *paintState, m matrix) {
 	if n.lost {
 		return
 	}
@@ -218,7 +257,7 @@ func (n *backdropNotes) construct(operator string, operands []pdf.SyntaxValue, m
 		return
 	}
 	at := func(i int) [2]float64 {
-		return n.point(m, syntaxNumber(operands[i]), syntaxNumber(operands[i+1]))
+		return n.point(s, m, syntaxNumber(operands[i]), syntaxNumber(operands[i+1]))
 	}
 	begin := func(p [2]float64) {
 		o.parts = append(o.parts, rect{left: p[0], top: p[1], right: p[0], bottom: p[1]})
@@ -231,10 +270,10 @@ func (n *backdropNotes) construct(operator string, operands []pdf.SyntaxValue, m
 	switch operator {
 	case "re":
 		x, y, w, h := syntaxNumber(operands[0]), syntaxNumber(operands[1]), syntaxNumber(operands[2]), syntaxNumber(operands[3])
-		begin(n.point(m, x, y))
-		o.edge(n.point(m, x+w, y))
-		o.edge(n.point(m, x+w, y+h))
-		o.edge(n.point(m, x, y+h))
+		begin(n.point(s, m, x, y))
+		o.edge(n.point(s, m, x+w, y))
+		o.edge(n.point(s, m, x+w, y+h))
+		o.edge(n.point(s, m, x, y+h))
 		o.edge(o.start)
 		o.box, o.joined = first && upright(m), o.joined || !upright(m)
 	case "m":
@@ -327,7 +366,7 @@ func (n *backdropNotes) image(s *paintState, m matrix) {
 	if n.lost {
 		return
 	}
-	corners := [4][2]float64{n.point(m, 0, 0), n.point(m, 1, 0), n.point(m, 1, 1), n.point(m, 0, 1)}
+	corners := [4][2]float64{n.point(s, m, 0, 0), n.point(s, m, 1, 0), n.point(s, m, 1, 1), n.point(s, m, 0, 1)}
 	if area, ok := boundingRect(corners); ok {
 		n.add(paint{area: *area, clip: s.clip, margin: paintMargin})
 	}

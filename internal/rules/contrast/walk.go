@@ -402,7 +402,9 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 		if !ok {
 			break
 		}
-		w.marks = w.marks || !marklessOperators[operator] || !namesPlain(operands...)
+		plain := namesPlain(operands...)
+		w.marks = w.marks || !marklessOperators[operator] || !plain
+		w.notes.lost = w.notes.lost || !plain
 		row, known := operatorTable[operator]
 		if !known {
 			if compat > 0 {
@@ -442,10 +444,10 @@ func (w *walker) walk(holder *contentHolder, state textState, depth int, active 
 				return nil, "cm-operands"
 			}
 			state.ctm = matrixMul(m, state.ctm)
-			w.notes.place(state.ctm)
+			w.notes.transform(state.paint, m, state.ctm)
 		case "re", "m", "l", "c", "v", "y", "h":
 			path.add(operator, operands, state.ctm)
-			w.notes.construct(operator, operands, state.ctm)
+			w.notes.construct(operator, operands, state.paint, state.ctm)
 		case "W", "W*":
 			state.seeThrough = state.seeThrough || w.clipsPage(path)
 			clipping = true
@@ -788,7 +790,7 @@ func (w *walker) invoke(holder *contentHolder, state textState, name string, dep
 		}
 		w.notes.numbers(mVal.Array)
 		formState.ctm = matrixMul(composed, state.ctm)
-		w.notes.place(formState.ctm)
+		w.notes.transform(formState.paint, composed, formState.ctm)
 	} else if err != nil {
 		return nil, "form-matrix"
 	}
