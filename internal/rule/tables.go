@@ -69,4 +69,10 @@ var tableRules = []Definition{
 		Description: "Every row covers as many columns as the first row, counting ColSpan and the cells that reach into it from above, and no RowSpan goes beyond the last row. Whether cells overlap within a row is not checked.",
 		Remediation: "Add the missing cells or correct RowSpan and ColSpan so all rows have the same width.",
 	}),
+	quality(Definition{
+		ID:          "table-cells-read-in-order",
+		Title:       "Table cells are read in order",
+		Description: "The cells of a row are read from left to right, and the rows of a table from top to bottom. Reported are a cell whose text stands completely to the left of that of the cell read just before it in the same row, and a row whose text stands completely above that of the row read just before it, in the same column. A cell in the wrong row or place is read under the wrong headers. Not compared: tables with text that is written from right to left or with a WritingMode other than LrTb, in the table or in one around it, the step from a header cell at the right end of a row to the first value, pages shown turned, and cells with text that is turned, vertical, invisible, outside the visible page, hidden or possibly hidden by a clipping path, or at an unknown place.",
+		Remediation: "Put the TD and TH elements into the row that they stand in on the page, in the order of the columns, and the TR elements into the order of the rows. For a cell over several rows, set RowSpan and keep it in the first of them.",
+	}),
 }

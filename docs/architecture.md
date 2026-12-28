@@ -1,6 +1,6 @@
 # Architecture
 
-This is the layout of the code. All 149 rules run natively in it.
+This is the layout of the code. All 151 rules run natively in it.
 
 ```
 cmd/uacheck          command line: arguments, output formats, exit codes
@@ -61,7 +61,8 @@ rule, and it decides. The exceptions:
 
 ## Rules and their checks
 
-All 149 rules run natively. `internal/engine/engine.go` lists the check of each rule, and `text-contrast` runs last because page
+All 151 rules run natively. `internal/engine/engine.go` lists the check of each rule, and `text-contrast` runs last because page
 rendering may take much of the time budget. It renders only pages where the content does not settle the colours behind
-the text: `internal/rules/contrast/backdrop.go` works out where the content is sure to be white or one flat colour. The former `internal/checks` package and its bridge are retired;
+the text: `internal/rules/contrast/backdrop.go` works out where the content is sure to be white or one flat colour.
+The former `internal/checks` package and its bridge are retired;
 [ADR 0009](adr/0009-engine-foundation.md) records why.
