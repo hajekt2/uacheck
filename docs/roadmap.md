@@ -203,7 +203,8 @@ out of order was found in the real files. The findings that were there before v0
 The rules stay silent when the evidence is weak. They miss, for example, two columns that are read in the wrong order,
 cells exchanged between two rows, and blocks that are out of order on a page that is wider than high and before or
 after another page. A block that is read after a later page is reported only when both blocks stand in the column of
-the longest text of their page. So a short heading at the edge or a narrow column can be missed.
+the longest text of their page, more than one block stands there, and no article begins between them. So a short
+heading at the edge or a narrow column can be missed.
 
 **Places.** The defect set has 12 files with the same defect twice. In 8 of them each defect has findings with a
 structure path of its own. In 2, both are reported without separate places: two findings about the document, and one
