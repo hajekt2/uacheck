@@ -427,6 +427,9 @@ func TestBlocksReadFromALaterPage(t *testing.T) {
 		{"after a margin and a note", "", []pdftest.Element{on("P", 0, 0), group("Div", on("H2", 1, 3), on("P", 1, 2)), on("Note", 0, 2), on("P", 0, 1), on("P", 1, 0)}, "pass"},
 		{"box beside the text", "", []pdftest.Element{on("P", 0, 0), on("P", 0, 1), on("P", 1, 0), on("P", 0, 2)}, "pass"},
 		{"caption", "", []pdftest.Element{on("P", 0, 0), on("P", 1, 0), on("Caption", 0, 1), on("P", 1, 1)}, "pass"},
+		{"articles side by side", "", []pdftest.Element{group("Art", on("P", 0, 0), on("P", 1, 0)), group("Art", on("P", 0, 1), on("P", 1, 1))}, "pass"},
+		{"box alone on its page", "", []pdftest.Element{on("P", 0, 0), group("Div", on("P", 1, 1)), on("P", 0, 1)}, "pass"},
+		{"inside one article", "", []pdftest.Element{group("Art", on("P", 1, 0), on("P", 1, 1), on("P", 0, 0), on("P", 0, 1))}, "warn read-after-later-page /Art[1]/P[3]"},
 		{"wide sheet", "/MediaBox [0 0 500 400]", []pdftest.Element{on("P", 0, 0), on("P", 1, 0), on("P", 0, 1), on("P", 1, 1)}, "pass"},
 		{"table over two pages", "", []pdftest.Element{group("Table", group("TR", on("TD", 1, 0), on("TD", 0, 1))), on("P", 1, 1)}, "pass"},
 	} {
