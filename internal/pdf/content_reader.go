@@ -567,7 +567,7 @@ func (c *contentReader) context(page Ref, form *Ref, at *ContentPosition, raw, o
 			c.ctxData[i] = data
 		}
 	}
-	p.l = contentLexer{data: data, charge: c.g.charge, maxRetained: c.limits.Work, accept: func() bool { return c.g.spend(stepsPerValue) }, store: c.takeStore()}
+	p.l = contentLexer{data: data, charge: c.g.charge, maxRetained: c.limits.Work, acceptG: c.g, store: c.takeStore()}
 	for _, stream := range c.f.Contexts[i].Streams {
 		p.l.ends = append(p.l.ends, stream.Start+stream.Length)
 	}

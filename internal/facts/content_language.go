@@ -2027,7 +2027,7 @@ func (sc *streamContext) scan(data []byte) error {
 		if err := sc.r.ctx.Err(); err != nil {
 			return err
 		}
-		op, operands, ok, err := scanner.Next()
+		op, operands, ok, err := scanner.NextFlat()
 		sc.r.stepsLeft -= scanner.Values()
 		if err != nil {
 			if errors.Is(err, pdf.ErrContentBudget) || sc.r.stepsLeft <= 0 {
@@ -2060,11 +2060,11 @@ func (sc *streamContext) scan(data []byte) error {
 			}
 			entries := make(map[string]pdf.SyntaxValue, len(operands)/2)
 			for i := 0; i+1 < len(operands); i += 2 {
-				if operands[i].Kind != "name" {
+				if operands[i].Kind != pdf.KindName {
 					sc.recordUndecided(WhyContentInvalid, WhyContentInvalid, "")
 					return nil
 				}
-				entries[operands[i].Name] = operands[i+1]
+				entries[scanner.Name(operands[i])] = scanner.SyntaxValue(operands[i+1])
 			}
 			img, imgErr := scanner.InlineImageData(entries)
 			if imgErr != nil {
@@ -2097,7 +2097,7 @@ func (sc *streamContext) scan(data []byte) error {
 			sc.recordUndecided(WhyContentInvalid, WhyContentInvalid, "")
 			return nil
 		}
-		if !validOperatorArgs(spec.args, operands, op) {
+		if !validOperatorArgs(spec.args, scanner, operands, op) {
 			sc.recordUndecided(WhyContentInvalid, WhyContentInvalid, "")
 			return nil
 		}
@@ -2135,7 +2135,7 @@ func (sc *streamContext) scan(data []byte) error {
 			}
 			sc.mcStack = append(sc.mcStack, clMCFrame{})
 		case "DP":
-			stop, err := sc.handleDP(operands[0].Name, operands[1])
+			stop, err := sc.handleDP(scanner.Name(operands[0]), scanner, operands[1])
 			if err != nil {
 				return err
 			}
@@ -2147,7 +2147,7 @@ func (sc *streamContext) scan(data []byte) error {
 				sc.recordUndecided(WhyDepthLimit, WhyDepthLimit, "")
 				return nil
 			}
-			stop, err := sc.handleBDC(operands[0].Name, operands[1])
+			stop, err := sc.handleBDC(scanner.Name(operands[0]), scanner, operands[1])
 			if err != nil {
 				return err
 			}
@@ -2174,19 +2174,19 @@ func (sc *streamContext) scan(data []byte) error {
 				sc.mcidStack = sc.mcidStack[:len(sc.mcidStack)-1]
 			}
 		case "Tj", "'":
-			if len(operands[0].Bytes) > 0 {
+			if len(scanner.Bytes(operands[0])) > 0 {
 				sc.judgeTextRuns(1)
 			}
 		case "\"":
-			if len(operands[2].Bytes) > 0 {
+			if len(scanner.Bytes(operands[2])) > 0 {
 				sc.judgeTextRuns(1)
 			}
 		case "TJ":
-			if n := countTJRuns(operands[0].Array); n > 0 {
+			if n := countTJRuns(scanner, scanner.Items(operands[0])); n > 0 {
 				sc.judgeTextRuns(n)
 			}
 		case "Do":
-			if err := sc.handleDo(operands[0].Name); err != nil {
+			if err := sc.handleDo(scanner.Name(operands[0])); err != nil {
 				return err
 			}
 			if sc.summary.undecidedCode != "" {
@@ -2196,8 +2196,8 @@ func (sc *streamContext) scan(data []byte) error {
 	}
 }
 
-func (sc *streamContext) handleBDC(tag string, propOperand pdf.SyntaxValue) (stop bool, err error) {
-	props, why := sc.resolveProperties(propOperand)
+func (sc *streamContext) handleBDC(tag string, scanner *pdf.ContentScanner, propOperand pdf.ContentValue) (stop bool, err error) {
+	props, why := sc.resolvePropertiesFlat(scanner, propOperand)
 	if err := sc.r.src.stopped(); err != nil {
 		return true, err
 	}
@@ -2314,8 +2314,8 @@ func (sc *streamContext) handleBDC(tag string, propOperand pdf.SyntaxValue) (sto
 	return false, nil
 }
 
-func (sc *streamContext) handleDP(tag string, propOperand pdf.SyntaxValue) (stop bool, err error) {
-	props, why := sc.resolveProperties(propOperand)
+func (sc *streamContext) handleDP(tag string, scanner *pdf.ContentScanner, propOperand pdf.ContentValue) (stop bool, err error) {
+	props, why := sc.resolvePropertiesFlat(scanner, propOperand)
 	if err := sc.r.src.stopped(); err != nil {
 		return true, err
 	}
@@ -2386,6 +2386,34 @@ func (sc *streamContext) judgeMarkedLangTag(mcTag string, elem *Element, mcid *i
 			entryName: "Lang",
 		})
 	}
+}
+
+func (sc *streamContext) resolvePropertiesFlat(scanner *pdf.ContentScanner, operand pdf.ContentValue) (propDictFacts, string) {
+	if operand.Kind == pdf.KindDict {
+		items := scanner.Items(operand)
+		if len(items) == 0 {
+			return propDictFacts{
+				ownLang:    LangScope{State: LangAbsent},
+				ownLangTag: langTagInfo{State: TagAbsent},
+				ownAct:     TextEntry{State: TextEntryAbsent},
+				ownAlt:     TextEntry{State: TextEntryAbsent},
+				ownExp:     TextEntry{State: TextEntryAbsent},
+			}, ""
+		}
+		if len(items) == 2 && string(scanner.Bytes(items[0])) == "MCID" && items[1].Kind == pdf.KindInt && items[1].Int() >= 0 {
+			return propDictFacts{
+				ownLang:    LangScope{State: LangAbsent},
+				ownLangTag: langTagInfo{State: TagAbsent},
+				ownAct:     TextEntry{State: TextEntryAbsent},
+				ownAlt:     TextEntry{State: TextEntryAbsent},
+				ownExp:     TextEntry{State: TextEntryAbsent},
+				hasMCID:    true,
+				mcid:       items[1].Int(),
+			}, ""
+		}
+		return sc.r.parsePropDict(value{SyntaxValue: scanner.SyntaxValue(operand)}), ""
+	}
+	return sc.resolveProperties(scanner.SyntaxValue(operand))
 }
 
 func (sc *streamContext) resolveProperties(operand pdf.SyntaxValue) (propDictFacts, string) {
@@ -3659,10 +3687,10 @@ var knownContentOperators = map[string]contentOperatorSpec{
 	"EI": {gfxImage, ""},
 }
 
-func validOperatorArgs(signature string, args []pdf.SyntaxValue, op string) bool {
+func validOperatorArgs(signature string, scanner *pdf.ContentScanner, args []pdf.ContentValue, op string) bool {
 	if signature == "*" {
 		for i, v := range args {
-			if v.Kind != "integer" && v.Kind != "real" && !(v.Kind == "name" && i == len(args)-1 && (op == "SCN" || op == "scn")) {
+			if !v.IsNumber() && !(v.Kind == pdf.KindName && i == len(args)-1 && (op == "SCN" || op == "scn")) {
 				return false
 			}
 		}
@@ -3671,20 +3699,40 @@ func validOperatorArgs(signature string, args []pdf.SyntaxValue, op string) bool
 	if len(signature) != len(args) {
 		return false
 	}
-	for i, s := range signature {
+	for i := 0; i < len(signature); i++ {
 		kind := args[i].Kind
-		if !(s == 'n' && (kind == "integer" || kind == "real") ||
-			s == 'i' && kind == "integer" ||
-			s == 's' && kind == "string" ||
-			s == '/' && kind == "name" ||
-			s == 'a' && kind == "array" ||
-			s == 'p' && (kind == "dictionary" || kind == "name")) {
+		switch signature[i] {
+		case 'n':
+			if kind != pdf.KindInt && kind != pdf.KindReal {
+				return false
+			}
+		case 'i':
+			if kind != pdf.KindInt {
+				return false
+			}
+		case 's':
+			if kind != pdf.KindString {
+				return false
+			}
+		case '/':
+			if kind != pdf.KindName {
+				return false
+			}
+		case 'a':
+			if kind != pdf.KindArray {
+				return false
+			}
+		case 'p':
+			if kind != pdf.KindDict && kind != pdf.KindName {
+				return false
+			}
+		default:
 			return false
 		}
 	}
 	if op == "TJ" || op == "d" {
-		for _, v := range args[0].Array {
-			if v.Kind != "integer" && v.Kind != "real" && !(op == "TJ" && v.Kind == "string") {
+		for _, v := range scanner.Items(args[0]) {
+			if !v.IsNumber() && !(op == "TJ" && v.Kind == pdf.KindString) {
 				return false
 			}
 		}
@@ -3694,14 +3742,14 @@ func validOperatorArgs(signature string, args []pdf.SyntaxValue, op string) bool
 
 // countTJRuns counts distinct non-empty text runs in a TJ array, merging
 // adjacent strings with no intervening numeric adjustment.
-func countTJRuns(items []pdf.SyntaxValue) int {
+func countTJRuns(scanner *pdf.ContentScanner, items []pdf.ContentValue) int {
 	runs := 0
 	inRun := false
 	hasBytes := false
 	for _, v := range items {
-		if v.Kind == "string" {
+		if v.Kind == pdf.KindString {
 			inRun = true
-			if len(v.Bytes) > 0 {
+			if len(scanner.Bytes(v)) > 0 {
 				hasBytes = true
 			}
 			continue

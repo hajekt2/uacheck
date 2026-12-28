@@ -91,14 +91,14 @@ func initialPaintState() *paintState {
 
 // setFill notes a fill colour of DeviceGray or DeviceRGB. Any other one is not known,
 // because only the renderer knows how it converts it.
-func (s *paintState) setFill(components ...pdf.SyntaxValue) {
+func (s *paintState) setFill(components ...pdf.ContentValue) {
 	s.pattern = false
 	s.known = len(components) == 1 || len(components) == 3
 	for i := range s.colour {
 		if !s.known {
 			return
 		}
-		value := clamp01(syntaxNumber(components[i%len(components)])) * channelMax
+		value := clamp01(components[i%len(components)].Number()) * channelMax
 		level := math.Round(value)
 		s.colour[i] = uint8(level)
 		// The renderer rounds in single precision.
@@ -194,6 +194,17 @@ func fits(number pdf.SyntaxValue) bool {
 	return !number.Long && math.Abs(syntaxNumber(number)) < math.MaxInt32
 }
 
+func fitsFlat(number pdf.ContentValue) bool {
+	return !number.Long && math.Abs(number.Number()) < math.MaxInt32
+}
+
+// flatNumbers looks at the flat operands of an operator.
+func (n *backdropNotes) flatNumbers(operands []pdf.ContentValue) {
+	for _, operand := range operands {
+		n.lost = n.lost || operand.IsNumber() && !fitsFlat(operand)
+	}
+}
+
 // numbers looks at the operands of an operator.
 func (n *backdropNotes) numbers(operands []pdf.SyntaxValue) {
 	for _, operand := range operands {
@@ -247,7 +258,7 @@ func (n *backdropNotes) point(s *paintState, m matrix, x, y float64) [2]float64 
 }
 
 // construct adds a path operator, whose operands are numbers.
-func (n *backdropNotes) construct(operator string, operands []pdf.SyntaxValue, s *paintState, m matrix) {
+func (n *backdropNotes) construct(operator string, operands []pdf.ContentValue, s *paintState, m matrix) {
 	if n.lost {
 		return
 	}
@@ -257,7 +268,7 @@ func (n *backdropNotes) construct(operator string, operands []pdf.SyntaxValue, s
 		return
 	}
 	at := func(i int) [2]float64 {
-		return n.point(s, m, syntaxNumber(operands[i]), syntaxNumber(operands[i+1]))
+		return n.point(s, m, operands[i].Number(), operands[i+1].Number())
 	}
 	begin := func(p [2]float64) {
 		o.parts = append(o.parts, rect{left: p[0], top: p[1], right: p[0], bottom: p[1]})
@@ -269,7 +280,7 @@ func (n *backdropNotes) construct(operator string, operands []pdf.SyntaxValue, s
 	}
 	switch operator {
 	case "re":
-		x, y, w, h := syntaxNumber(operands[0]), syntaxNumber(operands[1]), syntaxNumber(operands[2]), syntaxNumber(operands[3])
+		x, y, w, h := operands[0].Number(), operands[1].Number(), operands[2].Number(), operands[3].Number()
 		begin(n.point(s, m, x, y))
 		o.edge(n.point(s, m, x+w, y))
 		o.edge(n.point(s, m, x+w, y+h))

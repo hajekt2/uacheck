@@ -67,6 +67,34 @@ func (r *pageReader) blankPageBitmap(page pdf.SyntaxValue, chain []pdf.SyntaxVal
 	return blankBitmap{width: width, height: height}, width*height <= blankMaxPixels
 }
 
+func flatNamesPlain(scanner *pdf.ContentScanner, values []pdf.ContentValue) bool {
+	for _, value := range values {
+		switch value.Kind {
+		case pdf.KindName:
+			if !plainNameBytes(scanner.Bytes(value)) {
+				return false
+			}
+		case pdf.KindArray, pdf.KindDict:
+			if !flatNamesPlain(scanner, scanner.Items(value)) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func plainNameBytes(name []byte) bool {
+	if len(name) > 255/3 {
+		return false
+	}
+	for _, b := range name {
+		if (b < '0' || b > '9') && (b < 'A' || b > 'Z') && (b < 'a' || b > 'z') && b != '_' && b != '.' && b != '-' && b != ' ' {
+			return false
+		}
+	}
+	return true
+}
+
 func namesPlain(values ...pdf.SyntaxValue) bool {
 	for _, value := range values {
 		if value.Duplicate || value.Kind == "invalid" || value.Kind == "name" && !plainName(value.Name) || !namesPlain(value.Array...) {

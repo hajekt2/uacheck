@@ -58,15 +58,16 @@ func (f *fontReader) graphicsFont(resources contentResources, path, name string,
 }
 
 // text decodes the strings that an operator shows.
-func (f *fontReader) text(font TextFont, op string, args []SyntaxValue) []TextCodes {
+func (f *fontReader) text(font TextFont, op string, store *operandStore, args []ContentValue) []TextCodes {
 	last := args[len(args)-1]
 	switch {
 	case op == "TJ":
-		strings := make([]TextCodes, 0, (len(last.Array)+1)/2) // a number stands between two
-		f.joinTJStrings(last.Array, func(text []byte) { strings = append(strings, f.decode(font, text)) })
+		items := store.Items(last)
+		strings := make([]TextCodes, 0, (len(items)+1)/2) // a number stands between two
+		f.joinTJStrings(store, items, func(text []byte) { strings = append(strings, f.decode(font, text)) })
 		return strings
-	case last.Kind == "string":
-		return []TextCodes{f.decode(font, last.Bytes)}
+	case last.Kind == KindString:
+		return []TextCodes{f.decode(font, store.Bytes(last))}
 	}
 	return []TextCodes{}
 }
@@ -76,24 +77,25 @@ func (f *fontReader) text(font TextFont, op string, args []SyntaxValue) []TextCo
 // such strings show as one, and a multiple-byte code can cross the join. An item that is
 // neither a string nor a number is not allowed there; it is ignored. The text that show
 // gets is only valid during the call.
-func (f *fontReader) joinTJStrings(array []SyntaxValue, show func(text []byte)) {
+func (f *fontReader) joinTJStrings(store *operandStore, array []ContentValue, show func(text []byte)) {
 	var text []byte
 	strings := 0 // in the text
-	for i := range array {
-		switch v := &array[i]; v.Kind {
-		case "string":
+	for _, v := range array {
+		switch v.Kind {
+		case KindString:
+			b := store.Bytes(v)
 			switch strings {
 			case 0:
-				text = v.Bytes
+				text = b
 			case 1:
-				f.joined = append(append(f.joined[:0], text...), v.Bytes...)
+				f.joined = append(append(f.joined[:0], text...), b...)
 				text = f.joined
 			default:
-				f.joined = append(f.joined, v.Bytes...)
+				f.joined = append(f.joined, b...)
 				text = f.joined
 			}
 			strings++
-		case "integer", "real":
+		case KindInt, KindReal:
 			if strings > 0 {
 				show(text)
 			}

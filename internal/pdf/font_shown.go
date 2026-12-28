@@ -253,7 +253,7 @@ func (f *fontReader) replaces(m ContentMark) TextReplacement {
 
 // mark follows the marked-content sequences. PageFonts does not end the content at a
 // mistake in them, but nothing in the same read is certain to be replaced then.
-func (p *contentParser) mark(op string, args []SyntaxValue) {
+func (p *contentParser) mark(op string, args []ContentValue) {
 	f := p.c.fonts
 	if f.notes == nil {
 		return
@@ -266,12 +266,13 @@ func (p *contentParser) mark(op string, args []SyntaxValue) {
 		p.marks = p.marks[:len(p.marks)-1]
 		return
 	}
-	m := ContentMark{Page: f.page, Tag: args[0].Name, Resources: p.resources.value}
+	s := p.l.store
+	m := ContentMark{Page: f.page, Tag: s.Name(args[0]), Resources: p.resources.value}
 	if form := p.c.f.Contexts[p.index].Form; form != nil {
 		m.Stream = *form
 	}
 	if op == "BDC" {
-		m.Properties = args[1]
+		m.Properties = s.SyntaxValue(args[1])
 	}
 	p.marks = append(p.marks, f.replaces(m).Within(p.replacement()))
 }

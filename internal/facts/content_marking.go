@@ -1038,7 +1038,7 @@ func (r *contentMarkingReader) scanStream(
 	withText := map[int]int{}
 
 	for r.stopped() == nil && !r.budgetHit {
-		op, operands, more, err := scanner.Next()
+		op, operands, more, err := scanner.NextFlat()
 		r.steps -= scanner.Values()
 		if err != nil {
 			if errors.Is(err, pdf.ErrContentBudget) || r.steps <= 0 {
@@ -1155,7 +1155,7 @@ func (r *contentMarkingReader) scanStream(
 				r.addGapAll(pageNum, WhyContentInvalid, 0)
 				return
 			}
-			hasBytes, ok := textShowHasBytes(op, operands)
+			hasBytes, ok := textShowHasBytes(op, scanner, operands)
 			if !ok {
 				r.addGapAll(pageNum, WhyContentInvalid, 0)
 				return
@@ -1165,7 +1165,7 @@ func (r *contentMarkingReader) scanStream(
 			}
 
 		case "sh":
-			if len(operands) != 1 || operands[0].Kind != "name" {
+			if len(operands) != 1 || operands[0].Kind != pdf.KindName {
 				r.addGapAll(pageNum, WhyContentInvalid, 0)
 				return
 			}
@@ -1183,21 +1183,21 @@ func (r *contentMarkingReader) scanStream(
 			return
 
 		case "gs":
-			r.choose(pageNum, "ExtGState", res, operands, 0)
+			r.choose(pageNum, "ExtGState", res, scanner, operands, 0)
 		case "Tf":
-			r.choose(pageNum, "Font", res, operands, 0)
+			r.choose(pageNum, "Font", res, scanner, operands, 0)
 		case "SCN", "scn":
-			r.choose(pageNum, "Pattern", res, operands, len(operands)-1)
+			r.choose(pageNum, "Pattern", res, scanner, operands, len(operands)-1)
 
 		case "Do":
-			if len(operands) != 1 || operands[0].Kind != "name" {
+			if len(operands) != 1 || operands[0].Kind != pdf.KindName {
 				r.addGapAll(pageNum, WhyContentInvalid, 0)
 				return
 			}
-			r.invokeXObject(pageNum, pageRef, formRef, formOrd, res, pageRes, operands[0].Name, stack, formDepth)
+			r.invokeXObject(pageNum, pageRef, formRef, formOrd, res, pageRes, scanner.Name(operands[0]), stack, formDepth)
 
 		case "BMC":
-			if len(operands) != 1 || operands[0].Kind != "name" {
+			if len(operands) != 1 || operands[0].Kind != pdf.KindName {
 				r.addGapAll(pageNum, WhyContentInvalid, 0)
 				return
 			}
@@ -1206,7 +1206,7 @@ func (r *contentMarkingReader) scanStream(
 				return
 			}
 			frame := mcFrame{
-				isArtifact: operands[0].Name == "Artifact",
+				isArtifact: string(scanner.Bytes(operands[0])) == "Artifact",
 				inForm:     formRef != nil,
 				assoc:      Absent,
 			}
@@ -1214,7 +1214,7 @@ func (r *contentMarkingReader) scanStream(
 			r.checkMarkedStart(pageNum, formRef, formOrd, *stack)
 
 		case "BDC":
-			if len(operands) != 2 || operands[0].Kind != "name" || (operands[1].Kind != "dictionary" && operands[1].Kind != "name") {
+			if len(operands) != 2 || operands[0].Kind != pdf.KindName || (operands[1].Kind != pdf.KindDict && operands[1].Kind != pdf.KindName) {
 				r.addGapAll(pageNum, WhyContentInvalid, 0)
 				return
 			}
@@ -1222,10 +1222,10 @@ func (r *contentMarkingReader) scanStream(
 				r.addGapAll(pageNum, WhyDepthLimit, 0)
 				return
 			}
-			if operands[1].Kind == "name" {
+			if operands[1].Kind == pdf.KindName {
 				r.out.forms.lookUp(res)
 			}
-			frame := r.makeBDCFrame(holderRef, holderDict, formRef != nil, res, operands[0].Name, operands[1])
+			frame := r.makeBDCFrame(holderRef, holderDict, formRef != nil, res, scanner, operands[0], operands[1])
 			if formRef != nil {
 				r.links.mark(*formRef, &frame)
 				r.out.forms.mark(*formRef, frame, r.looseLeft)
@@ -1265,7 +1265,7 @@ func (r *contentMarkingReader) scanStream(
 	}
 }
 
-func validPathConstruct(op string, operands []pdf.SyntaxValue) bool {
+func validPathConstruct(op string, operands []pdf.ContentValue) bool {
 	need := 0
 	switch op {
 	case "h", "W", "W*":
@@ -1281,39 +1281,39 @@ func validPathConstruct(op string, operands []pdf.SyntaxValue) bool {
 		return false
 	}
 	for _, v := range operands {
-		if v.Kind != "integer" && v.Kind != "real" {
+		if !v.IsNumber() {
 			return false
 		}
 	}
 	return true
 }
 
-func textShowHasBytes(op string, operands []pdf.SyntaxValue) (hasBytes, ok bool) {
+func textShowHasBytes(op string, scanner *pdf.ContentScanner, operands []pdf.ContentValue) (hasBytes, ok bool) {
 	switch op {
 	case "Tj", "'":
-		if len(operands) != 1 || operands[0].Kind != "string" {
+		if len(operands) != 1 || operands[0].Kind != pdf.KindString {
 			return false, false
 		}
-		return len(operands[0].Bytes) > 0, true
+		return len(scanner.Bytes(operands[0])) > 0, true
 	case "\"":
 		if len(operands) != 3 ||
-			(operands[0].Kind != "integer" && operands[0].Kind != "real") ||
-			(operands[1].Kind != "integer" && operands[1].Kind != "real") ||
-			operands[2].Kind != "string" {
+			!operands[0].IsNumber() ||
+			!operands[1].IsNumber() ||
+			operands[2].Kind != pdf.KindString {
 			return false, false
 		}
-		return len(operands[2].Bytes) > 0, true
+		return len(scanner.Bytes(operands[2])) > 0, true
 	case "TJ":
-		if len(operands) != 1 || operands[0].Kind != "array" {
+		if len(operands) != 1 || operands[0].Kind != pdf.KindArray {
 			return false, false
 		}
-		for _, item := range operands[0].Array {
+		for _, item := range scanner.Items(operands[0]) {
 			switch item.Kind {
-			case "string":
-				if len(item.Bytes) > 0 {
+			case pdf.KindString:
+				if len(scanner.Bytes(item)) > 0 {
 					hasBytes = true
 				}
-			case "integer", "real":
+			case pdf.KindInt, pdf.KindReal:
 			default:
 				return false, false
 			}
@@ -1323,19 +1323,20 @@ func textShowHasBytes(op string, operands []pdf.SyntaxValue) (hasBytes, ok bool)
 	return false, false
 }
 
-func (r *contentMarkingReader) scanInlineImageData(scanner *pdf.ContentScanner, operands []pdf.SyntaxValue) (ok, limitHit bool) {
+func (r *contentMarkingReader) scanInlineImageData(scanner *pdf.ContentScanner, operands []pdf.ContentValue) (ok, limitHit bool) {
 	if len(operands)%2 != 0 {
 		return false, false
 	}
 	entries := make(map[string]pdf.SyntaxValue, len(operands)/2)
 	for i := 0; i < len(operands); i += 2 {
-		if operands[i].Kind != "name" {
+		if operands[i].Kind != pdf.KindName {
 			return false, false
 		}
-		if _, dup := entries[operands[i].Name]; dup {
+		k := scanner.Name(operands[i])
+		if _, dup := entries[k]; dup {
 			return false, false
 		}
-		entries[operands[i].Name] = operands[i+1]
+		entries[k] = scanner.SyntaxValue(operands[i+1])
 	}
 	if r.inlineBytes >= maxMarkingInlineBytes {
 		return false, true
@@ -1379,11 +1380,12 @@ func (r *contentMarkingReader) makeBDCFrame(
 	holderDict dict,
 	inForm bool,
 	res cachedResources,
-	tag string,
-	propOperand pdf.SyntaxValue,
+	scanner *pdf.ContentScanner,
+	tagOp pdf.ContentValue,
+	propOperand pdf.ContentValue,
 ) mcFrame {
 	frame := mcFrame{
-		isArtifact: tag == "Artifact",
+		isArtifact: string(scanner.Bytes(tagOp)) == "Artifact",
 		inForm:     inForm,
 		assoc:      Absent,
 	}
@@ -1391,13 +1393,21 @@ func (r *contentMarkingReader) makeBDCFrame(
 	// sequence can be associated with a structure element.
 	if r.rootState == Absent || r.parentTreeState == Absent {
 		if inForm && r.rootState != Absent { // an element can still list it
-			frame.number, frame.numbered, frame.numberWhy = r.markNumber(res, propOperand)
+			frame.number, frame.numbered, frame.numberWhy = r.markNumber(res, scanner.SyntaxValue(propOperand))
 		}
 		return frame
 	}
-	var propDict dict
-	if propOperand.Kind == "dictionary" {
-		propDict = r.newDict(value{SyntaxValue: propOperand})
+	var mcidInt int64
+	if propOperand.Kind == pdf.KindDict {
+		rawMCID, present := scanner.DictEntry(propOperand, "MCID")
+		if !present || rawMCID.Kind == pdf.KindNull {
+			return frame // no MCID -> unassociated
+		}
+		if rawMCID.Kind != pdf.KindInt {
+			frame.assoc, frame.assocWhy = Unknown, WhyWrongType
+			return frame
+		}
+		mcidInt = rawMCID.Int()
 	} else {
 		if res.why != "" {
 			frame.assoc, frame.assocWhy = Unknown, res.why
@@ -1412,27 +1422,26 @@ func (r *contentMarkingReader) makeBDCFrame(
 			frame.assoc, frame.assocWhy = Unknown, WhyPartUnreadable
 			return frame
 		}
-		entryVal, eWhy := r.get(r.newDict(propsVal), propOperand.Name, "dictionary")
+		entryVal, eWhy := r.get(r.newDict(propsVal), scanner.Name(propOperand), "dictionary")
 		if eWhy != "" || entryVal.Kind == "" {
 			frame.assoc, frame.assocWhy = Unknown, cmp.Or(eWhy, WhyPartUnreadable)
 			return frame
 		}
-		propDict = r.newDict(entryVal)
+		mcidVal, mWhy := r.get(r.newDict(entryVal), "MCID", "integer")
+		if mWhy != "" {
+			frame.assoc, frame.assocWhy = Unknown, mWhy
+			return frame
+		}
+		if mcidVal.Kind == "" || mcidVal.Integer == nil {
+			return frame // no MCID -> unassociated
+		}
+		mcidInt = *mcidVal.Integer
 	}
-
-	mcidVal, mWhy := r.get(propDict, "MCID", "integer")
-	if mWhy != "" {
-		frame.assoc, frame.assocWhy = Unknown, mWhy
-		return frame
-	}
-	if mcidVal.Kind == "" || mcidVal.Integer == nil {
-		return frame // no MCID -> unassociated
-	}
-	if *mcidVal.Integer < 0 || int64(int(*mcidVal.Integer)) != *mcidVal.Integer {
+	if mcidInt < 0 || int64(int(mcidInt)) != mcidInt {
 		frame.assoc, frame.assocWhy = Unknown, WhyBadMCID
 		return frame
 	}
-	mcid := int(*mcidVal.Integer)
+	mcid := int(mcidInt)
 	frame.number, frame.numbered = mcid, true
 	if !inForm {
 		frame.mcid = &mcid

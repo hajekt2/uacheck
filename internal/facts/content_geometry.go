@@ -1813,7 +1813,7 @@ func (r *geoReader) scanContext(
 
 scanLoop:
 	for r.stopped() == nil {
-		op, operands, more, err := scanner.Next()
+		op, operands, more, err := scanner.NextFlat()
 		r.steps.Left -= scanner.Values()
 		if err != nil {
 			if errors.Is(err, pdf.ErrContentBudget) {
@@ -1842,18 +1842,18 @@ scanLoop:
 			state = gStack[len(gStack)-1]
 			gStack = gStack[:len(gStack)-1]
 		case "cm":
-			if m, ok := sixNumbers(operands); ok {
+			if m, ok := sixFlatNumbers(operands); ok {
 				state.ctm = geoMatrixMul(m, state.ctm)
 			}
 		case "w":
-			if len(operands) == 1 {
-				if v, ok := syntaxNumber(operands[0]); ok && allFinite(v) && v >= 0 {
+			if len(operands) == 1 && operands[0].IsNumber() {
+				if v := operands[0].Number(); allFinite(v) && v >= 0 {
 					state.lineWidth = v
 				}
 			}
 		case "gs":
-			if len(operands) == 1 && operands[0].Kind == "name" {
-				r.applyExtGState(c, streamKey, operands[0].Name, &state)
+			if len(operands) == 1 && operands[0].Kind == pdf.KindName {
+				r.applyExtGState(c, streamKey, scanner.Name(operands[0]), &state)
 			}
 		case "BT":
 			tm, tlm = geoIdentity(), geoIdentity()
@@ -1861,51 +1861,50 @@ scanLoop:
 		case "ET":
 			laterTextBoxWhy = ""
 		case "Tf":
-			if len(operands) == 2 {
-				if sz, ok := syntaxNumber(operands[1]); ok && allFinite(sz) {
+			if len(operands) == 2 && operands[1].IsNumber() {
+				if sz := operands[1].Number(); allFinite(sz) {
 					state.fontSize = sz
 				}
 			}
 		case "Tc":
-			if len(operands) == 1 {
-				if v, ok := syntaxNumber(operands[0]); ok && allFinite(v) {
+			if len(operands) == 1 && operands[0].IsNumber() {
+				if v := operands[0].Number(); allFinite(v) {
 					state.charSpace = v
 				}
 			}
 		case "Tw":
-			if len(operands) == 1 {
-				if v, ok := syntaxNumber(operands[0]); ok && allFinite(v) {
+			if len(operands) == 1 && operands[0].IsNumber() {
+				if v := operands[0].Number(); allFinite(v) {
 					state.wordSpace = v
 				}
 			}
 		case "Tz":
-			if len(operands) == 1 {
-				if v, ok := syntaxNumber(operands[0]); ok && allFinite(v) {
+			if len(operands) == 1 && operands[0].IsNumber() {
+				if v := operands[0].Number(); allFinite(v) {
 					state.hScale = v
 				}
 			}
 		case "TL":
-			if len(operands) == 1 {
-				if v, ok := syntaxNumber(operands[0]); ok && allFinite(v) {
+			if len(operands) == 1 && operands[0].IsNumber() {
+				if v := operands[0].Number(); allFinite(v) {
 					state.leading = v
 				}
 			}
 		case "Ts":
-			if len(operands) == 1 {
-				if v, ok := syntaxNumber(operands[0]); ok && allFinite(v) {
+			if len(operands) == 1 && operands[0].IsNumber() {
+				if v := operands[0].Number(); allFinite(v) {
 					state.rise = v
 				}
 			}
 		case "Tm":
-			if m, ok := sixNumbers(operands); ok {
+			if m, ok := sixFlatNumbers(operands); ok {
 				tm, tlm = m, m
 				laterTextBoxWhy = ""
 			}
 		case "Td", "TD":
-			if len(operands) == 2 {
-				tx, okX := syntaxNumber(operands[0])
-				ty, okY := syntaxNumber(operands[1])
-				if okX && okY && allFinite(tx, ty) {
+			if len(operands) == 2 && operands[0].IsNumber() && operands[1].IsNumber() {
+				tx, ty := operands[0].Number(), operands[1].Number()
+				if allFinite(tx, ty) {
 					if op == "TD" {
 						state.leading = -ty
 					}
@@ -1963,7 +1962,7 @@ scanLoop:
 				seq.MCIDWhy = WhyBadMCID
 			}
 			if op == "BDC" && len(operands) >= 2 {
-				r.readMarkedProperties(c, streamKey, operands[1], seq)
+				r.readMarkedPropertiesFlat(c, streamKey, scanner, operands[1], seq)
 			}
 			r.pt.resolveOwner(seq)
 			pg.Sequences = append(pg.Sequences, seq)
@@ -2006,11 +2005,15 @@ scanLoop:
 			textIdx++
 
 			if op == "\"" && len(operands) == 3 {
-				if aw, ok := syntaxNumber(operands[0]); ok && allFinite(aw) {
-					state.wordSpace = aw
+				if operands[0].IsNumber() {
+					if aw := operands[0].Number(); allFinite(aw) {
+						state.wordSpace = aw
+					}
 				}
-				if ac, ok := syntaxNumber(operands[1]); ok && allFinite(ac) {
-					state.charSpace = ac
+				if operands[1].IsNumber() {
+					if ac := operands[1].Number(); allFinite(ac) {
+						state.charSpace = ac
+					}
 				}
 			}
 			if op == "'" || op == "\"" {
@@ -2022,7 +2025,7 @@ scanLoop:
 				state.fontSize = *span.Font.Size
 			}
 			shownAt := tm
-			item, newTm, boxWhy := r.processTextShow(pg, streamRef, c, span, op, operands, state, tm, laterTextBoxWhy, itemCounter)
+			item, newTm, boxWhy := r.processTextShow(pg, streamRef, c, span, op, scanner, operands, state, tm, laterTextBoxWhy, itemCounter)
 			tm = newTm
 			if boxWhy != "" && laterTextBoxWhy == "" {
 				laterTextBoxWhy = boxWhy
@@ -2041,21 +2044,21 @@ scanLoop:
 
 		case "m", "l":
 			pathParts++
-			if len(operands) == 2 {
-				if x, okX := syntaxNumber(operands[0]); okX {
-					if y, okY := syntaxNumber(operands[1]); okY && allFinite(x, y) {
-						curPath = append(curPath, [2]float64{x, y})
-					}
+			if len(operands) == 2 && operands[0].IsNumber() && operands[1].IsNumber() {
+				x, y := operands[0].Number(), operands[1].Number()
+				if allFinite(x, y) {
+					curPath = append(curPath, [2]float64{x, y})
 				}
 			}
 		case "c":
 			pathParts++
 			if len(operands) == 6 {
 				for i := 0; i < 6; i += 2 {
-					x, okX := syntaxNumber(operands[i])
-					y, okY := syntaxNumber(operands[i+1])
-					if okX && okY && allFinite(x, y) {
-						curPath = append(curPath, [2]float64{x, y})
+					if operands[i].IsNumber() && operands[i+1].IsNumber() {
+						x, y := operands[i].Number(), operands[i+1].Number()
+						if allFinite(x, y) {
+							curPath = append(curPath, [2]float64{x, y})
+						}
 					}
 				}
 			}
@@ -2063,21 +2066,19 @@ scanLoop:
 			pathParts++
 			if len(operands) == 4 {
 				for i := 0; i < 4; i += 2 {
-					x, okX := syntaxNumber(operands[i])
-					y, okY := syntaxNumber(operands[i+1])
-					if okX && okY && allFinite(x, y) {
-						curPath = append(curPath, [2]float64{x, y})
+					if operands[i].IsNumber() && operands[i+1].IsNumber() {
+						x, y := operands[i].Number(), operands[i+1].Number()
+						if allFinite(x, y) {
+							curPath = append(curPath, [2]float64{x, y})
+						}
 					}
 				}
 			}
 		case "re":
 			pathParts++
-			if len(operands) == 4 {
-				x, ok0 := syntaxNumber(operands[0])
-				y, ok1 := syntaxNumber(operands[1])
-				w, ok2 := syntaxNumber(operands[2])
-				h, ok3 := syntaxNumber(operands[3])
-				if ok0 && ok1 && ok2 && ok3 && allFinite(x, y, w, h) {
+			if len(operands) == 4 && operands[0].IsNumber() && operands[1].IsNumber() && operands[2].IsNumber() && operands[3].IsNumber() {
+				x, y, w, h := operands[0].Number(), operands[1].Number(), operands[2].Number(), operands[3].Number()
+				if allFinite(x, y, w, h) {
 					curPath = append(curPath, [2]float64{x, y}, [2]float64{x + w, y}, [2]float64{x + w, y + h}, [2]float64{x, y + h})
 				}
 			}
@@ -2106,8 +2107,8 @@ scanLoop:
 					Stream: streamRef,
 					Index:  *itemCounter,
 				}
-				if len(operands) == 1 && operands[0].Kind == "name" {
-					if box := r.shadingBox(c, streamKey, operands[0].Name, state.ctm); box != nil {
+				if len(operands) == 1 && operands[0].Kind == pdf.KindName {
+					if box := r.shadingBox(c, streamKey, scanner.Name(operands[0]), state.ctm); box != nil {
 						item.Box = box
 						recordFormBox(box)
 					}
@@ -2123,8 +2124,8 @@ scanLoop:
 			imageIdx++
 			entries := map[string]pdf.SyntaxValue{}
 			for i := 0; i+1 < len(operands); i += 2 {
-				if operands[i].Kind == "name" {
-					entries[operands[i].Name] = operands[i+1]
+				if operands[i].Kind == pdf.KindName {
+					entries[scanner.Name(operands[i])] = scanner.SyntaxValue(operands[i+1])
 				}
 			}
 			if _, err := scanner.InlineImageData(entries); err != nil {
@@ -2139,12 +2140,12 @@ scanLoop:
 				r.appendItem(pg, (*open)[len(*open)-1], item)
 			}
 		case "Do":
-			if len(operands) != 1 || operands[0].Kind != "name" {
+			if len(operands) != 1 || operands[0].Kind != pdf.KindName {
 				pg.ContentWhy = cmp.Or(pg.ContentWhy, WhyPageContentUnread)
 				complete = false
 				break scanLoop
 			}
-			if !r.handleDo(pg, c, streamKey, streamRef, operands[0].Name, state, open, depth, active, itemCounter, recordFormBox) && len(*open) > 0 {
+			if !r.handleDo(pg, c, streamKey, streamRef, scanner.Name(operands[0]), state, open, depth, active, itemCounter, recordFormBox) && len(*open) > 0 {
 				top := (*open)[len(*open)-1]
 				top.ItemsWhy = cmp.Or(top.ItemsWhy, pg.ContentWhy, WhyPageContentUnread)
 			}
@@ -2476,6 +2477,20 @@ func (r *geoReader) shadingBox(c *pdf.ContentContext, streamKey pdf.Ref, name st
 	return &box
 }
 
+func (r *geoReader) readMarkedPropertiesFlat(c *pdf.ContentContext, streamKey pdf.Ref, scanner *pdf.ContentScanner, propOperand pdf.ContentValue, seq *MarkedSequence) {
+	switch propOperand.Kind {
+	case pdf.KindDict:
+		_, hasAlt := scanner.DictEntry(propOperand, "Alt")
+		_, hasAct := scanner.DictEntry(propOperand, "ActualText")
+		if !hasAlt && !hasAct {
+			return
+		}
+		r.readMarkedProperties(c, streamKey, scanner.SyntaxValue(propOperand), seq)
+	case pdf.KindName:
+		r.readMarkedProperties(c, streamKey, scanner.SyntaxValue(propOperand), seq)
+	}
+}
+
 func (r *geoReader) readMarkedProperties(c *pdf.ContentContext, streamKey pdf.Ref, propOperand pdf.SyntaxValue, seq *MarkedSequence) {
 	switch propOperand.Kind {
 	case "dictionary":
@@ -2643,7 +2658,8 @@ func (r *geoReader) processTextShow(
 	c *pdf.ContentContext,
 	span pdf.TextSpan,
 	op string,
-	operands []pdf.SyntaxValue,
+	scanner *pdf.ContentScanner,
+	operands []pdf.ContentValue,
 	state geoGraphicsState,
 	tm geoMatrix,
 	laterBoxWhy string,
@@ -2666,7 +2682,7 @@ func (r *geoReader) processTextShow(
 	}
 	var segments []tjSegment
 	trailingAdjust := 0.0
-	if op == "TJ" && len(operands) == 1 && operands[0].Kind == "array" {
+	if op == "TJ" && len(operands) == 1 && operands[0].Kind == pdf.KindArray {
 		// As the content reader does: adjacent strings merge into one segment; numbers between them adjust Tm.
 		strIdx := 0
 		pending := 0.0
@@ -2683,12 +2699,12 @@ func (r *geoReader) processTextShow(
 			pending = 0
 			inString = false
 		}
-		for _, el := range operands[0].Array {
+		for _, el := range scanner.Items(operands[0]) {
 			switch el.Kind {
-			case "string":
+			case pdf.KindString:
 				inString = true
-			case "integer", "real":
-				adj, _ := syntaxNumber(el)
+			case pdf.KindInt, pdf.KindReal:
+				adj := el.Number()
 				if !allFinite(adj) {
 					adj = 0
 				}
@@ -3601,14 +3617,17 @@ func codeBytesToUint32(b []byte) uint32 {
 	return v
 }
 
-func sixNumbers(operands []pdf.SyntaxValue) (geoMatrix, bool) {
+func sixFlatNumbers(operands []pdf.ContentValue) (geoMatrix, bool) {
 	if len(operands) != 6 {
 		return geoMatrix{}, false
 	}
 	var m geoMatrix
 	for i, op := range operands {
-		n, ok := syntaxNumber(op)
-		if !ok || !allFinite(n) {
+		if !op.IsNumber() {
+			return geoMatrix{}, false
+		}
+		n := op.Number()
+		if !allFinite(n) {
 			return geoMatrix{}, false
 		}
 		m[i] = n

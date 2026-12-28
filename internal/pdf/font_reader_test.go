@@ -36,28 +36,33 @@ func simpleFont() string {
 // TestJoinTJStrings checks that strings with no number between them join, that a number
 // separates them, and that an item of another type does neither.
 func TestJoinTJStrings(t *testing.T) {
-	text := func(s string) SyntaxValue { return SyntaxValue{Kind: "string", Bytes: []byte(s)} }
-	number := func(n int64) SyntaxValue { return SyntaxValue{Kind: "integer", Integer: &n} }
-	other := SyntaxValue{Kind: "name", Name: "X"}
-	joined := func(values []SyntaxValue) string {
+	var store operandStore
+	text := func(s string) ContentValue {
+		off := len(store.bytes)
+		store.bytes = append(store.bytes, s...)
+		return ContentValue{Kind: KindString, bits: packRange(off, len(s))}
+	}
+	number := func(n int64) ContentValue { return ContentValue{Kind: KindInt, bits: uint64(n)} }
+	other := ContentValue{Kind: KindName}
+	joined := func(values []ContentValue) string {
 		out := ""
-		new(fontReader).joinTJStrings(values, func(text []byte) { out += string(text) + "|" })
+		new(fontReader).joinTJStrings(&store, values, func(text []byte) { out += string(text) + "|" })
 		return out
 	}
 	for _, tc := range []struct {
 		name string
-		in   []SyntaxValue
+		in   []ContentValue
 		want string
 	}{
-		{"two strings join", []SyntaxValue{text("A"), text("B")}, "AB|"},
-		{"a number ends the run", []SyntaxValue{text("A"), number(1), text("B")}, "A|B|"},
-		{"three strings join", []SyntaxValue{text("A"), text("B"), text("C"), number(1), text("D"), text("E")}, "ABC|DE|"},
-		{"another class neither starts nor ends a run", []SyntaxValue{text("A"), other, text("B")}, "AB|"},
-		{"another class alone starts no run", []SyntaxValue{other}, ""},
-		{"adjacent numbers deliver no text", []SyntaxValue{number(1), number(2)}, ""},
-		{"an empty string keeps the run", []SyntaxValue{text(""), text("A")}, "A|"},
-		{"a trailing empty string keeps one run", []SyntaxValue{text("A"), text("")}, "A|"},
-		{"a number after a run starts no text", []SyntaxValue{text("A"), number(1)}, "A|"},
+		{"two strings join", []ContentValue{text("A"), text("B")}, "AB|"},
+		{"a number ends the run", []ContentValue{text("A"), number(1), text("B")}, "A|B|"},
+		{"three strings join", []ContentValue{text("A"), text("B"), text("C"), number(1), text("D"), text("E")}, "ABC|DE|"},
+		{"another class neither starts nor ends a run", []ContentValue{text("A"), other, text("B")}, "AB|"},
+		{"another class alone starts no run", []ContentValue{other}, ""},
+		{"adjacent numbers deliver no text", []ContentValue{number(1), number(2)}, ""},
+		{"an empty string keeps the run", []ContentValue{text(""), text("A")}, "A|"},
+		{"a trailing empty string keeps one run", []ContentValue{text("A"), text("")}, "A|"},
+		{"a number after a run starts no text", []ContentValue{text("A"), number(1)}, "A|"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := joined(tc.in); got != tc.want {

@@ -45,12 +45,12 @@ type choices struct {
 
 // choose notes the name that an operator has at a position. What it stands for is read later,
 // apart from the content of pages.
-func (r *contentMarkingReader) choose(page int, kind string, from cachedResources, operands []pdf.SyntaxValue, at int) {
-	if r.rootState == Absent || r.choices == nil || at < 0 || at >= len(operands) || operands[at].Kind != "name" {
+func (r *contentMarkingReader) choose(page int, kind string, from cachedResources, scanner *pdf.ContentScanner, operands []pdf.ContentValue, at int) {
+	if r.rootState == Absent || r.choices == nil || at < 0 || at >= len(operands) || operands[at].Kind != pdf.KindName {
 		return
 	}
 	r.out.forms.lookUp(from)
-	key := choiceKey{from.id, kind, operands[at].Name}
+	key := choiceKey{from.id, kind, scanner.Name(operands[at])}
 	switch {
 	case from.why != "":
 		r.out.forms.gap(page, from.why, 0)
