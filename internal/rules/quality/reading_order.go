@@ -84,7 +84,9 @@ func BlocksReadTopDown(ctx context.Context, doc *facts.Document) (rule.Result, e
 
 // pagesReadInOrder reports where reading goes on with a block on an earlier page. Both blocks have to
 // be running text: in one column with each other, and with the longest block of their page. Margins,
-// boxes and sidebars stand beside it. Tables are passed over: a row that goes on on the next page
+// boxes and sidebars stand beside it. A page with a single block may be nothing but a box, and
+// articles of their own, such as two languages side by side, each run over their pages. Tables are
+// passed over: a row that goes on on the next page
 // leads back for its next cell. So are page headers and footers, and pages that are wider than high:
 // on the sheet of a folded leaflet, the back stands beside the cover.
 func pagesReadInOrder(ctx context.Context, res *rule.Result, geo *facts.ContentGeometry, pages []facts.ReadingPage) error {
@@ -105,14 +107,21 @@ func pagesReadInOrder(ctx context.Context, res *rule.Result, geo *facts.ContentG
 			longest[b.Page] = b
 		}
 	}
-	running := func(b *facts.TextBlock) bool { return oneColumn(b.Box, longest[b.Page].Box) }
+	inColumn := func(b *facts.TextBlock) bool { return oneColumn(b.Box, longest[b.Page].Box) }
+	column := map[int]int{} // blocks in it
+	for _, b := range blocks {
+		if inColumn(b) {
+			column[b.Page]++
+		}
+	}
+	running := func(b *facts.TextBlock) bool { return column[b.Page] > 1 && inColumn(b) }
 	slices.SortFunc(blocks, func(a, b *facts.TextBlock) int { return cmp.Compare(a.Order, b.Order) })
 	for i := 1; i < len(blocks); i++ {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		later, b := blocks[i-1], blocks[i]
-		if b.Page >= later.Page || !running(b) || !running(later) || !oneColumn(b.Box, later.Box) {
+		if b.Page >= later.Page || !running(b) || !running(later) || !oneColumn(b.Box, later.Box) || articleOf(b.Element) != articleOf(later.Element) {
 			continue
 		}
 		res.Counts.Warned++
@@ -124,6 +133,14 @@ func pagesReadInOrder(ctx context.Context, res *rule.Result, geo *facts.ContentG
 		})
 	}
 	return nil
+}
+
+// articleOf returns the innermost article that an element is in, or nil.
+func articleOf(e *facts.Element) *facts.Element {
+	for e != nil && e.Type != "Art" {
+		e = e.Parent
+	}
+	return e
 }
 
 func warnOrder(res *rule.Result, b, next *facts.TextBlock, others int, code, message string) {
