@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/text/encoding/charmap"
+	"golang.org/x/text/unicode/norm"
 
 	"ua1.dev/uacheck/internal/pdf"
 )
@@ -122,8 +123,10 @@ type PaintedItem struct {
 	Box    *Rect
 	BoxWhy string
 
-	Text             string
-	TextWhy          string
+	Text    string
+	TextWhy string
+	// TextDoubtful says that the page may show other letters or digits than Text.
+	TextDoubtful     bool
 	HasReadableNonWS bool
 	HasNonWS         bool
 	// Clipped says that a clipping path hides more than half of a text run, or may do so.
@@ -1553,6 +1556,9 @@ type geoFont struct {
 	// Simple-font encoding fallback when ToUnicode does not supply Unicode.
 	encodingTable *[256]rune
 	encodingName  string
+	// ownCharacters says that the font has characters of its own (the Symbolic flag in ISO 32000-1,
+	// Table 123), so the name of its encoding proves little.
+	ownCharacters bool
 
 	face *FontFace // nil when it is not known, and for a Type 3 font
 }
@@ -2706,6 +2712,7 @@ func (r *geoReader) processTextShow(
 
 	var textBuf strings.Builder
 	var textWhy string
+	doubtful := false
 	var unionBox *Rect
 	boxWhy := laterBoxWhy
 	if fontWhy != "" && boxWhy == "" {
@@ -2750,6 +2757,7 @@ func (r *geoReader) processTextShow(
 				}
 				continue
 			}
+			doubtful = doubtful || font.showsOther(code, s)
 			if s != "" {
 				r.totalText += len(s)
 				textBuf.WriteString(s)
@@ -2828,6 +2836,7 @@ func (r *geoReader) processTextShow(
 		BoxWhy:           boxWhy,
 		Text:             textStr,
 		TextWhy:          textWhy,
+		TextDoubtful:     doubtful,
 		HasReadableNonWS: hasGeoReadableNonWS(textStr),
 		HasNonWS:         hasGeoNonWS(textStr),
 	}
@@ -3221,6 +3230,8 @@ func (r *geoReader) loadSimpleMetrics(f *geoFont, d dict) {
 	if descWhy == "" && desc.Kind == "dictionary" {
 		dd := r.newDict(desc)
 		r.readDescriptorMetrics(f, dd)
+		flags, why := r.get(dd, "Flags", "integer")
+		f.ownCharacters = why == "" && flags.Integer != nil && *flags.Integer&(1<<2) != 0
 	} else {
 		// Unembedded standard-14 Type1 font fallback.
 		if f.subtype == "Type1" {
@@ -3230,6 +3241,7 @@ func (r *geoReader) loadSimpleMetrics(f *geoFont, d dict) {
 					f.descent = m.descent
 					f.nominalWidth = m.nominal
 					f.metricsKnown = true
+					f.ownCharacters = base.Name == "Symbol" || base.Name == "ZapfDingbats"
 				}
 			}
 		}
@@ -3559,6 +3571,26 @@ func decodeCode(font *geoFont, code pdf.TextCode) (string, bool) {
 		return "", false
 	}
 	return "", false
+}
+
+// showsOther reports whether the glyph of a code may be another one than its text says. A composite
+// font names its glyphs nowhere else, and neither does a simple font without an encoding.
+func (f *geoFont) showsOther(code pdf.TextCode, text string) bool {
+	switch {
+	case code.Unicode != nil && text == "": // the map gives no character for a glyph
+		return true
+	case f == nil || f.cid:
+		return false
+	case code.Unicode == nil:
+		return f.ownCharacters && len(code.GlyphName) == 0
+	}
+	code.Unicode = nil
+	name, known := decodeCode(f, code)
+	if !known || name == text || f.ownCharacters && len(code.GlyphName) == 0 && hasGeoNonWS(text) { // the map is all that is known
+		return false
+	}
+	name, text = norm.NFKD.String(name), norm.NFKD.String(text)
+	return name != text && strings.ContainsFunc(name+text, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) })
 }
 
 func codeBytesToUint32(b []byte) uint32 {

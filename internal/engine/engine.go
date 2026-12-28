@@ -189,6 +189,7 @@ var rules = []Rule{
 	{"blocks-read-top-down", quality.BlocksReadTopDown},
 	{"lines-read-top-down", quality.LinesReadTopDown},
 	{"table-cells-read-in-order", quality.TableCellsReadInOrder},
+	{"replacement-text-matches-page", quality.ReplacementTextMatchesPage},
 	{"content-tagged-or-artifact", structure.ContentTaggedOrArtifact},
 	{"tagged-content-not-artifact", structure.TaggedContentNotArtifact},
 	{"artifact-content-not-tagged", structure.ArtifactContentNotTagged},
