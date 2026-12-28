@@ -2038,7 +2038,8 @@ scanLoop:
 					r.appendItem(pg, (*open)[len(*open)-1], *item)
 				}
 			}
-			if mode := span.RenderingMode.Value.Integer; mode == nil || *mode >= 4 {
+			// The mode is not known after a Q without its q.
+			if mode := span.RenderingMode.Value; mode == nil || mode.Integer == nil || *mode.Integer >= 4 {
 				state.clip = Rect{} // the text joins the clipping path (ISO 32000-1, 9.3.6)
 			}
 

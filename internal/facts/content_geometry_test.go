@@ -780,3 +780,17 @@ func TestElementBoxMalformedLayoutBBox(t *testing.T) {
 		}
 	}
 }
+
+// A Q without its q leaves the graphics state unknown. The page counts as damaged, and
+// what follows on it is still read.
+func TestContentGeometryTextAfterUnmatchedRestore(t *testing.T) {
+	page := pdftest.Page{Resources: "/Font << /F 8 0 R >>", Content: "Q BT /F 12 Tf 10 100 Td (Text) Tj ET /P << /MCID 0 >> BDC BT (more) Tj ET EMC"}
+	doc := openGeoDoc(t, pdftest.Document([]pdftest.Page{page}, []pdftest.Element{{Role: "P", Content: []int{0}}}, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"))
+	g, err := doc.ContentGeometry(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(g.Pages) != 1 || g.Pages[0].ContentWhy != WhyPageContentUnread || len(g.Pages[0].Sequences) != 1 {
+		t.Errorf("got %+v", g.Pages)
+	}
+}
