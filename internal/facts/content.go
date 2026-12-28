@@ -359,13 +359,6 @@ func inBatches(pages []pdf.Page, steps *pdf.ContentSteps, read func([]pdf.Page) 
 // readTogether reads the content of pages for several readers. Those that are at the same
 // batch share it, so that it is parsed only once and no content waits for another reader.
 func readTogether(ctx context.Context, doc *pdf.Document, readers ...*pageBatches) error {
-	if doc.FullPageContentCached() {
-		for _, r := range readers {
-			if len(r.pages) > r.size && len(r.pages) == len(doc.Pages) {
-				r.size = len(r.pages)
-			}
-		}
-	}
 	for {
 		var batch []pdf.Page // the one that comes first
 		for _, r := range readers {

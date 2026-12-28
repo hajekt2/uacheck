@@ -165,12 +165,6 @@ type pagesRead struct {
 	captureFull bool
 }
 
-// FullPageContentCached reports whether a full-document pre-link content read is
-// cached and ready to serve PageContent over all pages without re-parsing.
-func (d *Document) FullPageContentCached() bool {
-	return d != nil && d.decoded.getFullPageContent() != nil
-}
-
 func (d *Document) somePages(ctx context.Context, pages []Page, read *pagesRead) (*ContentFacts, error) {
 	if err := d.effectiveMetadataReaderAvailable(); err != nil {
 		return nil, err
@@ -400,6 +394,9 @@ func (d *Document) contentSyntax(ctx context.Context, structure *StructureFacts,
 	return c.f, nil
 }
 
+// linkCachedPageContent answers a read of all pages from a kept one. It charges the steps,
+// nodes and bytes of that read. It returns false when they do not fit, or when a limit ends
+// the linking, and the caller then reads the pages itself.
 func (d *Document) linkCachedPageContent(ctx context.Context, structure *StructureFacts, limits ContentLimits, base *cachedPageContent, callerSteps *ContentSteps, keepData bool) (*ContentFacts, bool) {
 	steps := callerSteps
 	var savedLeft int

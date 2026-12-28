@@ -23,9 +23,11 @@ type decodedStreams struct {
 	objectSources   map[int]ObjectSource
 }
 
-// cachedPageContent holds the pre-link result of a full-document contentSyntax read
-// so ContentSyntaxWithoutTrace and PageContent can reuse each other's parsed pages
-// and fonts without re-parsing content streams.
+// cachedPageContent keeps one complete read of all pages under the default limits, so that
+// ContentSyntaxWithoutTrace and PageContent do not both parse them. The counts say what the
+// read cost. They, diags, complete and parsed are from before the content was linked to the
+// structure tree, which differs between the two. Only a read of all pages may use it: a read
+// of a part has limits of its own.
 type cachedPageContent struct {
 	contexts        []ContentContext
 	data            [][]byte

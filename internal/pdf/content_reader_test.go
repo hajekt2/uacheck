@@ -672,3 +672,33 @@ func TestColdContentReadHasOneTimeBudget(t *testing.T) {
 		})
 	}
 }
+
+// The short way for << /MCID N >> gives the same span for the same cost as the long one.
+func TestInlineMCIDCostsTheSame(t *testing.T) {
+	doc, err := Read(t.Context(), pdftest.Serialize(contentObjects("")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	absent := GraphSlot{State: "absent"}
+	span := func(read func(*contentReader, *MarkedSpan) bool) (MarkedSpan, [3]int) {
+		steps := ContentSteps{Left: 1000}
+		g := &graphReader{w: *doc.reader, facts: &StructureFacts{Complete: true}}
+		g.w.ctx, g.w.nodes, g.w.work = t.Context(), 0, &contentWork{steps: &steps}
+		m := MarkedSpan{Properties: absent, MCIDSource: absent, ArtifactType: absent, ArtifactSubtype: absent}
+		if !read(&contentReader{g: g}, &m) || g.err != nil {
+			t.Fatal("not read", g.err)
+		}
+		return m, [3]int{steps.Left, g.w.nodes, int(g.copiedBytes)}
+	}
+	n := int64(7)
+	short, shortCost := span(func(c *contentReader, m *MarkedSpan) bool { return c.fastInlineMCID(m, n) })
+	long, longCost := span(func(c *contentReader, m *MarkedSpan) bool {
+		dict := SyntaxValue{Kind: "dictionary", Dict: map[string]SyntaxValue{"MCID": {Kind: "integer", Integer: &n}}}
+		slot, properties := c.g.slot(dict, "content/properties", "dictionary", 0, true)
+		m.Properties = slot
+		return c.readProperties(m, properties)
+	})
+	if !reflect.DeepEqual(short, long) || shortCost != longCost {
+		t.Errorf("short %+v for %v, long %+v for %v", short, shortCost, long, longCost)
+	}
+}

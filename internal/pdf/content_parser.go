@@ -336,21 +336,10 @@ func (p *contentParser) operator(op string, args []ContentValue, start int) bool
 				p.failSlot(m.Properties, "marked_properties_invalid", start)
 				return false
 			}
-			value := p.c.g.value(properties, 0)
-			m.Properties.Value = &value
-			m.MCIDSource = p.c.g.field(properties, "MCID", "content/properties", "integer", 0)
-			// Null dictionary entries behave as absent (ISO 32000-1 7.3.9).
-			// Keep MCIDSource unchanged so the snapshot retains the source state.
-			if m.MCIDSource.State != "absent" && m.MCIDSource.State != "null" {
-				mcid := integerSlot(m.MCIDSource)
-				if mcid == nil || *mcid < 0 {
-					p.failSlot(m.MCIDSource, "mcid_invalid", start)
-					return false
-				}
-				m.MCID = copyPointer(mcid)
+			if !p.c.readProperties(&m, properties) {
+				p.failSlot(m.MCIDSource, "mcid_invalid", start)
+				return false
 			}
-			m.ArtifactType = p.c.g.field(properties, "Type", "content/properties", "name", 0)
-			m.ArtifactSubtype = p.c.g.field(properties, "Subtype", "content/properties", "name", 0)
 		}
 		ctx := &p.c.f.Contexts[p.index]
 		p.stack, p.marked = append(p.stack, len(ctx.Marked)), nil
@@ -438,12 +427,32 @@ func (p *contentParser) operator(op string, args []ContentValue, start int) bool
 	return true
 }
 
+// readProperties fills in a span from its property list. It returns false when the MCID is invalid.
+func (c *contentReader) readProperties(m *MarkedSpan, properties SyntaxValue) bool {
+	value := c.g.value(properties, 0)
+	m.Properties.Value = &value
+	m.MCIDSource = c.g.field(properties, "MCID", "content/properties", "integer", 0)
+	// Null dictionary entries behave as absent (ISO 32000-1 7.3.9).
+	// Keep MCIDSource unchanged so the snapshot retains the source state.
+	if m.MCIDSource.State != "absent" && m.MCIDSource.State != "null" {
+		mcid := integerSlot(m.MCIDSource)
+		if mcid == nil || *mcid < 0 {
+			return false
+		}
+		m.MCID = copyPointer(mcid)
+	}
+	m.ArtifactType = c.g.field(properties, "Type", "content/properties", "name", 0)
+	m.ArtifactSubtype = c.g.field(properties, "Subtype", "content/properties", "name", 0)
+	return true
+}
+
 var mcidKeyBytes = []byte("MCID")
 
 const mcidSlabBlock = 256
 
-// fastInlineMCID populates a BDC span for the common single-entry << /MCID N >>
-// inline dictionary with exact node, step, and byte accounting and slab storage.
+// fastInlineMCID fills in the span of a BDC with the usual << /MCID N >>. It charges what
+// graphReader.slot and readProperties charge for it: four nodes, steps and bytes. It returns
+// false, and charges nothing, when they are not left.
 func (c *contentReader) fastInlineMCID(m *MarkedSpan, n int64) bool {
 	g := c.g
 	if g.err != nil || g.w.ctx.Err() != nil || g.w.limits.Depth < 1 || g.w.nodes+4 > g.w.limits.Nodes || 4 > g.w.limits.Bytes-g.copiedBytes {
