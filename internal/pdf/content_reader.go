@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 )
 
@@ -24,6 +25,10 @@ type contentReader struct {
 	// lets that budget reach the documents whose untraced facts are complete.
 	traceOperands bool
 	keepData      bool
+	captureData   bool
+	ctxData       [][]byte
+	ctxDataBytes  int
+	ctxDataLost   bool
 	fontsOnly     bool
 	glyphs        map[glyphUse]bool // of the current page or stream
 	named, forms  int               // resources that were looked up by name, and forms painted
@@ -150,10 +155,17 @@ func (d *Document) PageFonts(ctx context.Context, pages []Page, streams map[Ref]
 
 // pagesRead is what PageContent and PageFonts ask for.
 type pagesRead struct {
-	steps     *ContentSteps
-	streams   map[Ref][]Ref
-	fontsOnly bool
-	notes     *TextNotes
+	steps       *ContentSteps
+	streams     map[Ref][]Ref
+	fontsOnly   bool
+	notes       *TextNotes
+	captureFull bool
+}
+
+// FullPageContentCached reports whether a full-document pre-link content read is
+// cached and ready to serve PageContent over all pages without re-parsing.
+func (d *Document) FullPageContentCached() bool {
+	return d != nil && d.decoded.getFullPageContent() != nil
 }
 
 func (d *Document) somePages(ctx context.Context, pages []Page, read *pagesRead) (*ContentFacts, error) {
@@ -162,6 +174,9 @@ func (d *Document) somePages(ctx context.Context, pages []Page, read *pagesRead)
 	}
 	part := *d // shares the caches
 	part.Pages = pages
+	if !read.fontsOnly && read.streams == nil && len(pages) == len(d.Pages) && slices.Equal(pages, d.Pages) {
+		read.captureFull = true
+	}
 	limits := ContentLimits{Depth: d.reader.limits.Depth, Events: d.reader.limits.Nodes, Work: d.reader.limits.Nodes, Bytes: d.reader.limits.Bytes}
 	return part.contentSyntax(ctx, &StructureFacts{}, limits, contentTraceOff, read)
 }
@@ -236,15 +251,38 @@ func (d *Document) contentSyntax(ctx context.Context, structure *StructureFacts,
 			return nil, err
 		}
 	}
+	defaultLimits := ContentLimits{Depth: d.reader.limits.Depth, Events: d.reader.limits.Nodes, Work: d.reader.limits.Nodes, Bytes: d.reader.limits.Bytes}
+	if trace == contentTraceOff && limits == defaultLimits {
+		if base := d.decoded.getFullPageContent(); base != nil {
+			if read == nil {
+				if reused, ok := d.linkCachedPageContent(ctx, structure, limits, base, nil, false); ok {
+					if err := ctx.Err(); err != nil {
+						return nil, err
+					}
+					return reused, nil
+				}
+			} else if read.captureFull && len(read.steps.refused) == 0 && read.steps.Left >= base.stepsUsed+base.finishSteps {
+				if reused, ok := d.linkCachedPageContent(ctx, structure, limits, base, read.steps, true); ok {
+					if err := ctx.Err(); err != nil {
+						return nil, err
+					}
+					return reused, nil
+				}
+			}
+		}
+	}
 	keepData := read != nil && !read.fontsOnly
+	captureFull := (read == nil || read.captureFull) && trace == contentTraceOff && limits == defaultLimits
 	if read == nil {
 		read = &pagesRead{steps: &ContentSteps{Left: defaultContentSteps}}
 	}
+	beforeSteps := read.steps.Left
+	beforeRefused := len(read.steps.refused)
 	work := &contentWork{steps: read.steps}
 	g := &graphReader{w: *d.reader, cache: map[Ref]SyntaxValue{}, identities: map[Ref]bool{}, sources: map[int]ObjectSource{}, facts: &StructureFacts{Complete: true}}
 	g.w.ctx, g.w.nodes, g.w.work = ctx, 0, work
 	g.w.limits.Depth, g.w.limits.Nodes = limits.Depth, limits.Work
-	c := &contentReader{g: g, limits: limits, trace: trace != contentTraceOff, traceOperands: trace == contentTraceFull, keepData: keepData, fontsOnly: read.fontsOnly, f: &ContentFacts{Complete: true, Parsed: true, Contexts: []ContentContext{}, Links: []ContentLink{}, Diagnostics: []ContentDiagnostic{}}}
+	c := &contentReader{g: g, limits: limits, trace: trace != contentTraceOff, traceOperands: trace == contentTraceFull, keepData: keepData, captureData: captureFull, fontsOnly: read.fontsOnly, f: &ContentFacts{Complete: true, Parsed: true, Contexts: []ContentContext{}, Links: []ContentLink{}, Diagnostics: []ContentDiagnostic{}}}
 	if c.trace {
 		c.f.Schema = "content-2"
 	}
@@ -319,15 +357,98 @@ func (d *Document) contentSyntax(ctx context.Context, structure *StructureFacts,
 		complete := c.f.Complete && c.f.Parsed
 		c.f.OperatorsComplete = &complete
 	}
+	var snapshot *cachedPageContent
+	if captureFull && !c.ctxDataLost &&
+		g.err == nil && fg.err == nil && work.stopped == nil && beforeRefused == 0 && len(read.steps.refused) == 0 {
+		stepsUsed := beforeSteps - read.steps.Left
+		if stepsUsed <= defaultContentSteps {
+			snapshot = &cachedPageContent{
+				diags:     slices.Clone(c.f.Diagnostics),
+				complete:  c.f.Complete,
+				parsed:    c.f.Parsed,
+				gNodes:    g.w.nodes,
+				events:    c.events,
+				stepsUsed: stepsUsed,
+				diagBytes: work.diagnostics,
+				workBytes: work.bytes,
+			}
+		}
+	}
 	c.link(structure)
+	afterLinkSteps := read.steps.Left
+	afterLinkDiagBytes := work.diagnostics
 	c.fonts.finish(c.f, d.Pages)
+	finishSteps := afterLinkSteps - read.steps.Left
+	finishDiagBytes := work.diagnostics - afterLinkDiagBytes
 	if work.stopped != nil {
 		c.f.Stopped, c.f.Parsed, c.f.Complete, c.f.Fonts.Complete = true, false, false, false
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if snapshot != nil && g.err == nil && fg.err == nil && work.stopped == nil && len(read.steps.refused) == 0 && snapshot.stepsUsed+finishSteps <= defaultContentSteps {
+		snapshot.finishSteps = finishSteps
+		snapshot.finishDiagBytes = finishDiagBytes
+		snapshot.contexts = slices.Clone(c.f.Contexts)
+		snapshot.data = c.ctxData
+		snapshot.fonts = c.f.Fonts
+		d.decoded.setFullPageContent(snapshot)
+	}
 	return c.f, nil
+}
+
+func (d *Document) linkCachedPageContent(ctx context.Context, structure *StructureFacts, limits ContentLimits, base *cachedPageContent, callerSteps *ContentSteps, keepData bool) (*ContentFacts, bool) {
+	steps := callerSteps
+	var savedLeft int
+	if steps == nil {
+		steps = &ContentSteps{Left: defaultContentSteps - base.stepsUsed}
+	} else {
+		savedLeft = steps.Left
+		steps.Left -= base.stepsUsed
+	}
+	work := &contentWork{
+		steps:       steps,
+		diagnostics: base.diagBytes,
+		bytes:       base.workBytes,
+	}
+	g := &graphReader{w: *d.reader, facts: &StructureFacts{Complete: true}}
+	g.w.ctx, g.w.nodes, g.w.work = ctx, base.gNodes, work
+	g.w.limits.Depth, g.w.limits.Nodes = limits.Depth, limits.Work
+	contexts := slices.Clone(base.contexts)
+	for i := range contexts {
+		if keepData && i < len(base.data) {
+			contexts[i].Data = base.data[i]
+		} else {
+			contexts[i].Data = nil
+		}
+	}
+	c := &contentReader{
+		g:      g,
+		limits: limits,
+		events: base.events,
+		f: &ContentFacts{
+			Complete:    base.complete,
+			Parsed:      base.parsed,
+			Contexts:    contexts,
+			Links:       []ContentLink{},
+			Diagnostics: slices.Clone(base.diags),
+			Fonts:       base.fonts,
+		},
+	}
+	c.link(structure)
+	if base.finishSteps > 0 {
+		_ = g.w.spend(base.finishSteps)
+	}
+	if work.diagnostics += base.finishDiagBytes; work.diagnostics > maxDiagnosticBytes && work.stopped == nil {
+		work.stopped = limitError("diagnostics limit exceeded")
+	}
+	if g.err != nil || work.stopped != nil {
+		if callerSteps != nil {
+			callerSteps.Left = savedLeft
+		}
+		return nil, false
+	}
+	return c.f, true
 }
 
 func (c *contentReader) diag(code, path string, pos *ContentPosition) {
@@ -406,6 +527,9 @@ func (c *contentReader) context(page Ref, form *Ref, at *ContentPosition, raw, o
 	parentKey := c.g.field(owner, "StructParents", path, "integer", 0)
 	i := len(c.f.Contexts)
 	c.f.Contexts = append(c.f.Contexts, ContentContext{Path: path, Page: page, Form: copyPointer(form), InvokedAt: copyPointer(at), StructParents: parentKey, Resources: resources.slot, PageResources: form != nil && resources.ofPage, Complete: true, Streams: []ContentStream{}, Marked: []MarkedSpan{}, Text: []TextSpan{}})
+	if c.captureData && !c.ctxDataLost {
+		c.ctxData = append(c.ctxData, nil)
+	}
 	if c.trace {
 		c.f.Contexts[i].Operators = &OperatorTrace{Complete: true, Operators: []ContentOperator{}}
 	}
@@ -434,6 +558,14 @@ func (c *contentReader) context(page Ref, form *Ref, at *ContentPosition, raw, o
 	p := contentParser{c: c, index: i, resources: resources, pageResources: pageResources, depth: depth, active: active, font: font, renderingMode: mode, outer: c.fonts.outer}
 	if c.keepData {
 		c.f.Contexts[i].Data = data
+	}
+	if c.captureData && !c.ctxDataLost {
+		if len(data) > maxKeptStreams-c.ctxDataBytes {
+			c.ctxData, c.ctxDataLost = nil, true
+		} else {
+			c.ctxDataBytes += len(data)
+			c.ctxData[i] = data
+		}
 	}
 	p.l = contentLexer{data: data, charge: c.g.charge, maxRetained: c.limits.Work, accept: func() bool { return c.g.spend(stepsPerValue) }, store: c.takeStore()}
 	for _, stream := range c.f.Contexts[i].Streams {
@@ -487,7 +619,11 @@ func (c *contentReader) appendStream(i int, raw SyntaxValue, path string, data *
 	c.bytes += int64(len(b))
 	c.g.spend(len(b) / contentBytesPerStep)
 	c.f.Contexts[i].Streams[len(c.f.Contexts[i].Streams)-1].Length = len(b)
-	*data = append(*data, b...)
+	if len(*data) == 0 && len(b) > 0 {
+		*data = b[:len(b):len(b)]
+	} else {
+		*data = append(*data, b...)
+	}
 	return true
 }
 

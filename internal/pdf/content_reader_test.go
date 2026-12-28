@@ -524,6 +524,71 @@ func TestContentReadsKeepTheirOwnEventBudget(t *testing.T) {
 	}
 }
 
+// PageContent over all pages matches ContentSyntaxWithoutTrace identically after linking,
+// and VerifyNoRepair invalidates the cached pre-link snapshot.
+func TestPageContentReusedByContentSyntaxWithoutTrace(t *testing.T) {
+	data := pdftest.Serialize(contentObjects("/P /P0 BDC BT (a) Tj ET EMC /Fm Do"))
+	cold, err := Read(t.Context(), data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := cold.ContentSyntaxWithoutTrace(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	warm, err := Read(t.Context(), data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	steps := ContentSteps{Left: defaultContentSteps}
+	if _, err := warm.PageContent(t.Context(), warm.Pages, &steps); err != nil {
+		t.Fatal(err)
+	}
+	if warm.decoded.getFullPageContent() == nil {
+		t.Fatal("expected full-document PageContent snapshot to be cached")
+	}
+	got, err := warm.ContentSyntaxWithoutTrace(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("reused ContentSyntaxWithoutTrace differs from cold read")
+	}
+	if err := warm.VerifyNoRepair(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if warm.decoded.getFullPageContent() != nil {
+		t.Fatal("VerifyNoRepair did not clear cached PageContent snapshot")
+	}
+
+	// Reverse direction: ContentSyntaxWithoutTrace first, then PageContent.
+	coldPage, err := Read(t.Context(), data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantSteps := ContentSteps{Left: defaultContentSteps}
+	wantPage, err := coldPage.PageContent(t.Context(), coldPage.Pages, &wantSteps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	warmPage, err := Read(t.Context(), data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := warmPage.ContentSyntaxWithoutTrace(t.Context(), nil); err != nil {
+		t.Fatal(err)
+	}
+	gotSteps := ContentSteps{Left: defaultContentSteps}
+	gotPage, err := warmPage.PageContent(t.Context(), warmPage.Pages, &gotSteps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotSteps.Left != wantSteps.Left || !reflect.DeepEqual(gotPage, wantPage) {
+		t.Fatalf("reused PageContent differs from cold read: left %d vs %d", gotSteps.Left, wantSteps.Left)
+	}
+}
+
 // VerifyNoRepair replaces the parser graph. Later reads must come from the new
 // graph, so whatever the first graph produced cannot reach them.
 func TestNoRepairParseReadsContentAgain(t *testing.T) {

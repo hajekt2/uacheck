@@ -16,9 +16,29 @@ const (
 // decodedStreams has the streams of a document that were decoded first. The readers of
 // the texts, the fonts, the marks and the languages all need the content of the pages.
 type decodedStreams struct {
-	mu     sync.Mutex
-	values map[Ref]decodedStream
-	bytes  int
+	mu              sync.Mutex
+	values          map[Ref]decodedStream
+	bytes           int
+	fullPageContent *cachedPageContent
+}
+
+// cachedPageContent holds the pre-link result of a full-document contentSyntax read
+// so ContentSyntaxWithoutTrace and PageContent can reuse each other's parsed pages
+// and fonts without re-parsing content streams.
+type cachedPageContent struct {
+	contexts        []ContentContext
+	data            [][]byte
+	fonts           *FontFacts
+	diags           []ContentDiagnostic
+	complete        bool
+	parsed          bool
+	gNodes          int
+	events          int
+	stepsUsed       int
+	finishSteps     int
+	diagBytes       int
+	finishDiagBytes int
+	workBytes       int
 }
 
 type decodedStream struct {
@@ -66,6 +86,24 @@ func (w *walker) keep(ref Ref, sd *types.StreamDict, data []byte, cost readCost)
 	d.values[ref] = decodedStream{data: data[:len(data):len(data)], size: int64(max(len(data), len(sd.Raw))), limit: w.limits.Bytes, cost: cost}
 }
 
+func (d *decodedStreams) getFullPageContent() *cachedPageContent {
+	if d == nil {
+		return nil
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.fullPageContent
+}
+
+func (d *decodedStreams) setFullPageContent(c *cachedPageContent) {
+	if d == nil {
+		return
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.fullPageContent = c
+}
+
 // forget drops all kept streams.
 func (d *decodedStreams) forget() {
 	if d == nil {
@@ -75,4 +113,5 @@ func (d *decodedStreams) forget() {
 	defer d.mu.Unlock()
 	clear(d.values)
 	d.bytes = 0
+	d.fullPageContent = nil
 }
