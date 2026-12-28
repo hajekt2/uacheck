@@ -34,6 +34,9 @@ type contentReader struct {
 	named, forms  int               // resources that were looked up by name, and forms painted
 	stores        []*operandStore   // that no content uses now; a form is read within another
 	spans         []TextSpan        // of the contents that are being read, the inner ones last
+	mcidInts      []int64           // slabs for inline << /MCID N >> marked-content spans
+	mcidValues    []GraphValue
+	mcidEntries   []GraphEntry
 }
 
 func (c *contentReader) takeStore() *operandStore {

@@ -2,7 +2,13 @@ package pdf
 
 import (
 	"fmt"
+	"slices"
 	"sort"
+)
+
+var (
+	emptyTextCodes      = []TextCode{}
+	emptyTextCodesSlice = []TextCodes{}
 )
 
 func fontNumber(v SyntaxValue) float64 {
@@ -63,13 +69,67 @@ func (f *fontReader) text(font TextFont, op string, store *operandStore, args []
 	switch {
 	case op == "TJ":
 		items := store.Items(last)
-		strings := make([]TextCodes, 0, (len(items)+1)/2) // a number stands between two
-		f.joinTJStrings(store, items, func(text []byte) { strings = append(strings, f.decode(font, text)) })
-		return strings
+		f.tjTmp = f.tjTmp[:0]
+		f.joinTJStrings(store, items, func(text []byte) { f.tjTmp = append(f.tjTmp, f.decode(font, text)) })
+		return f.allocTextCodes(f.tjTmp)
 	case last.Kind == KindString:
-		return []TextCodes{f.decode(font, store.Bytes(last))}
+		tc := f.decode(font, store.Bytes(last))
+		if len(f.textCodesBuf) == cap(f.textCodesBuf) {
+			f.textCodesBuf = make([]TextCodes, 0, textCodesBlock)
+		}
+		i := len(f.textCodesBuf)
+		f.textCodesBuf = append(f.textCodesBuf, tc)
+		return f.textCodesBuf[i : i+1 : i+1]
 	}
-	return []TextCodes{}
+	return emptyTextCodesSlice
+}
+
+func (f *fontReader) allocTextCodes(src []TextCodes) []TextCodes {
+	n := len(src)
+	if n == 0 {
+		return emptyTextCodesSlice
+	}
+	if n > textCodesBlock/2 {
+		return slices.Clone(src)
+	}
+	if cap(f.textCodesBuf)-len(f.textCodesBuf) < n {
+		f.textCodesBuf = make([]TextCodes, 0, textCodesBlock)
+	}
+	start := len(f.textCodesBuf)
+	f.textCodesBuf = append(f.textCodesBuf, src...)
+	return f.textCodesBuf[start : start+n : start+n]
+}
+
+func (f *fontReader) allocCodeBytes(data []byte) []byte {
+	n := len(data)
+	if n == 0 {
+		return nil
+	}
+	if n > codeByteBlock/2 {
+		return append([]byte(nil), data...)
+	}
+	if cap(f.codeBytes)-len(f.codeBytes) < n {
+		f.codeBytes = make([]byte, 0, codeByteBlock)
+	}
+	start := len(f.codeBytes)
+	f.codeBytes = append(f.codeBytes, data...)
+	return f.codeBytes[start : start+n : start+n]
+}
+
+func (f *fontReader) allocCodes(src []TextCode) []TextCode {
+	n := len(src)
+	if n == 0 {
+		return emptyTextCodes
+	}
+	if n > codeSliceBlock/2 {
+		return slices.Clone(src)
+	}
+	if cap(f.codeBuf)-len(f.codeBuf) < n {
+		f.codeBuf = make([]TextCode, 0, codeSliceBlock)
+	}
+	start := len(f.codeBuf)
+	f.codeBuf = append(f.codeBuf, src...)
+	return f.codeBuf[start : start+n : start+n]
 }
 
 // joinTJStrings joins the strings of a TJ array that no number separates. TJ shows each
@@ -113,7 +173,7 @@ func (f *fontReader) joinTJStrings(store *operandStore, array []ContentValue, sh
 const maxTextCodes = 1 << 24
 
 func (f *fontReader) decode(font TextFont, data []byte) TextCodes {
-	r := TextCodes{ByteLength: len(data), Codes: []TextCode{}, Complete: true}
+	r := TextCodes{ByteLength: len(data), Codes: emptyTextCodes, Complete: true}
 	if len(data) == 0 || f.programsOnly {
 		if len(data) > 0 {
 			f.note(font, data)
@@ -128,11 +188,8 @@ func (f *fontReader) decode(font TextFont, data []byte) TextCodes {
 	d := &f.decoders[index]
 	composite := d.subtype == "Type0"
 	// The codes share one copy of the string, which each pays for as if it had its own.
-	most := len(data)
-	if composite {
-		most = (most + 1) / 2
-	}
 	var own []byte
+	f.decodeTmp = f.decodeTmp[:0]
 	for offset := 0; offset < len(data); {
 		if f.codes >= maxTextCodes || !f.g.charge(0) {
 			r.Complete, r.Reason = false, "font_code_limit"
@@ -156,12 +213,14 @@ func (f *fontReader) decode(font TextFont, data []byte) TextCodes {
 		value := TextCode{Offset: offset, Mapping: "none"}
 		if f.g.claimBytes(code.width) {
 			if own == nil {
-				own, r.Codes = append(own, data...), make([]TextCode, 0, min(most, codesAtOnce))
+				own = f.allocCodeBytes(data)
 			}
 			value.Bytes = own[offset : offset+code.width : offset+code.width]
 		}
-		if name, known := d.differences[code.value]; known && f.g.claimBytes(len(name)) {
-			value.GlyphName = name
+		if d.differences != nil {
+			if name, known := d.differences[code.value]; known && f.g.claimBytes(len(name)) {
+				value.GlyphName = name
+			}
 		}
 		if composite {
 			if d.encoding.cids == nil { // Identity-H and Identity-V only.
@@ -182,12 +241,15 @@ func (f *fontReader) decode(font TextFont, data []byte) TextCodes {
 			r.Complete, r.Reason = false, "font_byte_or_work_limit"
 			break
 		}
-		r.Codes = append(r.Codes, value)
+		f.decodeTmp = append(f.decodeTmp, value)
 		f.f.Resources[index].UsedCodes++
 		if value.Unicode != nil {
 			f.f.Resources[index].MappedCodes++
 		}
 		offset += code.width
+	}
+	if len(f.decodeTmp) > 0 {
+		r.Codes = f.allocCodes(f.decodeTmp)
 	}
 	if !r.Complete {
 		f.f.Resources[index].UsageComplete = false
@@ -195,12 +257,13 @@ func (f *fontReader) decode(font TextFont, data []byte) TextCodes {
 	return r
 }
 
-// codesAtOnce bounds the memory for the codes of a string before they are read, because a
-// limit can end that at any code.
-const codesAtOnce = 1024
-
-// textBlock is how many CIDs or texts get their memory together.
-const textBlock = 64
+const (
+	// textBlock is how many CIDs or texts get their memory together.
+	textBlock      = 512
+	codeByteBlock  = 4096
+	codeSliceBlock = 512
+	textCodesBlock = 256
+)
 
 func (f *fontReader) cid(cid int64) *int64 {
 	if len(f.cids) == cap(f.cids) {

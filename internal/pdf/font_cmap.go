@@ -666,9 +666,22 @@ func (m *decodedCMap) covers(code cmapCode) bool {
 }
 
 func (m *decodedCMap) next(data []byte) (cmapCode, bool) {
-	for width := 1; width <= min(4, len(data)); width++ {
+	if len(m.spaces) == 1 {
+		s := m.spaces[0]
+		if len(s.Low) == 2 && len(data) >= 2 &&
+			data[0] >= s.Low[0] && data[0] <= s.High[0] &&
+			data[1] >= s.Low[1] && data[1] <= s.High[1] {
+			return cmapCode{value: uint32(data[0])<<8 | uint32(data[1]), width: 2}, true
+		}
+	}
+	maxW := min(4, len(data))
+	for width := 1; width <= maxW; width++ {
 		if m.contains(data[:width]) {
-			return cmapSource(SyntaxValue{Kind: "string", Bytes: data[:width]})
+			var n uint32
+			for _, b := range data[:width] {
+				n = n<<8 | uint32(b)
+			}
+			return cmapCode{value: n, width: width}, true
 		}
 	}
 	return cmapCode{}, false

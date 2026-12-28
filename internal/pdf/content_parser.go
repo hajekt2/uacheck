@@ -314,6 +314,16 @@ func (p *contentParser) operator(op string, args []ContentValue, start int) bool
 			m.Parent = copyPointer(&p.stack[len(p.stack)-1])
 		}
 		if op == "BDC" {
+			if args[1].Kind == KindDict {
+				if items := s.Items(args[1]); len(items) == 2 && string(s.Bytes(items[0])) == "MCID" && items[1].Kind == KindInt && items[1].Int() >= 0 {
+					if p.c.fastInlineMCID(&m, items[1].Int()) {
+						ctx := &p.c.f.Contexts[p.index]
+						p.stack, p.marked = append(p.stack, len(ctx.Marked)), nil
+						ctx.Marked = append(ctx.Marked, m)
+						return true
+					}
+				}
+			}
 			var properties SyntaxValue
 			if args[1].Kind == KindName {
 				propName := s.Name(args[1])
@@ -425,6 +435,45 @@ func (p *contentParser) operator(op string, args []ContentValue, start int) bool
 		}
 		p.compat--
 	}
+	return true
+}
+
+var mcidKeyBytes = []byte("MCID")
+
+const mcidSlabBlock = 256
+
+// fastInlineMCID populates a BDC span for the common single-entry << /MCID N >>
+// inline dictionary with exact node, step, and byte accounting and slab storage.
+func (c *contentReader) fastInlineMCID(m *MarkedSpan, n int64) bool {
+	g := c.g
+	if g.err != nil || g.w.ctx.Err() != nil || g.w.limits.Depth < 1 || g.w.nodes+4 > g.w.limits.Nodes || 4 > g.w.limits.Bytes-g.copiedBytes {
+		return false
+	}
+	if g.w.work != nil && (g.w.work.stopped != nil || g.w.work.steps.Left < 4) {
+		return false
+	}
+	g.w.nodes += 4
+	_ = g.w.spend(4)
+	g.copiedBytes += 4
+	if len(c.mcidInts) == cap(c.mcidInts) {
+		c.mcidInts = make([]int64, 0, mcidSlabBlock)
+	}
+	c.mcidInts = append(c.mcidInts, n)
+	ip := &c.mcidInts[len(c.mcidInts)-1]
+	if len(c.mcidEntries) == cap(c.mcidEntries) {
+		c.mcidEntries = make([]GraphEntry, 0, mcidSlabBlock)
+	}
+	ei := len(c.mcidEntries)
+	c.mcidEntries = append(c.mcidEntries, GraphEntry{Name: mcidKeyBytes, Value: GraphValue{Kind: "integer", Integer: ip}})
+	entries := c.mcidEntries[ei : ei+1 : ei+1]
+	if cap(c.mcidValues)-len(c.mcidValues) < 2 {
+		c.mcidValues = make([]GraphValue, 0, 2*mcidSlabBlock)
+	}
+	vi := len(c.mcidValues)
+	c.mcidValues = append(c.mcidValues, GraphValue{Kind: "dictionary", Entries: entries}, GraphValue{Kind: "integer", Integer: ip})
+	m.Properties = GraphSlot{State: "present", Form: "direct", Value: &c.mcidValues[vi]}
+	m.MCIDSource = GraphSlot{State: "present", Form: "direct", Value: &c.mcidValues[vi+1]}
+	m.MCID = ip
 	return true
 }
 

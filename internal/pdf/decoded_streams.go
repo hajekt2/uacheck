@@ -20,6 +20,7 @@ type decodedStreams struct {
 	values          map[Ref]decodedStream
 	bytes           int
 	fullPageContent *cachedPageContent
+	objectSources   map[int]ObjectSource
 }
 
 // cachedPageContent holds the pre-link result of a full-document contentSyntax read
@@ -104,6 +105,19 @@ func (d *decodedStreams) setFullPageContent(c *cachedPageContent) {
 	d.fullPageContent = c
 }
 
+func (d *decodedStreams) getObjectSources(objects []ObjectSource) map[int]ObjectSource {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.objectSources == nil {
+		m := make(map[int]ObjectSource, len(objects))
+		for _, source := range objects {
+			m[source.Object] = source
+		}
+		d.objectSources = m
+	}
+	return d.objectSources
+}
+
 // forget drops all kept streams.
 func (d *decodedStreams) forget() {
 	if d == nil {
@@ -114,4 +128,5 @@ func (d *decodedStreams) forget() {
 	clear(d.values)
 	d.bytes = 0
 	d.fullPageContent = nil
+	d.objectSources = nil
 }
