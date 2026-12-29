@@ -3,7 +3,7 @@
 The [vision](vision.md) defines the product goal. This roadmap defines how to test progress toward it.
 Phases marked Done describe what is in this repository. The others describe proposed work. There are no release dates.
 
-**Phases 0 to 4 are complete.** All 152 rules run on the new engine, and the old checks and the bridge to them are
+**Phases 0 to 4 are complete.** All 155 rules run on the new engine, and the old checks and the bridge to them are
 gone. **The current priority is [public release readiness](#public-release-readiness).** Phases 5 and 6 wait until
 after the first public release of the command line program and its use in CI.
 This plan does not approve new dependencies, model weights or publication.
@@ -50,9 +50,9 @@ change. [Usage](usage.md#findings-and-their-ids) says what an ID does and does n
   in every output format.
 - **Measured:** each of the 483 conformance failures that the reports of the public files list has a place: 315 name
   a page, 11 only a structure path, and 157 are about the whole document.
-- **Gaps:** `looks-like-heading` is the only review need about one place so far. How often it is right is not
-  measured. The schema does not describe the JSON of `uacheck inspect`; [usage](usage.md#looking-into-a-file) does.
-  Until the first release the format can change without a new version name.
+- **Gaps:** only `looks-like-heading` and `running-text-in-heading` ask about one place so far. How often the first is
+  right is not measured. The schema does not describe the JSON of `uacheck inspect`;
+  [usage](usage.md#looking-into-a-file) does. Until the first release the format can change without a new version name.
 
 ## 3. Support accessibility debugging
 
@@ -115,7 +115,7 @@ needed for it.
 
 Ready:
 
-- One native Go program for all 152 rules, with the commands of phases 1 to 4.
+- One native Go program for all 155 rules, with the commands of phases 1 to 4.
 - [Usage](usage.md) with exit codes for CI, the [report schema](../spec/uacheck-report-1.schema.json) and the
   [SARIF mapping](../spec/sarif.md).
 - Public [measurements](#measurements) that anyone with the public files can repeat, and a list of
@@ -223,6 +223,79 @@ It does not judge whether an alternative text describes a picture. It misses a s
 also written in another way or beside other changes, an exchanged day and month, and other words beside an acronym. A
 replacement that says the same in other words or another language is reported, because the rule cannot tell the two apart.
 
+**Misleading headings.** `section-titles-tagged-headings` and `heading-levels-match-numbers` give advice, and
+`headings-are-titles` asks a person. None changes the result. They are three rules because each needs another repair: tag
+the title as a heading, change the level, or tag the text as a paragraph. Measured on 2026-12-29:
+
+| Set | Files with advice or a question | What it is about |
+| --- | --- | --- |
+| Defect set, layout `plain`, all 238 files | 1 | A question about a paragraph that is tagged H. |
+| PDF/UA-1 test corpus | 0 of 297 | |
+| PDF/UA reference suite | 0 of 10 | |
+
+The thresholds are uacheck's own and not values from a standard:
+
+- A paragraph is compared with a look (font, size, weight and colour) that at least 3 headings have. These have to be at
+  least half of all paragraphs and headings with it, and at most 2% of the running text may have it. The paragraph has at
+  least 4 letters, and no other paragraph or heading has its text. A number in it has to be that of a section, as in the
+  heading it is compared with.
+- The look alone is not enough. Running text has to begin right below, on the same page and at most 3 times the size of
+  the title away. Right before there has to be running text, a list or a table. Every other paragraph that stands out keeps
+  its question from `headings-present`.
+- A subsection such as 2.1 is only compared when the next one, 2.2, is there too, and when most sections beside 2 have the
+  level of 2. A heading without a number ends the sections of its own level and below. The first number of a subsection
+  may be 1 to 3. Sentences and entries of a table of contents with a row of dots are left out.
+- Running text has at least 100 letters, is written in sentences, and looks like at least 10% of the running text in
+  paragraphs. A single long question is a title.
+
+How often the findings are right was judged on 4,459 real tagged files that are not published, mostly insurance terms,
+contracts, price lists and forms. The rules were made with these files at hand. One finding for each template was compared
+with the page. One finding counts all headings or paragraphs of its kind.
+
+| Finding | Files | Headings or paragraphs | Templates judged | Right | Wrong | Doubtful |
+| --- | --- | --- | --- | --- | --- | --- |
+| Paragraph that looks like the headings | 64 | 111 | 36 | 35 | 1 | 0 |
+| Subsection that is not on a lower level | 34 | 820 | 10 | 10 | 0 | 0 |
+| Running text in a heading | 181 | 1,053 | 30 | 30 | 0 | 0 |
+
+The wrong one is the name of a company above its address. Only 7 of the 36 templates with an untagged title, and none of
+the 10 with a wrong level, were new in the last round. So the numbers say how the rules do on these files, and less about
+others. All 80 different titles and about 160 of the 330 different subsections were read too: the name of the company is
+the only one that does not fit.
+
+An independent reviewer then judged real files that were not used to make the rules, one finding for each template:
+
+| Finding | Right | Wrong | Doubtful |
+| --- | --- | --- | --- |
+| Paragraph that looks like the headings | 23 | 0 | 0 |
+| Subsection that is not on a lower level | 10 | 0 | 1 |
+| Running text in a heading | 18 | 2 | 0 |
+
+Advice has to be right in at least 95% of the templates. Running text is at 90%, so it is a question and no advice. The two
+wrong ones are a sentence that is the title of a box, and a numbered question above its answers. An earlier review of 10
+findings of running text had 9 right and 1 doubtful, a table that is tagged as a heading.
+
+What the rules find of one defect that was made in a file without such advice, with up to 80 files for each kind:
+
+| Defect | Found |
+| --- | --- |
+| Title tagged as a paragraph | 14 of 80, and a question about 24 more |
+| A quarter of the titles tagged as paragraphs | 161 of 555 titles, in 39 of 80 files |
+| Subsection on the level of its section | 27 of 44 |
+| Paragraph with at least 150 letters tagged as a heading | a question about 67 of 80 |
+| Sentence with 40 to 99 letters tagged as a heading | a question about 1 of 80 |
+
+Two wrong findings are known to be possible. Two software versions in a row that are headings, such as 2.1 and 2.2 after 2,
+look like subsections. A single form label or glossary term with the look of the headings looks like a title.
+
+They stay silent when the evidence is weak. Most untagged titles are missed: those with fewer than three headings that look
+the same, next to another title, before a list or a table, or in a table. Two headings with consecutive numbers and
+different levels are not reported. A rule for them was tried and dropped: it had findings in 14 files only, and each review
+found one that was wrong. Headings of one look with different levels, and a subheading that is larger than the
+heading above it, are often meant that way. A long text in a look of its own is not reported, because a real title can be
+long. The number of a page that is tagged as a heading is not looked for. Headings in invisible text, as over a scan, are
+left out. In 100 of the files a rule is undecided because the text of a heading cannot be read.
+
 **Declared languages.** `declared-language-fits-text` gives advice and changes no result. Measured on 2026-12-29: it has
 no findings of a wrong language in the defect set (layout `plain`), the PDF/UA-1 test corpus and the PDF/UA reference
 suite. In 28 files of these sets it is undecided, because some text cannot be decoded or read. In 4,459 real tagged
@@ -266,7 +339,7 @@ round. Alternative texts are not compared.
 structure path of its own. In 2, both are reported without separate places: two findings about the document, and one
 finding about a page that counts two. In 1, one is a failure and the other a warning. In 1, both are missed.
 
-**Coverage.** `uacheck rules` lists 152 rules: 94 for conformance and 58 for quality. All 87 conditions of the
+**Coverage.** `uacheck rules` lists 155 rules: 94 for conformance and 61 for quality. All 87 conditions of the
 Matterhorn Protocol that software can decide now have a rule (0 of 87 unchecked).
 
 **Time and memory.** On 8 cores of an AMD Ryzen Threadripper PRO 5965WX under Linux, with a filled

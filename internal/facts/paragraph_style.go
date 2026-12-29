@@ -174,35 +174,67 @@ type HeadingLike struct {
 // does not change how the text looks.
 //
 // A paragraph whose text or font cannot be read is left out, and so is one on a page
-// whose content was not completely read. The error is that of a stop.
+// whose content was not completely read. One that UntaggedTitles reports is left out too:
+// there is no need to ask. The error is that of a stop.
 func (d *Document) HeadingLike(ctx context.Context) ([]HeadingLike, int, error) {
+	p, err := d.readParagraphs(ctx)
+	if err != nil || !p.hasBody {
+		return nil, 0, err
+	}
+	p.titleLooks()
+	found, more := p.like.headingLike(p.blocks)
+	return found, more, ctx.Err()
+}
+
+// paragraphs has the text of all paragraphs and headings. Each part is worked out once.
+type paragraphs struct {
+	blocks  []*block // in document order
+	like    bodyText
+	hasBody bool
+	// body has the letters of running text by look, and prose all of them.
+	body  map[look]int
+	prose int
+
+	looks      []*titleLook
+	looksKnown bool
+	headings   []*HeadingText
+}
+
+func (d *Document) readParagraphs(ctx context.Context) (*paragraphs, error) {
+	if d.paragraphs != nil {
+		return d.paragraphs, nil
+	}
 	tree, err := d.Tree(ctx)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
-	blocks := tree.blocks()
-	if !slices.ContainsFunc(blocks, func(b *block) bool { return b.plain }) {
-		return nil, 0, nil
-	}
-	geometry, err := d.ContentGeometry(ctx)
-	if err != nil {
-		return nil, 0, err
-	}
-	reader := blockReader{geometry: geometry, read: map[*MarkedSequence]bool{}, sizes: map[int]int{}, fonts: map[string]int{}}
-	for _, b := range blocks {
-		if err := ctx.Err(); err != nil {
-			return nil, 0, err
+	p := &paragraphs{blocks: tree.blocks(), body: map[look]int{}}
+	if slices.ContainsFunc(p.blocks, func(b *block) bool { return b.plain || b.element.IsHeading() }) {
+		geometry, err := d.ContentGeometry(ctx)
+		if err != nil {
+			return nil, err
 		}
-		if b.element.Type == "P" {
-			reader.readBlock(b)
+		reader := blockReader{geometry: geometry, sizes: map[int]int{}, fonts: map[string]int{}}
+		// A heading can have the same content as a paragraph.
+		read := map[bool]map[*MarkedSequence]bool{false: {}, true: {}}
+		for _, b := range p.blocks {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			if heading := b.element.IsHeading(); heading || b.element.Type == "P" {
+				reader.read = read[heading]
+				reader.readBlock(b)
+			}
+			if b.prose {
+				l, _ := b.look()
+				p.body[l] += b.letters
+				p.prose += b.letters
+			}
 		}
+		p.like, p.hasBody = reader.body()
 	}
-	body, known := reader.body()
-	if !known {
-		return nil, 0, nil
-	}
-	found, more := body.headingLike(blocks)
-	return found, more, ctx.Err()
+	d.paragraphs = p
+	return p, nil
 }
 
 // textStyle has the size in tenths, so that rounding in the file does not matter.
@@ -211,10 +243,25 @@ type textStyle struct {
 	bold bool
 }
 
-// block is an element that is no part of another one, except of elements that only group.
-// Only a P is read.
+// look is all that makes the text of two elements look the same.
+type look struct {
+	textStyle
+	font  string
+	color uint32
+}
+
+type lookLetters struct {
+	look
+	letters int
+}
+
+// block is an element that is no part of another one, except of elements that only group,
+// or a heading anywhere but in another heading. Only a P or heading is read.
 type block struct {
 	element *Element
+	nested  bool // in something else than elements that only group
+	known   bool // all of its text and how it looks
+	noLook  bool // not known because text that can be read has no look, such as invisible text
 	plain   bool // a P that can be a heading, going by what is in it
 	prose   bool // a P with running text
 	// sentence is set for prose, and for a question that may be a heading or running text.
@@ -222,6 +269,8 @@ type block struct {
 
 	style   textStyle // that most letters have
 	font    string    // the same
+	looks   []lookLetters
+	like    *block // set for an untagged title: a heading that it looks like
 	allBold bool
 	letters int
 	runes   int    // without white space
@@ -230,6 +279,7 @@ type block struct {
 	page    int
 	lines   int
 	first   float64 // baseline of the first line
+	line    float64 // and of the last one
 	box     *Rect   // nil when it is not known
 }
 
@@ -247,6 +297,10 @@ func (t *Tree) blocks() []*block {
 			inside[i] = b
 			if b != nil && e.Type != "Span" && e.Type != "Lbl" && e.Type != "NonStruct" {
 				b.plain = false
+			}
+			if e.IsHeading() && !e.hidden && (b == nil || !b.element.IsHeading()) {
+				inside[i] = &block{element: e, nested: true}
+				list = append(list, inside[i])
 			}
 			continue
 		}
@@ -276,8 +330,8 @@ type blockReader struct {
 	*block
 	byStyle map[textStyle]int
 	byFont  map[string]int
-	line    float64 // baseline of the last line
 	right   float64 // where the last run ends
+	onPage  int     // where it is
 	noBox   bool
 }
 
@@ -291,7 +345,7 @@ func (r *blockReader) readBlock(b *block) {
 	if r.noBox {
 		b.box = nil
 	}
-	b.allBold = true
+	b.known, b.allBold = true, true
 	most := 0
 	for style, n := range r.byStyle {
 		b.letters += n
@@ -301,6 +355,9 @@ func (r *blockReader) readBlock(b *block) {
 		}
 	}
 	b.font = mostUsed(r.byFont)
+	if b.element.Type != "P" {
+		return
+	}
 	b.sentence = b.letters >= proseLetters || b.letters >= sentenceLetters && strings.ContainsRune(sentenceEnds, b.last)
 	// The title of a question ends like a sentence too. Counted as running text it would
 	// make the body text as large as the titles.
@@ -371,6 +428,7 @@ func (r *blockReader) readSequence(s *MarkedSequence) bool {
 			if known {
 				r.addRun(item)
 			}
+			r.noLook = !known && item.TextWhy == ""
 		case ItemImage, ItemShading:
 			r.plain = false
 		case ItemNestedSequence:
@@ -416,8 +474,10 @@ func (r *blockReader) addRun(item *PaintedItem) {
 			r.start = append(r.start, c)
 		}
 	}
-	r.byStyle[textStyle{int(math.Round(item.Size * 10)), item.Font.Bold}] += letters
+	style := textStyle{int(math.Round(item.Size * 10)), item.Font.Bold}
+	r.byStyle[style] += letters
 	r.byFont[item.Font.Name] += letters
+	r.addLook(look{style, item.Font.Name, item.color}, letters)
 }
 
 // place adds the area of a run, and a space when the run does not go on where the one
@@ -425,9 +485,11 @@ func (r *blockReader) addRun(item *PaintedItem) {
 func (r *blockReader) place(item *PaintedItem) {
 	switch {
 	case r.lines == 0:
-		r.page, r.lines, r.first, r.line = item.Page, 1, item.Baseline, item.Baseline
-	case item.Page != r.page:
-		r.plain = false
+		r.page, r.onPage, r.lines, r.first, r.line = item.Page, item.Page, 1, item.Baseline, item.Baseline
+	case item.Page != r.onPage: // where it has no place of its own
+		r.plain, r.noBox = false, true
+		r.onPage, r.line = item.Page, item.Baseline
+		r.lines++
 		r.space()
 	case math.Abs(item.Baseline-r.line) > item.Size/2: // more than a raised or lowered character
 		r.lines++
@@ -498,7 +560,8 @@ func mostUsed(letters map[string]int) string {
 	return name
 }
 
-// headingLike returns the blocks that look like headings and how many more there are.
+// headingLike returns the blocks that look like headings, without the untagged titles, and
+// how many more there are.
 func (body bodyText) headingLike(blocks []*block) (found []HeadingLike, more int) {
 	type line struct {
 		text string
@@ -511,6 +574,9 @@ func (body bodyText) headingLike(blocks []*block) (found []HeadingLike, more int
 	var candidates []*block
 	var next *block // that has something in it
 	for _, b := range slices.Backward(blocks) {
+		if b.nested {
+			continue
+		}
 		if b.prose {
 			prose++
 		}
@@ -530,7 +596,7 @@ func (body bodyText) headingLike(blocks []*block) (found []HeadingLike, more int
 	for _, b := range slices.Backward(candidates) {
 		// A style that more paragraphs have than there are with running text is what the
 		// document mostly consists of.
-		if len(pages[lineOf(b)]) >= runningPages || styles[b.style] > prose {
+		if len(pages[lineOf(b)]) >= runningPages || styles[b.style] > prose || b.like != nil {
 			continue
 		}
 		if len(found) == maxHeadingLike {

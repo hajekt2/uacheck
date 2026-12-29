@@ -22,7 +22,7 @@ func Present(ctx context.Context, doc *facts.Document) (rule.Result, error) {
 	}
 	for _, p := range paragraphs {
 		result.Findings = append(result.Findings, rule.Finding{
-			Outcome: rule.OutcomeReview, Code: "looks-like-heading", Message: question(p), Facts: evidence(p), Target: paragraphTarget{p},
+			Outcome: rule.OutcomeReview, Code: "looks-like-heading", Message: question(p), Facts: evidence(p), Target: textTarget{facts.PlacedElement{Element: p.Element, Page: p.Page, Box: p.Box}},
 		})
 	}
 	if more > 0 {

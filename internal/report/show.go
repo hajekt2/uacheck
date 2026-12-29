@@ -170,7 +170,7 @@ func (s *Shown) explainAbsence(ruleID string) {
 		r := ruleResult(c.result)
 		s.Rule = &r
 		switch {
-		case r.Open > 0:
+		case r.Open > 0 || r.Outcome == rule.OutcomeUndecided:
 			s.Message += ruleIsOpen
 		case r.Outcome == rule.OutcomeNotApplicable:
 			s.Message += ruleIsIdle

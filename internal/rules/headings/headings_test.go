@@ -397,7 +397,7 @@ func TestEntriesLeadToHeadings(t *testing.T) {
 
 // A rule passes on a stop and gives no answer then.
 func TestStop(t *testing.T) {
-	for _, run := range []ruleFunc{FirstIsH1, LevelsNotSkipped, OneGenericPerParent, OneStyle, Present, Bookmarks, EntriesLeadToHeadings} {
+	for _, run := range []ruleFunc{FirstIsH1, LevelsNotSkipped, OneGenericPerParent, OneStyle, Present, Bookmarks, EntriesLeadToHeadings, TitlesTagged, LevelsMatchNumbers, AreTitles} {
 		doc, err := facts.Open(t.Context(), pdftest.Tagged("/K "+of("H1"), []string{""}))
 		if err != nil {
 			t.Fatal(err)

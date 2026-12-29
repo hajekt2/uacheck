@@ -6,7 +6,7 @@ var headingRules = []Definition{
 	quality(Definition{
 		ID:          "headings-present",
 		Title:       "Headings are present",
-		Description: "The document has at least one heading element: H, or H1 and up. The rule also asks a person about paragraphs (P) that look like a heading. These are short texts that stand on their own, outside tables, lists and notes, are no sentence, and stand out from most of the running text in other paragraphs: at least 1.3 times as large, or bold and at least 1.12 times as large, or a bold line of the same size right before a sentence or a list. It does not find every one: a paragraph whose text or font cannot be read gets no question, and neither does one in a style that the document uses for most of its text or in a running header. The questions never change the outcome of the rule, and a paragraph that is no heading can stay as it is.",
+		Description: "The document has at least one heading element: H, or H1 and up. The rule also asks a person about paragraphs (P) that look like a heading. These are short texts that stand on their own, outside tables, lists and notes, are no sentence, and stand out from most of the running text in other paragraphs: at least 1.3 times as large, or bold and at least 1.12 times as large, or a bold line of the same size right before a sentence or a list. It does not find every one: a paragraph whose text or font cannot be read gets no question, and neither does one in a style that the document uses for most of its text or in a running header. A paragraph that the rule section-titles-tagged-headings reports gets no question either. The questions never change the outcome of the rule, and a paragraph that is no heading can stay as it is.",
 		Remediation: "Tag section titles as headings, H1 and up, so readers can navigate by heading.",
 	}),
 	quality(Definition{
@@ -49,6 +49,24 @@ var headingRules = []Definition{
 		Description: "The document does not use both H elements and numbered headings (H1 and up).",
 		Clause:      "7.4.4", Conditions: []string{"14-007"},
 		Remediation: "Use either H elements or numbered headings (H1 and up) throughout the document, not both.",
+	}),
+	quality(Definition{
+		ID:          "section-titles-tagged-headings",
+		Title:       "Section titles that look like headings are tagged as headings",
+		Description: "No paragraph (P) that begins a section looks exactly like the headings of the same document. Readers with a screen reader move from heading to heading and miss a title that is tagged as a paragraph. The headings of the document are the evidence, so at least three of them have to look the same. Reported is a short text in the same font, size, weight and colour with running text right below it. When it is less certain, the rule headings-present can still ask about it.",
+		Remediation: "Tag the paragraph as a heading of the level that fits its place, or use the heading style in the program that made the file. If it is no title, it can stay as it is.",
+	}),
+	quality(Definition{
+		ID:          "heading-levels-match-numbers",
+		Title:       "Heading levels match the section numbers",
+		Description: "A heading (H1 and up) with the number of a subsection has a lower level than the heading of its section: 2.1 and 2.2 are below 2. A screen reader says the level, so on the same or a higher one the listener hears a new section where only a part of it begins. Only a subsection with another one beside it is compared.",
+		Remediation: "Give the subsections a level below the heading of their section, for example H3 for 2.1 when 2 is an H2.",
+	}),
+	quality(Definition{
+		ID:          "headings-are-titles",
+		Title:       "Headings are titles, not running text",
+		Description: "A heading (H, or H1 and up) holds a title. Readers with a screen reader use the headings as a list of the sections, and have to listen to a whole paragraph when it is tagged as one. When a long heading is written in sentences and looks like the running text of the document, this rule asks a person, because a real title can be a sentence too.",
+		Remediation: "Decide whether the text is a title. If it is, it can stay as it is. If not, tag it as a paragraph (P). If it only begins with a title, tag that part alone as a heading.",
 	}),
 }
 

@@ -42,7 +42,7 @@ func Conclude(defs []Definition, results []Result) Verdict {
 			if result.Outcome == OutcomeFail || result.Counts.Failed > 0 || result.has(OutcomeFail) {
 				return VerdictFail
 			}
-			if result.has(OutcomeUndecided) || result.has(OutcomeError) || result.Validate() != nil {
+			if result.Outcome == OutcomeUndecided || result.has(OutcomeUndecided) || result.has(OutcomeError) || result.Validate() != nil {
 				verdict = VerdictIncomplete
 			}
 		}
