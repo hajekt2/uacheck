@@ -61,33 +61,23 @@ func LevelsMatchNumbers(ctx context.Context, doc *facts.Document) (rule.Result, 
 		if len(list) > 1 {
 			c.unread(list)
 		}
-		var tooHigh, other []pair
+		var tooHigh []pair
 		for _, h := range list {
 			switch {
 			case h.Section != nil && h.Level <= h.Section.Level:
 				tooHigh = append(tooHigh, pair{h.PlacedElement, &h.Section.PlacedElement})
-			case h.Like != nil && h.Level != h.Like.Level:
-				other = append(other, pair{h.PlacedElement, &h.Like.PlacedElement})
-			case h.Section != nil || h.Like != nil:
+			case h.Section != nil:
 				c.Pass()
 			}
 		}
-		if len(tooHigh) > 0 {
-			p := tooHigh[0]
-			const why = " A reader cannot tell that a part of the section begins."
-			one := fmt.Sprintf("The number of this %s says that it is a part of the section of the %s on page %d, but its level is not lower.", p.Element.Type, p.like.Element.Type, p.like.Page)
-			many := fmt.Sprintf("This %s and %%d more, on %%s, have numbers that make them parts of a section, but their level is not lower than that of its heading.", p.Element.Type)
-			if err := c.group(ctx, "subsection-not-lower", tooHigh, map[string]any{}, one+why, many+why); err != nil {
-				return err
-			}
-		}
-		if len(other) == 0 {
+		if len(tooHigh) == 0 {
 			return nil
 		}
-		p := other[0]
-		one := fmt.Sprintf("The number of this %s belongs to the same series as that of the %s on page %d, and both look the same, but it has another level.", p.Element.Type, p.like.Element.Type, p.like.Page)
-		many := fmt.Sprintf("This %s and %%d more, on %%s, have numbers of a series of headings that look the same, but another level than most of that series.", p.Element.Type)
-		return c.group(ctx, "same-number-other-level", other, map[string]any{}, one, many)
+		p := tooHigh[0]
+		const why = " A reader cannot tell that a part of the section begins."
+		one := fmt.Sprintf("The number of this %s says that it is a part of the section of the %s on page %d, but its level is not lower.", p.Element.Type, p.like.Element.Type, p.like.Page)
+		many := fmt.Sprintf("This %s and %%d more, on %%s, have numbers that make them parts of a section, but their level is not lower than that of its heading.", p.Element.Type)
+		return c.group(ctx, "subsection-not-lower", tooHigh, map[string]any{}, one+why, many+why)
 	})
 }
 

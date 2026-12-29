@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"ua1.dev/uacheck/internal/pdf"
 )
@@ -22,6 +23,8 @@ const (
 	maxBodyShare = 0.02
 	// minTitleLetters is the least number of letters in a title without a heading tag.
 	minTitleLetters = 4
+	// titleDistance is how many times its own size a title may be above its text.
+	titleDistance = 3
 	// maxLooks is the most looks that are counted for one element. Real text has a few, and
 	// only text with a single one is compared.
 	maxLooks = 16
@@ -146,10 +149,9 @@ type titleLook struct {
 	headings, titles []*block // titles have no heading tag
 }
 
-// titleLooks finds the paragraphs that have the look of headings, read like one, and begin a
-// section. The sign of this is a section number, or that running text or a list follows and
-// no heading, figure or line in that look stands right before. No other paragraph or heading
-// has the same text.
+// titleLooks finds the paragraphs that have the look of headings, read like one, and stand
+// between other text and running text right below. No other paragraph or heading has the same
+// text.
 func (p *paragraphs) titleLooks() []*titleLook {
 	if p.looksKnown {
 		return p.looks
@@ -186,21 +188,21 @@ func (p *paragraphs) titleLooks() []*titleLook {
 		if b.element.Type == "P" && b.runes == 0 {
 			continue
 		}
-		if title != nil {
-			if (sectionNumber(string(title.start)) != nil || b.isText()) && !title.beside(b) {
-				h := byLook[title.looks[0].look]
-				title.like = cmp.Or(last[h.look], h.headings[0])
+		if title != nil && b.prose && title.isRightAbove(b) {
+			h := byLook[title.looks[0].look]
+			if like := cmp.Or(last[h.look], h.headings[0]); !title.hasAmount(like) {
+				title.like = like
 				h.titles = append(h.titles, title)
 			}
-			title = nil
 		}
+		title = nil
 		l, only := b.look()
 		h := byLook[l]
 		switch {
 		case h == nil || !only || !b.known:
 		case b.element.IsHeading():
 			last[l] = b
-		case b.plain && !b.prose && b.letters >= minTitleLetters && b.readsLikeHeading() && texts[string(b.start)] == 1 && !b.goesOn(before):
+		case b.plain && !b.prose && b.letters >= minTitleLetters && b.readsLikeHeading() && texts[string(b.start)] == 1 && before.endsSection():
 			title = b
 		}
 		before = b
@@ -208,30 +210,27 @@ func (p *paragraphs) titleLooks() []*titleLook {
 	return p.looks
 }
 
-// isText reports whether the block is what stands below a title: running text, also when it
-// leads to something with a colon, or a list.
-func (b *block) isText() bool {
-	return b.prose || b.element.Type == "L" || b.element.Type == "TOC" ||
-		b.element.Type == "P" && b.letters >= sentenceLetters && strings.ContainsRune(pauses, b.last)
+// endsSection reports whether a title can follow: the block is running text, a list or a
+// table, and no other title, figure or label.
+func (b *block) endsSection() bool {
+	return b != nil && (b.prose || b.element.Type == "L" || b.element.Type == "Table")
 }
 
-// goesOn reports whether the block belongs to what stands before it.
-func (b *block) goesOn(before *block) bool {
-	if before == nil {
-		return false
-	}
-	l, _ := before.look()
-	part := before.element.IsHeading() || before.element.Type == "Figure" || l == b.looks[0].look
-	return part && sectionNumber(string(b.start)) == nil || b.beside(before)
+// isRightAbove reports whether the first line of another block is one of the next below this
+// one.
+func (b *block) isRightAbove(other *block) bool {
+	distance := b.line - other.first
+	return b.page == other.page && distance > 0 && distance <= titleDistance*float64(b.style.size)/10
 }
 
-// beside reports whether another block has a line at the height of this one, as beside a
-// run-in title or a label.
-func (b *block) beside(other *block) bool {
-	near := func(line float64) bool {
-		return OnOneLine(b.first, line, float64(b.style.size)/10, float64(b.style.size)/10)
+// hasAmount reports whether there is a number that is not that of a section, as in a date. A
+// number is only taken for that of a section when a heading with the same look has one too.
+func (b *block) hasAmount(like *block) bool {
+	text := string(b.start)
+	if sectionNumber(string(like.start)) != nil {
+		text = numbered.ReplaceAllString(text, "")
 	}
-	return other != nil && other.page == b.page && (near(other.first) || near(other.line))
+	return strings.ContainsFunc(text, unicode.IsNumber)
 }
 
 // HeadingText is what the text of a heading says about its place in the document.
@@ -246,11 +245,9 @@ type HeadingText struct {
 	// Running says that it is written in sentences and looks like the running text.
 	Running bool
 	// Section is the heading with the number of the section around this one, such as "2" for
-	// "2.1". Like is one with the same look and the level that most headings of the same
-	// section have. Each is nil when there is none or when it is not certain.
-	Section, Like *HeadingText
+	// "2.1" and "2.2". It is nil when there is none or when it is not certain.
+	Section *HeadingText
 
-	look   look
 	number []int
 	parts  *parts
 }
@@ -282,7 +279,7 @@ func (d *Document) HeadingTexts(ctx context.Context) ([]*HeadingText, error) {
 		return nil, err
 	}
 	if p.headings != nil {
-		return p.headings, nil
+		return p.headings, ctx.Err()
 	}
 	p.headings = []*HeadingText{}
 	var open []*HeadingText // the last heading with a number and the sections around it
@@ -300,14 +297,17 @@ func (d *Document) HeadingTexts(ctx context.Context) ([]*HeadingText, error) {
 			continue
 		}
 		h.PlacedElement, h.Letters, h.Lines = b.placed(), b.letters, b.lines
-		h.look, _ = b.look()
 		h.Level, _ = strconv.Atoi(e.Type[1:])
 		if e.ActualText.State != Absent || e.Alt.State != Absent {
 			open = nil // that is what is read
 			continue
 		}
 		sentence := strings.ContainsRune(sentenceEnds, b.last) && !strings.ContainsRune(questionMarks, b.last) || sentenceInside(b.start)
-		h.Running = sentence && b.letters >= longHeading && p.prose > 0 && float64(p.body[h.look]) >= bodyLookShare*float64(p.prose)
+		l, _ := b.look()
+		h.Running = sentence && b.letters >= longHeading && p.prose > 0 && float64(p.body[l]) >= bodyLookShare*float64(p.prose)
+		if sentence {
+			continue // a numbered clause and no title
+		}
 		h.number = sectionNumber(string(b.start))
 		if h.number == nil || h.Level == 0 {
 			// It can begin a section with numbers of its own.
@@ -319,7 +319,11 @@ func (d *Document) HeadingTexts(ctx context.Context) ([]*HeadingText, error) {
 		open = h.follow(open)
 	}
 	for _, h := range p.headings {
-		h.compare()
+		// The section has to have the level of most sections beside it, so that not the right
+		// one of two is reported. A single number such as 2.1 can also be that of a version.
+		if h.parts != nil && len(h.parts.list) > 1 && h.parts.section != nil && h.parts.section.parts.level() == h.parts.section.Level {
+			h.Section = h.parts.section
+		}
 	}
 	return p.headings, ctx.Err()
 }
@@ -345,27 +349,6 @@ func (h *HeadingText) follow(open []*HeadingText) []*HeadingText {
 	}
 	h.parts.list = append(h.parts.list, h)
 	return append(open, h)
-}
-
-// compare sets Section and Like. What a heading is compared with has the same level as most
-// parts beside it, so that not the right one of two is reported.
-func (h *HeadingText) compare() {
-	if h.parts == nil {
-		return
-	}
-	level, section := h.parts.level(), h.parts.section
-	if section != nil && section.parts.level() == section.Level {
-		h.Section = section
-	}
-	if level == 0 || section != nil && level <= section.Level {
-		return
-	}
-	for _, o := range h.parts.list {
-		if o != h && o.Level == level && o.look == h.look {
-			h.Like = o
-			break
-		}
-	}
 }
 
 var numbered = regexp.MustCompile(`^(?:§ ?)?([1-9]\d?(?:\.[1-9]\d?)*)[.)]? \p{L}`)

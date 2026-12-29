@@ -64,14 +64,20 @@ func TestUntaggedTitles(t *testing.T) {
 		{"replacement text", after(change(func(s *styled) { s.entries = "/ActualText (Other)" })), 0, true},
 		{"font not known", after(change(func(s *styled) { s.font = "X" })), 0, true},
 
-		{"first of all", first(text(next), body(runningText)), 1, true},
-		{"leads to something", after(text(next), body("Bring these things with you:"), title("P", "")), 1, true},
+		{"first of all", first(text(next), body(runningText)), 0, true},
+		{"no running text after it", after(text(next), body("Bring these things with you:")), 0, true},
+		{"the text is far below", after(change(func(s *styled) { s.y = 640 }), styled{text: runningText, size: 11, y: 590}), 0, true},
+		{"the text is above, in the next column", after(change(func(s *styled) { s.y = 300 }), styled{text: runningText, size: 11, y: 600}), 0, true},
+		{"the text is on the next page", append(sections(), text(next), styled{text: runningText, size: 11, page: 1, y: 640}), 0, true},
+		{"a date", after(text("From 1 August 2026")), 0, true},
+		{"an amount", after(text("20 USD per month")), 0, true},
+		{"a number that no heading has", after(text("4. Next steps")), 0, true},
+		{"a number as a heading has", after(title("H2", "3. Who else can help"), body(runningText), text("4. Next steps")), 1, true},
 		{"nothing after it", append(sections(), text(next)), 0, true},
 		{"a few words after it", append(sections(), text(next), body("Five years"), body(runningText)), 0, true},
 		{"a heading after it", first(text(next)), 0, true},
-		{"a number, and a heading after it", first(text("1. Next steps")), 1, true},
 		{"after a heading", after(change(func(s *styled) { s.tag, s.size = "H3", 15 }), text(next)), 0, true},
-		{"a number, and after a heading", after(change(func(s *styled) { s.tag, s.size = "H3", 15 }), text("1. Next steps")), 1, true},
+		{"after a short line", after(body("Excess"), text(next)), 0, true},
 		{"after a line that looks the same", after(text("Our terms"), text(next)), 0, true},
 		{"a text that repeats", after(text(next), body(runningText), text(next)), 0, true},
 		{"text of a heading", after(text("How to pay")), 0, true},
@@ -85,7 +91,7 @@ func TestUntaggedTitles(t *testing.T) {
 			found := 0
 			for _, g := range groups {
 				found += len(g.Titles)
-				if !g.Like.Element.IsHeading() || g.Headings != 3 || !slices.Equal(g.Types, []string{"H2"}) || g.Size != 14 || !g.Bold || g.Font != "Helvetica-Bold" {
+				if !g.Like.Element.IsHeading() || g.Headings < 3 || !slices.Equal(g.Types, []string{"H2"}) || g.Size != 14 || !g.Bold || g.Font != "Helvetica-Bold" {
 					t.Errorf("evidence %+v", g)
 				}
 			}
@@ -116,37 +122,36 @@ func TestUntaggedTitlesLike(t *testing.T) {
 	if err != nil || len(groups) != 1 || math.Round((780-groups[0].Like.Box.Y0)/20) != 2 {
 		t.Errorf("%+v, %v", groups, err)
 	}
-	list = slices.Insert(sections(), 0, title("P", "1 Next steps"))
+	list = slices.Insert(sections(), 0, body(runningText), title("P", "Next steps"), body(runningText))
 	groups, _, err = openGeoDoc(t, styledPDF(list, "")).UntaggedTitles(t.Context())
-	if err != nil || len(groups) != 1 || math.Round((780-groups[0].Like.Box.Y0)/20) != 1 {
+	if err != nil || len(groups) != 1 || math.Round((780-groups[0].Like.Box.Y0)/20) != 3 {
 		t.Errorf("%+v, %v", groups, err)
 	}
 }
 
 func TestHeadingTextsSections(t *testing.T) {
 	for _, tt := range []struct{ name, headings, want string }{
-		// For each heading, the number of its section and that of one with the level of most
-		// parts beside it.
-		{"sections", "H1 1 One|H2 1.1 Two|H2 1.2 Two|H1 2 One|H2 2.1 Two", "- 2|1 1.2|1 1.1|- 1|2 -"},
-		{"three parts", "H1 1 One|H2 1.1 Two|H3 1.1.1 Three|H2 1.2 Two|H1 2 One", "- 2|1 1.2|1.1 -|1 1.1|- 1"},
-		{"one section only", "H1 1 One|H1 1.1 Two", "- -|- -"},
-		{"a wrong level", "H1 1 One|H2 1.1 Two|H2 1.2 Two|H1 1.3 Two|H1 2 One", "- 2|1 1.2|1 1.1|1 1.1|- 1"},
-		{"as many of each level", "H1 1 One|H2 2 One|H2 2.1 Two", "- -|- -|- -"},
-		{"the section is the wrong one", "H1 1 One|H3 2 One|H2 2.1 Two|H1 3 One", "- 3|- 1|- -|- 1"},
-		{"all parts are too high", "H2 1 One|H1 1.1 Two|H1 1.2 Two|H2 2 One", "- 2|1 -|1 -|- 1"},
-		{"no number between, lower", "H1 1 One|H3 More|H2 1.1 Two|H1 2 One", "- 2|- -|1 -|- 1"},
-		{"no number between, not lower", "H1 1 One|H1 More|H2 1.1 Two|H1 2 One", "- -|- -|- -|- -"},
-		{"numbers of its own", "H2 1 One|H2 More|H3 1 One|H3 2 One", "- -|- -|- 2|- 1"},
-		{"other marks", "H1 1. One|H2 1.1. Two|H2 1.2\\) Two|H1 2. One", "- 2.|1. 1.2\\)|1. 1.1.|- 1."},
-		{"section signs", "H1 § 1 One|H1 § 2 Two", "- §|- §"},
-		{"one is left out", "H1 1 One|H2 1.1 Two|H2 1.3 Two|H1 2 One", "- 2|1 -|1 -|- 1"},
-		{"a section is left out", "H1 1 One|H1 2 One|H2 3.1 Two", "- 2|- 1|- -"},
-		{"the first ones are left out", "H1 1 One|H2 1.4 Two|H2 1.5 Two|H1 2 One", "- 2|- 1.5|- 1.4|- 1"},
-		{"generic", "H 1 One|H 1.1 Two|H 2 One", "- -|- -|- -"},
-		{"no title behind it", "H1 1 One|H2 1.1 25|H1 2 One", "- 2|- -|- 1"},
-		{"contents", "H1 1 One ....... 1|H1 1.1 Two ....... 1|H1 2 One ....... 2|H1 1 One", "- -"},
-		{"one without a look", "H1 1 One|T H2 1.1 Two|H2 1.2 Two|H1 2 One", "- -|- -|- -"},
-		{"one that cannot be read", "H1 1 One|X H2 1.1 Two|H2 1.2 Two|H1 2 One", "- -|?|- -|- -"},
+		// For each heading, the number of its section.
+		{"sections", "H1 1 One|H2 1.1 Two|H2 1.2 Two|H1 2 One|H2 2.1 Two", "-|1|1|-|-"},
+		{"three parts", "H1 1 One|H2 1.1 Two|H3 1.1.1 Three|H3 1.1.2 Three|H2 1.2 Two|H1 2 One", "-|1|1.1|1.1|1|-"},
+		{"one section only", "H1 1 One|H1 1.1 Two|H1 1.2 Two", "-|-|-"},
+		{"a single number with a dot", "H2 1 One|H2 2 One|H2 2.1 Two", "-|-|-"},
+		{"as many of each level", "H1 1 One|H2 2 One|H2 2.1 Two|H2 2.2 Two", "-|-|-|-"},
+		{"the section is the wrong one", "H1 1 One|H3 2 One|H2 2.1 Two|H2 2.2 Two|H1 3 One", "-|-|-|-|-"},
+		{"all parts are too high", "H2 1 One|H1 1.1 Two|H1 1.2 Two|H2 2 One", "-|1|1|-"},
+		{"no number between, lower", "H1 1 One|H3 More|H2 1.1 Two|H2 1.2 Two|H1 2 One", "-|-|1|1|-"},
+		{"no number between, not lower", "H1 1 One|H1 More|H2 1.1 Two|H2 1.2 Two|H1 2 One", "-|-|-|-|-"},
+		{"other marks", "H1 1. One|H2 1.1. Two|H2 1.2\\) Two|H1 2. One", "-|1.|1.|-"},
+		{"section signs", "H1 § 1 One|H1 § 1.1 Two|H1 § 1.2 Two|H1 § 2 Two", "-|§|§|-"},
+		{"one is left out", "H1 1 One|H2 1.1 Two|H2 1.3 Two|H2 1.4 Two|H1 2 One", "-|-|1|1|-"},
+		{"a section is left out", "H1 1 One|H1 2 One|H2 3.1 Two|H2 3.2 Two", "-|-|-|-"},
+		{"the first ones are left out", "H1 1 One|H2 1.4 Two|H2 1.5 Two|H1 2 One", "-|-|-|-"},
+		{"generic", "H 1 One|H 1.1 Two|H 1.2 Two|H 2 One", "-|-|-|-"},
+		{"no title behind it", "H1 1 One|H2 1.1 25|H2 1.2 25|H1 2 One", "-|-|-|-"},
+		{"clauses", "H1 1 One|H1 1.1 You have to pay.|H1 1.2 We have to answer.|H1 2 One", "-|-|-|-"},
+		{"contents", "H1 1 One ....... 1|H1 1.1 Two ....... 1|H1 1.2 Two ....... 1|H1 2 One ....... 2|H1 1 One", "-"},
+		{"one without a look", "H1 1 One|T H2 1.1 Two|H2 1.2 Two|H2 1.3 Two|H1 2 One", "-|-|-|-"},
+		{"one that cannot be read", "H1 1 One|X H2 1.1 Two|H2 1.2 Two|H2 1.3 Two|H1 2 One", "-|?|-|-|-"},
 	} {
 		var list []styled
 		for h := range strings.SplitSeq(tt.headings, "|") {
@@ -183,7 +188,7 @@ func TestHeadingTextsSections(t *testing.T) {
 				got = append(got, "?")
 				continue
 			}
-			got = append(got, number(h.Section)+" "+number(h.Like))
+			got = append(got, number(h.Section))
 		}
 		if s := strings.Join(got, "|"); s != tt.want {
 			t.Errorf("%s: got %q, want %q", tt.name, s, tt.want)
@@ -203,16 +208,6 @@ func headingsOf(t *testing.T, doc *Document) (list []*Element) {
 		}
 	}
 	return list
-}
-
-// Headings with consecutive numbers are only alike when they look the same.
-func TestHeadingTextsLook(t *testing.T) {
-	small := title("H2", "2 Two")
-	small.size = 12
-	texts, err := openGeoDoc(t, styledPDF([]styled{title("H1", "1 One"), small}, "")).HeadingTexts(t.Context())
-	if err != nil || len(texts) != 2 || texts[1].Like != nil {
-		t.Errorf("%+v, %v", texts, err)
-	}
 }
 
 func TestHeadingTextsRunning(t *testing.T) {
@@ -263,11 +258,12 @@ func TestTextColor(t *testing.T) {
 	color := func(operators string) uint32 {
 		h := title("H1", "One")
 		h.before = operators
-		texts, err := openGeoDoc(t, styledPDF([]styled{h}, "")).HeadingTexts(t.Context())
-		if err != nil || len(texts) != 1 || !texts[0].Known {
-			t.Fatalf("%s: %+v, %v", operators, texts, err)
+		p, err := openGeoDoc(t, styledPDF([]styled{h}, "")).readParagraphs(t.Context())
+		if err != nil || len(p.blocks) != 1 || !p.blocks[0].known {
+			t.Fatalf("%s: %+v, %v", operators, p, err)
 		}
-		return texts[0].look.color
+		l, _ := p.blocks[0].look()
+		return l.color
 	}
 	for _, black := range []string{"", "0 g", "0 0 0 rg", "0 0 0 1 k", "0 0 0 RG", "1 0 0 RG", "1 g /Cs1 cs", "q 1 0 0 rg Q"} {
 		if c := color(black); c != 0 {
@@ -302,6 +298,13 @@ func TestUntaggedTitlesStops(t *testing.T) {
 	}
 	if _, compared, err := doc.UntaggedTitles(t.Context()); err != nil || !compared {
 		t.Errorf("after a stop: %t, %v", compared, err)
+	}
+	// It also stops when there is nothing left to read.
+	if _, err := doc.HeadingTexts(t.Context()); err != nil {
+		t.Error(err)
+	}
+	if _, err := doc.HeadingTexts(ctx); !errors.Is(err, context.Canceled) {
+		t.Errorf("texts that are known: %v", err)
 	}
 }
 
