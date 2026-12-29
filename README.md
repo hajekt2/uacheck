@@ -28,14 +28,16 @@ Homepage: <https://hajek.no> · <https://ua1.dev>. Contact: [tomas@hajek.no](mai
 
 ## How well it works
 
-![Broken files noticed, new to every checker: uacheck 0.2.0 17 of 30, next best of five other checkers 5 of 30. Healthy files with a false alarm: uacheck 0.2.0 3 of 30, next best of five other checkers 3 of 30. Broken files noticed, from an independent study: uacheck 0.2.0 31 of 39, next best of five other checkers 11 of 39](docs/benchmark.svg)
+![Broken files noticed, new to every checker: uacheck 0.4.0 22 of 40, Next best of five 4 of 40. Healthy files with an alarm: uacheck 0.4.0 5 of 30, Middle one of five 5 of 30. Broken files noticed, from an independent study: uacheck 0.4.0 34 of 39, Next best of five 11 of 39](docs/benchmark.svg)
 
-A document can follow almost every rule of the standard and still be read in the wrong order. uacheck notices more of these
-documents than the five other open-source checkers in a [public benchmark](https://github.com/hajekt2/uacheck-bench), which
-names them. "Next best" is the one that notices most after uacheck, with its own false alarms.
+A document can follow almost every rule of the standard and still be read in the wrong order or with the wrong voice. uacheck
+notices more of these documents than the five other open-source checkers in a
+[public benchmark](https://github.com/hajekt2/uacheck-bench), which names them. "Next best" is the one that notices most
+after uacheck, and "middle one" has the median of the five.
 
-The author of uacheck made the benchmark, and anyone can repeat most of it. It also shows where uacheck is behind: three
-checkers score a little higher on the plain rules of PDF/UA-1, and several are much faster.
+It still misses many of them, mostly wrong headings and wrong text alternatives. The author of uacheck made the benchmark,
+and anyone can repeat most of it. It also shows where uacheck is behind: three checkers score a little higher on the plain
+rules of PDF/UA-1, and three need less than half the time on one core.
 
 ## What it claims
 
