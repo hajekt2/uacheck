@@ -233,42 +233,53 @@ title as a heading, change the level, or tag the text as a paragraph. Measured o
 | PDF/UA-1 test corpus | 0 of 297 | |
 | PDF/UA reference suite | 0 of 10 | |
 
+The thresholds are uacheck's own and not values from a standard:
+
+- A paragraph is compared with a look (font, size, weight and colour) that at least 3 headings have. These have to be at
+  least half of all paragraphs and headings with it, and at most 2% of the running text may have it. The paragraph has at
+  least 4 letters, and no other paragraph or heading has its text.
+- The look alone is not enough. Running text, a line that ends with a colon, a list or a table of contents has to follow,
+  and no heading, figure or line of the same look may stand right before. A section number replaces both signs. Without a
+  second sign a paragraph that stands out keeps its question from `headings-present`.
+- Levels are compared in a series of at least 2 consecutive section numbers, and the level that most of them have is the
+  right one. Without such a level nothing is reported. A heading without a number ends the sections of its own level and
+  below. The first number of a subsection may be 1 to 3. Entries of a table of contents with a row of dots are left out.
+- Running text has at least 100 letters, is written in sentences, and looks like at least 10% of the running text in
+  paragraphs. A single long question is a title.
+
 How often the findings are right was judged on 4,459 real tagged files that are not published, mostly insurance terms,
-contracts, price lists and forms. The rules were made with these files at hand. Each finding was compared with the page:
-all of a kind, or a random 40 with at most two for each file. One finding counts all headings or paragraphs of its kind.
+contracts, price lists and forms. The rules were made with these files at hand. One finding for each file and each template
+was compared with the page, layouts that occur once first. One finding counts all headings or paragraphs of its kind.
 
 | Finding | Files | Headings or paragraphs | Judged | Right | Wrong | Doubtful |
 | --- | --- | --- | --- | --- | --- | --- |
-| Paragraph that looks like the headings | 166 | 364 | 40 | 40 | 0 | 0 |
-| Subsection that is not on a lower level | 48 | 1,186 | 40 | 40 | 0 | 0 |
-| Next number, same look, other level | 22 | 41 | 22 | 22 | 0 | 0 |
-| Running text in a heading | 221 | 1,149 | 40 | 38 | 1 | 1 |
-| Page number in a heading | 14 | 36 | 14 | 14 | 0 | 0 |
+| Paragraph that looks like the headings | 126 | 260 | 30 | 28 | 1 | 1 |
+| Subsection that is not on a lower level | 44 | 879 | 19 | 19 | 0 | 0 |
+| Heading on another level than most of its series | 14 | 20 | 13 | 13 | 0 | 0 |
+| Running text in a heading | 181 | 1,053 | 30 | 30 | 0 | 0 |
 
-The wrong one was a title with a long note in brackets, and such a title is no longer reported. The doubtful one is a
-question with its explanation in one heading. In a sample before that, 2 of 40 paragraphs were wrong and 7 were
-doubtful, such as names on the first page. That is why titles there need a number or a heading of that look before them.
-Many files come from the same few templates, so the numbers say less than their size suggests. All 14 files with a page
-number but one are of one kind.
+The wrong one is a line with a date below the title of a price list. The doubtful one is the name of a company above its
+address. The files with wrong levels come from only 19 and 13 templates. All were judged, and all but 3 were known from
+earlier rounds, so these two rows say less than the others.
 
 What the rules find of one defect that was made in a file without such advice, with up to 80 files for each kind:
 
 | Defect | Found |
 | --- | --- |
-| Title tagged as a paragraph | 33 of 80, and a question about 14 more |
-| A quarter of the titles tagged as paragraphs | 253 of 496 titles, in 49 of 80 files |
-| Subsection on the level of its section | 44 of 44 |
-| Numbered heading one level lower than the one before it | 46 of 46 |
-| Paragraph with at least 150 letters tagged as a heading | 80 of 80 |
-| Sentence with 40 to 99 letters tagged as a heading | 0 of 80 |
-| Page number tagged as a heading | 40 of 48 |
+| Title tagged as a paragraph | 22 of 80, and a question about 21 more |
+| A quarter of the titles tagged as paragraphs | 301 of 555 titles, in 50 of 80 files |
+| Subsection on the level of its section | 36 of 44 |
+| Numbered heading one level lower than the one before it | 28 of 46 |
+| Paragraph with at least 150 letters tagged as a heading | 67 of 80 |
+| Sentence with 40 to 99 letters tagged as a heading | 1 of 80 |
 
-They stay silent when the evidence is weak. A title is missed when fewer than three headings look the same, when more
-paragraphs than headings do, in a table, or before the first such heading on the first page. Levels are compared by
-section numbers only: headings of one look with different levels, and a subheading that is larger than the heading
-above it, are often meant that way. Of 18 such larger subheadings that were judged, about half were. Headings in
-invisible text, as over a scan, are left out. In 102 of the files a rule is undecided because the text of a heading
-cannot be read.
+They stay silent when the evidence is weak. A title is missed when fewer than three headings look the same, in a table,
+right before a table, a figure or another heading, or when it stands twice in the document. Levels are compared by section
+numbers only: headings of one look with different levels, and a subheading that is larger than the heading above it, are
+often meant that way. Of 18 such larger subheadings that were judged, about half were. A long text in a look of its own is
+not reported, because a real title can be long. The number of a page that is tagged as a heading is not looked for.
+Headings in invisible text, as over a scan, are left out. In 100 of the files a rule is undecided because the text of a
+heading cannot be read.
 
 **Places.** The defect set has 12 files with the same defect twice. In 8 of them each defect has findings with a
 structure path of its own. In 2, both are reported without separate places: two findings about the document, and one

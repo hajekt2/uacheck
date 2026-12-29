@@ -418,8 +418,8 @@ The goal of a loop is a repaired source, such as a document or a template, not a
    with its `code` and `message`. Do not change the document only to silence it.
 5. For each entry of `ask` and each finding with the outcome `review`: give the question to a person. Do not answer it as
    passed. `uacheck show FILE.pdf ID` has what uacheck saw. For example, `looks-like-heading` asks about a paragraph that
-   is set like a heading, and names its font size and that of the running text. When it looks the same as headings of the
-   document, the rule `section-titles-tagged-headings` gives advice instead.
+   is set like a heading, and names its font size and that of the running text. When it also looks the same as headings of
+   the document and begins a section, the rule `section-titles-tagged-headings` gives advice instead.
 6. Confirm a repair by the rule, not by the ID. A missing ID [does not prove a repair](#findings-and-their-ids). Compare
    the outcome and the counts of the rule in `rules` with the earlier report, or run
    `uacheck show -rule RULE FILE.pdf ID`.
