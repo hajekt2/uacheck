@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"ua1.dev/uacheck/internal/pdftest"
 )
 
 func title(tag, text string) styled { return styled{text: text, font: "B", size: 14, tag: tag} }
@@ -31,19 +33,6 @@ func TestUntaggedTitles(t *testing.T) {
 	text := func(text string) styled { return title("P", text) }
 	after := func(list ...styled) []styled { return append(append(sections(), list...), body(runningText)) }
 	first := func(list ...styled) []styled { return append(list, sections()...) }
-	onPages := func(texts ...string) []styled {
-		list := sections()
-		for i, text := range texts {
-			list = append(list, styled{text: text, font: "B", size: 14, page: i + 1, y: 800}, styled{text: runningText, size: 11, page: i + 1})
-		}
-		return list
-	}
-	on := func(page int, list []styled) []styled {
-		for i := range list {
-			list[i].page = page
-		}
-		return list
-	}
 	for _, tt := range []struct {
 		name     string
 		list     []styled
@@ -72,17 +61,20 @@ func TestUntaggedTitles(t *testing.T) {
 		{"goes on in small letters", after(text("and next steps")), 0, true},
 		{"other text beside it", after(change(func(s *styled) { s.y = 500 }), styled{text: "Room 5", size: 11, y: 500}), 0, true},
 		{"beside other text", after(styled{text: "Room 5", size: 11, y: 500}, change(func(s *styled) { s.y = 500 })), 0, true},
-		{"another edge", after(before("1 0 0 1 33 0 cm")), 0, true},
-		{"the same middle", after(before("1 0 0 1 10.5 0 cm")), 1, true}, // 13 and 10 letters, each 7 wide
 		{"replacement text", after(change(func(s *styled) { s.entries = "/ActualText (Other)" })), 0, true},
 		{"font not known", after(change(func(s *styled) { s.font = "X" })), 0, true},
 
-		{"first on the first page", first(text(next)), 0, true},
-		{"numbered on the first page", first(text("1. Next steps")), 1, true},
-		{"first on the second page", on(1, first(text(next), body(runningText))), 1, true},
-		{"running header", onPages("Our terms", "Our terms", "Our terms"), 0, true},
-		{"the same on two pages", onPages("Our terms", "Our terms"), 2, true},
-		{"other text on each page", onPages("Our terms", "Your terms", "All terms"), 3, true},
+		{"first of all", first(text(next), body(runningText)), 1, true},
+		{"leads to something", after(text(next), body("Bring these things with you:"), title("P", "")), 1, true},
+		{"nothing after it", append(sections(), text(next)), 0, true},
+		{"a few words after it", append(sections(), text(next), body("Five years"), body(runningText)), 0, true},
+		{"a heading after it", first(text(next)), 0, true},
+		{"a number, and a heading after it", first(text("1. Next steps")), 1, true},
+		{"after a heading", after(change(func(s *styled) { s.tag, s.size = "H3", 15 }), text(next)), 0, true},
+		{"a number, and after a heading", after(change(func(s *styled) { s.tag, s.size = "H3", 15 }), text("1. Next steps")), 1, true},
+		{"after a line that looks the same", after(text("Our terms"), text(next)), 0, true},
+		{"a text that repeats", after(text(next), body(runningText), text(next)), 0, true},
+		{"text of a heading", after(text("How to pay")), 0, true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			doc := openGeoDoc(t, styledPDF(tt.list, ""))
@@ -119,7 +111,7 @@ func TestUntaggedTitles(t *testing.T) {
 // A paragraph is compared with the last heading before it, or else with the first one. The
 // lines are 20 apart from 780 down.
 func TestUntaggedTitlesLike(t *testing.T) {
-	list := slices.Insert(sections(), 4, title("P", "Next steps"))
+	list := slices.Insert(sections(), 4, title("P", "Next steps"), body(runningText))
 	groups, _, err := openGeoDoc(t, styledPDF(list, "")).UntaggedTitles(t.Context())
 	if err != nil || len(groups) != 1 || math.Round((780-groups[0].Like.Box.Y0)/20) != 2 {
 		t.Errorf("%+v, %v", groups, err)
@@ -133,20 +125,28 @@ func TestUntaggedTitlesLike(t *testing.T) {
 
 func TestHeadingTextsSections(t *testing.T) {
 	for _, tt := range []struct{ name, headings, want string }{
-		// For each heading, the number of its section and of the one before it.
-		{"sections", "H1 1 One|H2 1.1 Two|H2 1.2 Two|H1 2 One|H2 2.1 Two", "- -|1 -|1 1.1|- 1|2 -"},
-		{"three parts", "H1 1 One|H2 1.1 Two|H3 1.1.1 Three|H2 1.2 Two", "- -|1 -|1.1 -|1 1.1"},
-		{"no number between", "H1 1 One|H2 More|H2 1.1 Two", "- -|- -|1 -"},
-		{"other marks", "H1 1. One|H2 1.1. Two|H2 1.2\\) Two", "- -|1. -|1. 1.1."},
-		{"section signs", "H1 § 1 One|H1 § 2 Two", "- -|- §"},
-		{"one is left out", "H1 1 One|H2 1.1 Two|H2 1.3 Two", "- -|1 -|1 -"},
-		{"a section is left out", "H1 1 One|H2 2.1 Two", "- -|- -"},
-		{"the first ones are left out", "H1 1 One|H2 1.4 Two|H2 1.5 Two", "- -|- -|- 1.4"},
-		{"begins again", "H1 1 One|H2 1.1 Two|H1 1 One|H2 1.1 Two", "- -|1 -|- -|1 -"},
-		{"generic", "H 1 One|H 1.1 Two", "- -|- -"},
-		{"no title behind it", "H1 1 One|H2 1.1 25", "- -|- -"},
-		{"one without a look", "H1 1 One|T H2 1.1 Two|H2 1.2 Two", "- -|- -"},
-		{"one that cannot be read", "H1 1 One|X H2 1.1 Two|H2 1.2 Two", "- -|?|- -"},
+		// For each heading, the number of its section and that of one with the level of most
+		// parts beside it.
+		{"sections", "H1 1 One|H2 1.1 Two|H2 1.2 Two|H1 2 One|H2 2.1 Two", "- 2|1 1.2|1 1.1|- 1|2 -"},
+		{"three parts", "H1 1 One|H2 1.1 Two|H3 1.1.1 Three|H2 1.2 Two|H1 2 One", "- 2|1 1.2|1.1 -|1 1.1|- 1"},
+		{"one section only", "H1 1 One|H1 1.1 Two", "- -|- -"},
+		{"a wrong level", "H1 1 One|H2 1.1 Two|H2 1.2 Two|H1 1.3 Two|H1 2 One", "- 2|1 1.2|1 1.1|1 1.1|- 1"},
+		{"as many of each level", "H1 1 One|H2 2 One|H2 2.1 Two", "- -|- -|- -"},
+		{"the section is the wrong one", "H1 1 One|H3 2 One|H2 2.1 Two|H1 3 One", "- 3|- 1|- -|- 1"},
+		{"all parts are too high", "H2 1 One|H1 1.1 Two|H1 1.2 Two|H2 2 One", "- 2|1 -|1 -|- 1"},
+		{"no number between, lower", "H1 1 One|H3 More|H2 1.1 Two|H1 2 One", "- 2|- -|1 -|- 1"},
+		{"no number between, not lower", "H1 1 One|H1 More|H2 1.1 Two|H1 2 One", "- -|- -|- -|- -"},
+		{"numbers of its own", "H2 1 One|H2 More|H3 1 One|H3 2 One", "- -|- -|- 2|- 1"},
+		{"other marks", "H1 1. One|H2 1.1. Two|H2 1.2\\) Two|H1 2. One", "- 2.|1. 1.2\\)|1. 1.1.|- 1."},
+		{"section signs", "H1 § 1 One|H1 § 2 Two", "- §|- §"},
+		{"one is left out", "H1 1 One|H2 1.1 Two|H2 1.3 Two|H1 2 One", "- 2|1 -|1 -|- 1"},
+		{"a section is left out", "H1 1 One|H1 2 One|H2 3.1 Two", "- 2|- 1|- -"},
+		{"the first ones are left out", "H1 1 One|H2 1.4 Two|H2 1.5 Two|H1 2 One", "- 2|- 1.5|- 1.4|- 1"},
+		{"generic", "H 1 One|H 1.1 Two|H 2 One", "- -|- -|- -"},
+		{"no title behind it", "H1 1 One|H2 1.1 25|H1 2 One", "- 2|- -|- 1"},
+		{"contents", "H1 1 One ....... 1|H1 1.1 Two ....... 1|H1 2 One ....... 2|H1 1 One", "- -"},
+		{"one without a look", "H1 1 One|T H2 1.1 Two|H2 1.2 Two|H1 2 One", "- -|- -|- -"},
+		{"one that cannot be read", "H1 1 One|X H2 1.1 Two|H2 1.2 Two|H1 2 One", "- -|?|- -|- -"},
 	} {
 		var list []styled
 		for h := range strings.SplitSeq(tt.headings, "|") {
@@ -161,15 +161,20 @@ func TestHeadingTextsSections(t *testing.T) {
 			s.text = strings.ReplaceAll(s.text, "§", "\\247")
 			list = append(list, s)
 		}
-		texts, err := openGeoDoc(t, styledPDF(list, "")).HeadingTexts(t.Context())
+		doc := openGeoDoc(t, styledPDF(list, ""))
+		texts, err := doc.HeadingTexts(t.Context())
 		if err != nil {
 			t.Fatal(err)
+		}
+		numbers := map[*Element]string{}
+		for i, e := range headingsOf(t, doc) {
+			numbers[e] = list[i].text
 		}
 		number := func(h *HeadingText) string {
 			if h == nil {
 				return "-"
 			}
-			text, _, _ := strings.Cut(list[slices.Index(texts, h)].text, " ")
+			text, _, _ := strings.Cut(numbers[h.Element], " ")
 			return strings.ReplaceAll(text, "\\247", "§")
 		}
 		var got []string
@@ -178,7 +183,7 @@ func TestHeadingTextsSections(t *testing.T) {
 				got = append(got, "?")
 				continue
 			}
-			got = append(got, number(h.Section)+" "+number(h.Previous))
+			got = append(got, number(h.Section)+" "+number(h.Like))
 		}
 		if s := strings.Join(got, "|"); s != tt.want {
 			t.Errorf("%s: got %q, want %q", tt.name, s, tt.want)
@@ -186,71 +191,60 @@ func TestHeadingTextsSections(t *testing.T) {
 	}
 }
 
+func headingsOf(t *testing.T, doc *Document) (list []*Element) {
+	t.Helper()
+	tree, err := doc.Tree(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range tree.Elements {
+		if e.IsHeading() {
+			list = append(list, e)
+		}
+	}
+	return list
+}
+
 // Headings with consecutive numbers are only alike when they look the same.
-func TestHeadingTextsPreviousLook(t *testing.T) {
+func TestHeadingTextsLook(t *testing.T) {
 	small := title("H2", "2 Two")
 	small.size = 12
 	texts, err := openGeoDoc(t, styledPDF([]styled{title("H1", "1 One"), small}, "")).HeadingTexts(t.Context())
-	if err != nil || len(texts) != 2 || texts[1].Previous != nil {
+	if err != nil || len(texts) != 2 || texts[1].Like != nil {
 		t.Errorf("%+v, %v", texts, err)
 	}
 }
 
 func TestHeadingTextsRunning(t *testing.T) {
-	const page, words = 595, "The office is open on all weekdays from nine to four"
-	long := strings.TrimSpace(strings.Repeat("the office is open on weekdays and ", 6)) // 174 letters
-	middle := long[:140]                                                                // 116 letters
+	long := strings.TrimSpace(strings.Repeat("the office is open on weekdays and ", 4)) // 116 letters
+	inBody := func(text string) styled { return styled{text: text, size: 11, tag: "H2"} }
 	for _, tt := range []struct {
 		name    string
 		heading styled
-		want    string
+		want    bool
 	}{
-		{"title", title("H2", "Opening hours"), ""},
-		{"long title", title("H2", long), ""},
-		{"long sentence", title("H2", long+"."), "running"},
-		{"long question", title("H2", long+"?"), ""},
-		{"long note in brackets", title("H2", "Opening hours \\("+long+".\\)"), ""},
-		{"sentence inside", title("H2", words+". "+long), "running"},
-		{"middle length, own look", title("H2", middle+"."), ""},
-		{"middle length, look of the text", styled{text: middle + ".", size: 11, tag: "H2"}, "running"},
-		{"short sentence", styled{text: runningText, size: 11, tag: "H2"}, ""},
-		{"replacement text", styled{text: long + ".", size: 11, tag: "H2", entries: "/ActualText (Hours)"}, ""},
-		{"alternative text", styled{text: long + ".", size: 11, tag: "H2", entries: "/Alt (Hours)"}, ""},
-		{"empty", title("H2", " "), "none"},
-
-		{"page number", styled{text: "1", size: 9, tag: "H2", y: 30}, "page"},
-		{"page number at the top", styled{text: "- 1", size: 9, tag: "H2", y: 800}, "page"},
-		{"of all pages", styled{text: "Page 1 of 2", size: 9, tag: "H2", y: 30}, "page"},
-		{"of other pages", styled{text: "Page 1 of 3", size: 9, tag: "H2", y: 30}, ""},
-		{"another number", styled{text: "2", size: 9, tag: "H2", y: 30}, ""},
-		{"with a word", styled{text: "Part 1", size: 9, tag: "H2", y: 30}, ""},
-		{"a word after it", styled{text: "1.2 Hours", size: 9, tag: "H2", y: 30}, ""},
-		{"with a full stop", styled{text: "1.", size: 9, tag: "H2", y: 30}, ""},
-		{"in the middle", styled{text: "1", size: 9, tag: "H2", y: 400}, ""},
+		{"title", title("H2", "Opening hours"), false},
+		{"a sentence in the look of the text", inBody(long + "."), true},
+		{"a question in it", inBody(long + "?"), false},
+		{"a sentence inside", inBody("We are here. " + long), true},
+		{"no sentence", inBody(long), false},
+		{"a short sentence", inBody(runningText), false},
+		{"a look of its own", title("H2", long+"."), false},
+		{"replacement text", styled{text: long + ".", size: 11, tag: "H2", entries: "/ActualText (Hours)"}, false},
+		{"alternative text", styled{text: long + ".", size: 11, tag: "H2", entries: "/Alt (Hours)"}, false},
 	} {
-		t.Run(tt.name, func(t *testing.T) {
-			list := []styled{body(runningText), body(runningText), tt.heading, {text: runningText, size: 11, page: 1}}
-			texts, err := openGeoDoc(t, styledPDF(list, "")).HeadingTexts(t.Context())
-			if err != nil {
-				t.Fatal(err)
-			}
-			got := "none"
-			if len(texts) > 0 {
-				got = ""
-				if texts[0].Running {
-					got += "running"
-				}
-				if texts[0].PageNumber {
-					got += "page"
-				}
-				if !texts[0].Known || texts[0].Page != 1 || texts[0].Box == nil || texts[0].Box.X0 > page {
-					t.Errorf("place %+v", texts[0])
-				}
-			}
-			if got != tt.want {
-				t.Errorf("got %q, want %q", got, tt.want)
-			}
-		})
+		list := []styled{body(runningText), body(runningText), tt.heading}
+		texts, err := openGeoDoc(t, styledPDF(list, "")).HeadingTexts(t.Context())
+		if err != nil || len(texts) != 1 {
+			t.Fatalf("%s: %+v, %v", tt.name, texts, err)
+		}
+		if h := texts[0]; h.Running != tt.want || !h.Known || h.Page != 1 || h.Box == nil {
+			t.Errorf("%s: %+v", tt.name, h)
+		}
+	}
+	texts, err := openGeoDoc(t, styledPDF([]styled{title("H2", " ")}, "")).HeadingTexts(t.Context())
+	if err != nil || len(texts) != 0 {
+		t.Errorf("empty: %+v, %v", texts, err)
 	}
 }
 
@@ -259,7 +253,7 @@ func TestSectionNumber(t *testing.T) {
 		"2 Scope": "[2]", "2. Scope": "[2]", "2.1 Scope": "[2 1]", "2.1. Scope": "[2 1]", "2.1.10) Scope": "[2 1 10]", "§ 3 Scope": "[3]", "§3 Scope": "[3]",
 		"Scope": "[]", "": "[]", "2": "[]", "2 ": "[]", "2.Scope": "[]", "2024 Scope": "[]", "2.100 Scope": "[]", "2 000 members": "[]", "2 - 3 days": "[]", "2,5 days": "[]", "§ Scope": "[]", "A.1 Scope": "[]",
 	} {
-		if got := fmt.Sprint(sectionNumber([]rune(text))); got != want {
+		if got := fmt.Sprint(sectionNumber(text)); got != want {
 			t.Errorf("%q: got %s, want %s", text, got, want)
 		}
 	}
@@ -308,5 +302,39 @@ func TestUntaggedTitlesStops(t *testing.T) {
 	}
 	if _, compared, err := doc.UntaggedTitles(t.Context()); err != nil || !compared {
 		t.Errorf("after a stop: %t, %v", compared, err)
+	}
+}
+
+// A heading says nothing new about the paragraphs around it, so it changes no question.
+func TestHeadingLikeBeforeQuestionHeading(t *testing.T) {
+	bold := func(text string) styled { return styled{text: text, font: "B", size: 11} }
+	list := []styled{bold("Closing costs"), body(runningText), bold("Further help"), title("H2", "How can I ask for additional information?")}
+	if n := len(headingLike(t, styledPDF(list, ""))); n != 1 {
+		t.Errorf("%d questions, want 1", n)
+	}
+}
+
+// A paragraph with the same content as a heading keeps its question.
+func TestHeadingLikeSharedWithHeading(t *testing.T) {
+	const content = "/P << /MCID 0 >> BDC BT /F 9 Tf 20 180 Td (" + runningText + ") Tj ET EMC " +
+		"/P << /MCID 1 >> BDC BT /F 14 Tf 20 150 Td (Opening hours) Tj ET EMC " +
+		"/P << /MCID 2 >> BDC BT /F 9 Tf 20 120 Td (" + runningText + ") Tj ET EMC"
+	kid := func(tag string, mcid int) string { return fmt.Sprintf("<< /S /%s /Pg 5 0 R /K %d >> ", tag, mcid) }
+	for _, heading := range []string{"", kid("H1", 1)} {
+		data := pdftest.Tagged("/K ["+kid("P", 0)+heading+kid("P", 1)+kid("P", 2)+"]", []string{content})
+		if n := len(headingLike(t, data)); n != 1 {
+			t.Errorf("%q: %d questions, want 1", heading, n)
+		}
+	}
+}
+
+func TestHeadingOverTwoPages(t *testing.T) {
+	data := pdftest.Tagged("/K << /S /H1 /Pg 5 0 R /K [0 << /Type /MCR /Pg 7 0 R /MCID 0 >>] >>", []string{
+		"/H1 << /MCID 0 >> BDC BT /F 7 Tf 15 182 Td (These terms apply) Tj ET EMC",
+		"/H1 << /MCID 0 >> BDC BT /F 7 Tf 15 182 Td (to customers) Tj 0 -10 Td (of the bank) Tj ET EMC",
+	})
+	texts, err := openGeoDoc(t, data).HeadingTexts(t.Context())
+	if err != nil || len(texts) != 1 || texts[0].Page != 1 || texts[0].Lines != 3 || texts[0].Box != nil {
+		t.Errorf("%+v, %v", texts, err)
 	}
 }

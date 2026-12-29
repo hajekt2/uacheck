@@ -5,10 +5,10 @@ import (
 	"context"
 	"hash/fnv"
 	"math"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
-	"unicode"
 
 	"ua1.dev/uacheck/internal/pdf"
 )
@@ -20,28 +20,19 @@ const (
 	// that look, and maxBodyShare is the most of the running text that may have it.
 	MinSameLook  = 3
 	maxBodyShare = 0.02
-	// sameEdge is how far apart, in user space units, the left edges or the middles of two
-	// texts are when they are aligned.
-	sameEdge = 2
 	// minTitleLetters is the least number of letters in a title without a heading tag.
 	minTitleLetters = 4
 	// maxLooks is the most looks that are counted for one element. Real text has a few, and
 	// only text with a single one is compared.
 	maxLooks = 16
 
-	// A heading with this many letters that ends as a sentence, or has the end of one in it,
-	// is running text. It needs fewer when at least bodyLookShare of the running text in
-	// paragraphs has the same look.
-	longHeading     = 150
-	longBodyHeading = 100
-	bodyLookShare   = 0.1
-
-	// maxPageWords is the most letters beside the number of a page.
-	maxPageWords = 12
+	// longHeading is the least number of letters in a heading that is running text, and
+	// bodyLookShare how much of the running text in paragraphs has to look the same.
+	longHeading   = 100
+	bodyLookShare = 0.1
 
 	// maxFirstPart is the highest number of the first part that a section can be sure to
-	// have. Before a higher one the parts with lower numbers are missing, so the heading in
-	// front is more likely something else than its section.
+	// have. Before a higher one the parts with lower numbers are missing.
 	maxFirstPart = 3
 )
 
@@ -99,10 +90,11 @@ func (b *block) look() (most look, only bool) {
 	return most, len(b.looks) == 1
 }
 
-// UntaggedTitles are paragraphs (P) that look exactly like headings of the same document.
+// UntaggedTitles are paragraphs (P) that look exactly like headings of the same document and
+// begin a section as they do.
 type UntaggedTitles struct {
-	// Titles are in document order, and Like is a heading with the same look and edge as the
-	// first of them.
+	// Titles are in document order, and Like is a heading with the same look: the last one
+	// before the first of them, or else the first one after it.
 	Titles []PlacedElement
 	Like   PlacedElement
 	// Headings is the number of headings with this look, and Types are their types.
@@ -122,24 +114,6 @@ type PlacedElement struct {
 
 func (b *block) placed() PlacedElement { return PlacedElement{b.element, b.page, b.box} }
 
-type untaggedTitles struct {
-	titles, headings []*block
-	look             look
-	edges            map[edge]*block // the last heading so far, or else the first one
-	started          bool            // a heading came before
-}
-
-// edge is the left edge of a text or its middle, in steps of sameEdge.
-type edge struct {
-	middle bool
-	at     int
-}
-
-func edgesOf(box *Rect) [2]edge {
-	step := func(v float64) int { return int(math.Round(v / sameEdge)) }
-	return [2]edge{{false, step(box.X0)}, {true, step((box.X0 + box.X1) / 2)}}
-}
-
 // UntaggedTitles returns a group for each look. Compared says whether some headings of the
 // document show what a heading looks like. The error is that of a stop.
 func (d *Document) UntaggedTitles(ctx context.Context) (groups []UntaggedTitles, compared bool, err error) {
@@ -147,16 +121,16 @@ func (d *Document) UntaggedTitles(ctx context.Context) (groups []UntaggedTitles,
 	if err != nil {
 		return nil, false, err
 	}
-	for _, found := range p.untaggedTitles() {
+	for _, h := range p.titleLooks() {
 		compared = true
-		if len(found.titles) == 0 {
+		if len(h.titles) == 0 {
 			continue
 		}
-		g := UntaggedTitles{Like: found.titles[0].like.placed(), Headings: len(found.headings), Font: found.look.font, Size: float64(found.look.size) / 10, Bold: found.look.bold}
-		for _, b := range found.titles {
+		g := UntaggedTitles{Like: h.titles[0].like.placed(), Headings: len(h.headings), Font: h.look.font, Size: float64(h.look.size) / 10, Bold: h.look.bold}
+		for _, b := range h.titles {
 			g.Titles = append(g.Titles, b.placed())
 		}
-		for _, b := range found.headings {
+		for _, b := range h.headings {
 			g.Types = append(g.Types, b.element.Type)
 		}
 		slices.Sort(g.Types)
@@ -166,102 +140,89 @@ func (d *Document) UntaggedTitles(ctx context.Context) (groups []UntaggedTitles,
 	return groups, compared, ctx.Err()
 }
 
-// untaggedTitles returns the looks that belong to headings, each with the paragraphs that
-// have it too and read like a heading. Left out are paragraphs without a number on the first
-// page before a heading with that look, those that stand beside other text or where no
-// heading of that look stands, and running headers.
-func (p *paragraphs) untaggedTitles() []*untaggedTitles {
+// titleLook is a look that belongs to headings.
+type titleLook struct {
+	look
+	headings, titles []*block // titles have no heading tag
+}
+
+// titleLooks finds the paragraphs that have the look of headings, read like one, and begin a
+// section. The sign of this is a section number, or that running text or a list follows and
+// no heading, figure or line in that look stands right before. No other paragraph or heading
+// has the same text.
+func (p *paragraphs) titleLooks() []*titleLook {
 	if p.looksKnown {
-		return p.titles
+		return p.looks
 	}
 	p.looksKnown = true
-	byLook := map[look]*untaggedTitles{}
-	others, body, all := map[look]int{}, map[look]int{}, 0
+	byLook, others, texts := map[look]*titleLook{}, map[look]int{}, map[string]int{}
 	for _, b := range p.blocks {
 		if !b.known || b.letters == 0 {
 			continue
 		}
+		texts[string(b.start)]++
 		l, only := b.look()
 		switch {
 		case !b.element.IsHeading():
 			others[l]++
-			if b.prose {
-				body[l] += b.letters
-				all += b.letters
-			}
 		case only:
-			t := byLook[l]
-			if t == nil {
-				t = &untaggedTitles{look: l, edges: map[edge]*block{}}
-				byLook[l] = t
-				p.titles = append(p.titles, t)
+			if byLook[l] == nil {
+				byLook[l] = &titleLook{look: l}
+				p.looks = append(p.looks, byLook[l])
 			}
-			t.headings = append(t.headings, b)
+			byLook[l].headings = append(byLook[l].headings, b)
 		}
 	}
-	p.titles = slices.DeleteFunc(p.titles, func(t *untaggedTitles) bool {
-		if len(t.headings) < max(MinSameLook, others[t.look]) || float64(body[t.look]) > maxBodyShare*float64(all) {
-			delete(byLook, t.look)
-			return true
+	p.looks = slices.DeleteFunc(p.looks, func(h *titleLook) bool {
+		few := len(h.headings) < max(MinSameLook, others[h.look]) || float64(p.body[h.look]) > maxBodyShare*float64(p.prose)
+		if few {
+			delete(byLook, h.look)
 		}
-		for _, h := range slices.Backward(t.headings) {
-			t.stands(h)
-		}
-		return false
+		return few
 	})
-	lines := runningLines{}
-	var before *block // with text
-	for i, b := range p.blocks {
-		if !b.known || b.runes == 0 {
+	last := map[look]*block{}
+	var before, title *block // a title waits for what follows
+	for _, b := range p.blocks {
+		if b.element.Type == "P" && b.runes == 0 {
 			continue
 		}
+		if title != nil {
+			if (sectionNumber(string(title.start)) != nil || b.isText()) && !title.beside(b) {
+				h := byLook[title.looks[0].look]
+				title.like = cmp.Or(last[h.look], h.headings[0])
+				h.titles = append(h.titles, title)
+			}
+			title = nil
+		}
 		l, only := b.look()
-		t := byLook[l]
+		h := byLook[l]
 		switch {
+		case h == nil || !only || !b.known:
 		case b.element.IsHeading():
-			if t != nil && only {
-				t.stands(b)
-				t.started = true
-			}
-		case t != nil && only && !b.prose:
-			lines.add(b)
-			// The first page often begins with a letterhead, names and titles of its own kind.
-			begun := t.started || b.page > 1 || sectionNumber(b.start) != nil
-			if begun && b.plain && !b.nested && b.letters >= minTitleLetters && b.readsLikeHeading() && !b.beside(before) && !b.beside(nextWithText(p.blocks[i+1:])) {
-				if b.like = t.aligned(b); b.like != nil {
-					t.titles = append(t.titles, b)
-				}
-			}
+			last[l] = b
+		case b.plain && !b.prose && b.letters >= minTitleLetters && b.readsLikeHeading() && texts[string(b.start)] == 1 && !b.goesOn(before):
+			title = b
 		}
 		before = b
 	}
-	for _, t := range p.titles {
-		t.titles = slices.DeleteFunc(t.titles, func(b *block) bool {
-			if lines.has(b) {
-				b.like = nil
-			}
-			return b.like == nil
-		})
-	}
-	return p.titles
+	return p.looks
 }
 
-// stands notes where a heading stands.
-func (t *untaggedTitles) stands(h *block) {
-	if h.box != nil {
-		for _, e := range edgesOf(h.box) {
-			t.edges[e] = h
-		}
-	}
+// isText reports whether the block is what stands below a title: running text, also when it
+// leads to something with a colon, or a list.
+func (b *block) isText() bool {
+	return b.prose || b.element.Type == "L" || b.element.Type == "TOC" ||
+		b.element.Type == "P" && b.letters >= sentenceLetters && strings.ContainsRune(pauses, b.last)
 }
 
-func nextWithText(blocks []*block) *block {
-	for _, b := range blocks {
-		if b.known && b.runes > 0 {
-			return b
-		}
+// goesOn reports whether the block belongs to what stands before it.
+func (b *block) goesOn(before *block) bool {
+	if before == nil {
+		return false
 	}
-	return nil
+	l, _ := before.look()
+	part := before.element.IsHeading() || before.element.Type == "Figure" || l == b.looks[0].look
+	return part && sectionNumber(string(b.start)) == nil || b.beside(before)
 }
 
 // beside reports whether another block has a line at the height of this one, as beside a
@@ -273,20 +234,6 @@ func (b *block) beside(other *block) bool {
 	return other != nil && other.page == b.page && (near(other.first) || near(other.line))
 }
 
-// aligned returns a heading that begins at the same left edge or has the same middle: one of
-// the last before the block, or else the first one after it.
-func (t *untaggedTitles) aligned(b *block) (found *block) {
-	if b.box == nil {
-		return nil
-	}
-	for _, e := range edgesOf(b.box) {
-		for _, near := range []int{0, -1, 1} {
-			found = cmp.Or(found, t.edges[edge{e.middle, e.at + near}])
-		}
-	}
-	return found
-}
-
 // HeadingText is what the text of a heading says about its place in the document.
 type HeadingText struct {
 	PlacedElement
@@ -296,154 +243,144 @@ type HeadingText struct {
 	// Level is zero for the type H.
 	Level          int
 	Letters, Lines int
-	// Running says that it is as long as running text and written in sentences.
+	// Running says that it is written in sentences and looks like the running text.
 	Running bool
-	// PageNumber says that it is the number of its page, in the top or bottom margin.
-	PageNumber bool
-	// Section is the heading that has the number of the section around this one, such as
-	// "2" for "2.1". Previous is the one with the number just before this one in the same
-	// section, such as "2.1" for "2.2", if it looks the same. Each is nil when there is
-	// none or when it is not certain.
-	Section, Previous *HeadingText
+	// Section is the heading with the number of the section around this one, such as "2" for
+	// "2.1". Like is one with the same look and the level that most headings of the same
+	// section have. Each is nil when there is none or when it is not certain.
+	Section, Like *HeadingText
 
-	number []int
 	look   look
+	number []int
+	parts  *parts
+}
+
+// parts are headings with consecutive numbers in one section, which is nil when it is not
+// known.
+type parts struct {
+	section *HeadingText
+	list    []*HeadingText
+}
+
+// level returns the one that most of at least two parts have, and zero without one.
+func (p *parts) level() int {
+	count := map[int]int{}
+	for _, h := range p.list {
+		if count[h.Level]++; count[h.Level] > max(1, len(p.list)/2) {
+			return h.Level
+		}
+	}
+	return 0
 }
 
 // HeadingTexts returns the headings with text of their own in document order. One whose text
-// can be read but has no look is left out, such as invisible text over a scan. The error is
-// that of a stop.
+// can be read but has no look is left out, such as invisible text over a scan, and so is an
+// entry of the contents with a row of dots. The error is that of a stop.
 func (d *Document) HeadingTexts(ctx context.Context) ([]*HeadingText, error) {
 	p, err := d.readParagraphs(ctx)
 	if err != nil {
 		return nil, err
 	}
-	body, all := map[look]int{}, 0
-	for _, b := range p.blocks {
-		if b.prose {
-			l, _ := b.look()
-			body[l] += b.letters
-			all += b.letters
-		}
+	if p.headings != nil {
+		return p.headings, nil
 	}
-	var list, open []*HeadingText
+	p.headings = []*HeadingText{}
+	var open []*HeadingText // the last heading with a number and the sections around it
 	for _, b := range p.blocks {
 		e := b.element
-		if !e.IsHeading() || b.known && b.runes == 0 {
-			continue
-		}
-		if b.noLook {
-			open = nil // it may have a number
+		if !e.IsHeading() || b.known && b.runes == 0 || strings.Contains(string(b.start), "....") {
 			continue
 		}
 		h := &HeadingText{PlacedElement: PlacedElement{Element: e}, Known: b.known}
-		list = append(list, h)
+		if !b.noLook {
+			p.headings = append(p.headings, h)
+		}
 		if !b.known {
-			open = nil
+			open = nil // it may have a number
 			continue
 		}
 		h.PlacedElement, h.Letters, h.Lines = b.placed(), b.letters, b.lines
 		h.look, _ = b.look()
-		h.PageNumber = b.isPageNumber(p.reader.geometry)
+		h.Level, _ = strconv.Atoi(e.Type[1:])
 		if e.ActualText.State != Absent || e.Alt.State != Absent {
-			continue // that is what is read
-		}
-		// The end of a question is no sign, because many titles are questions, and neither
-		// is that of a note in brackets.
-		sentence := !b.bracket && strings.ContainsRune(sentenceEnds, b.last) && !strings.ContainsRune(questionMarks, b.last) || sentenceInside(b.start)
-		h.Running = sentence && (b.letters >= longHeading || b.letters >= longBodyHeading && float64(body[h.look]) >= bodyLookShare*float64(all) && all > 0)
-		if h.Level, _ = strconv.Atoi(e.Type[1:]); h.Level == 0 {
+			open = nil // that is what is read
 			continue
 		}
-		if h.number = sectionNumber(b.start); h.number != nil {
-			open = h.follow(open)
+		sentence := strings.ContainsRune(sentenceEnds, b.last) && !strings.ContainsRune(questionMarks, b.last) || sentenceInside(b.start)
+		h.Running = sentence && b.letters >= longHeading && p.prose > 0 && float64(p.body[h.look]) >= bodyLookShare*float64(p.prose)
+		h.number = sectionNumber(string(b.start))
+		if h.number == nil || h.Level == 0 {
+			// It can begin a section with numbers of its own.
+			if at := slices.IndexFunc(open, func(o *HeadingText) bool { return o.Level >= h.Level }); at >= 0 {
+				open = open[:at]
+			}
+			continue
 		}
+		open = h.follow(open)
 	}
-	return list, ctx.Err()
+	for _, h := range p.headings {
+		h.compare()
+	}
+	return p.headings, ctx.Err()
 }
 
-// isPageNumber reports whether the text is the number of its page alone, or also that of all
-// pages with a word or two, such as "Page 2 of 8". One with a full stop, "2.", is more
-// likely that of a section.
-func (b *block) isPageNumber(g *ContentGeometry) bool {
-	page := g.Page(b.page)
-	if b.letters > maxPageWords || !unicode.IsDigit(b.last) || page == nil || page.VisibleBox == nil {
-		return false
-	}
-	if body := page.VisibleBox.BodyArea(); b.first >= body.Y0 && b.first <= body.Y1 {
-		return false
-	}
-	numbers := strings.FieldsFunc(string(b.start), func(r rune) bool { return !unicode.IsDigit(r) })
-	if len(numbers) == 0 || numbers[0] != strconv.Itoa(b.page) {
-		return false
-	}
-	return len(numbers) == 1 && b.letters == 0 || len(numbers) == 2 && len(g.Pages) > 1 && numbers[1] == strconv.Itoa(len(g.Pages))
-}
-
-// follow finds the section and the previous part of a heading among those that are open: the
-// last numbered heading and the sections around it. It returns the new ones.
+// follow finds the parts that a heading belongs to among those that are open, and returns
+// the new ones.
 func (h *HeadingText) follow(open []*HeadingText) []*HeadingText {
-	var sibling *HeadingText
 	last := len(h.number) - 1
-	for len(open) > 0 {
+	for ; len(open) > 0; open = open[:len(open)-1] {
 		o := open[len(open)-1]
-		if len(o.number) == len(h.number) && slices.Equal(o.number[:last], h.number[:last]) {
-			sibling = o
-		}
 		if len(o.number) <= last && slices.Equal(o.number, h.number[:len(o.number)]) {
 			break
 		}
-		open = open[:len(open)-1]
-	}
-	switch {
-	case sibling != nil:
-		h.Section = sibling.Section
-		if sibling.look == h.look && sibling.number[last]+1 == h.number[last] {
-			h.Previous = sibling
+		if len(o.number) == len(h.number) && slices.Equal(o.number[:last], h.number[:last]) && o.number[last]+1 == h.number[last] {
+			h.parts = o.parts
 		}
-	case len(open) > 0 && h.number[last] <= maxFirstPart:
-		h.Section = open[len(open)-1]
 	}
+	if h.parts == nil {
+		h.parts = &parts{}
+		if len(open) > 0 && h.number[last] <= maxFirstPart {
+			h.parts.section = open[len(open)-1]
+		}
+	}
+	h.parts.list = append(h.parts.list, h)
 	return append(open, h)
 }
 
+// compare sets Section and Like. What a heading is compared with has the same level as most
+// parts beside it, so that not the right one of two is reported.
+func (h *HeadingText) compare() {
+	if h.parts == nil {
+		return
+	}
+	level, section := h.parts.level(), h.parts.section
+	if section != nil && section.parts.level() == section.Level {
+		h.Section = section
+	}
+	if level == 0 || section != nil && level <= section.Level {
+		return
+	}
+	for _, o := range h.parts.list {
+		if o != h && o.Level == level && o.look == h.look {
+			h.Like = o
+			break
+		}
+	}
+}
+
+var numbered = regexp.MustCompile(`^(?:§ ?)?([1-9]\d?(?:\.[1-9]\d?)*)[.)]? \p{L}`)
+
 // sectionNumber reads a number such as "2", "2.1." or "§ 3" at the start of a title. It is
-// nil when there is none, when it does not stand apart from the title, or when what
-// follows is no word: then it may be a date, an amount or a part of a longer number.
-func sectionNumber(text []rune) []int {
-	i := 0
-	if len(text) > 0 && text[0] == '§' {
-		for i = 1; i < len(text) && text[i] == ' '; i++ {
-		}
-	}
-	var number []int
-	for {
-		n, digits := 0, 0
-		for ; i < len(text) && digits < 3 && text[i] >= '0' && text[i] <= '9'; i++ {
-			n, digits = 10*n+int(text[i]-'0'), digits+1
-		}
-		if digits == 0 {
-			break // after the last mark
-		}
-		if digits > 2 {
-			return nil
-		}
-		if number = append(number, n); i == len(text) || text[i] != '.' && text[i] != ')' {
-			break
-		}
-		if i++; text[i-1] == ')' {
-			break
-		}
-	}
-	if len(number) == 0 || i >= len(text) || text[i] != ' ' {
+// nil when there is none or when no word follows: then it may be a date, an amount or a part
+// of a longer number.
+func sectionNumber(text string) (number []int) {
+	found := numbered.FindStringSubmatch(text)
+	if found == nil {
 		return nil
 	}
-	word := 0
-	for i++; i < len(text) && unicode.IsLetter(text[i]); i++ {
-		word++
-	}
-	if word == 0 {
-		return nil
+	for part := range strings.SplitSeq(found[1], ".") {
+		n, _ := strconv.Atoi(part)
+		number = append(number, n)
 	}
 	return number
 }
