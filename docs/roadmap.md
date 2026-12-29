@@ -261,7 +261,8 @@ with the page. One finding counts all headings or paragraphs of its kind.
 The wrong one is the name of a company above its address. Only 7 of the 36 templates with an untagged title, and none of
 the 10 with a wrong level, were new in the last round. So the numbers say how the rules do on these files, and less about
 others. All 80 different titles and the texts of all 330 different subsections were read too: the name of the company is
-the only one that does not fit.
+the only one that does not fit. An independent review of 10 findings of running text had 9 right and
+1 doubtful, a table that is tagged as a heading.
 
 What the rules find of one defect that was made in a file without such advice, with up to 80 files for each kind:
 
