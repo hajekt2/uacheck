@@ -50,9 +50,9 @@ change. [Usage](usage.md#findings-and-their-ids) says what an ID does and does n
   in every output format.
 - **Measured:** each of the 483 conformance failures that the reports of the public files list has a place: 315 name
   a page, 11 only a structure path, and 157 are about the whole document.
-- **Gaps:** `looks-like-heading` is the only review need about one place so far. How often it is right is not
-  measured. The schema does not describe the JSON of `uacheck inspect`; [usage](usage.md#looking-into-a-file) does.
-  Until the first release the format can change without a new version name.
+- **Gaps:** only `looks-like-heading` and `running-text-in-heading` ask about one place so far. How often the first is
+  right is not measured. The schema does not describe the JSON of `uacheck inspect`;
+  [usage](usage.md#looking-into-a-file) does. Until the first release the format can change without a new version name.
 
 ## 3. Support accessibility debugging
 
@@ -223,13 +223,13 @@ It does not judge whether an alternative text describes a picture. It misses a s
 also written in another way or beside other changes, an exchanged day and month, and other words beside an acronym. A
 replacement that says the same in other words or another language is reported, because the rule cannot tell the two apart.
 
-**Misleading headings.** Three rules give advice and change no result: `section-titles-tagged-headings`,
-`heading-levels-match-numbers` and `headings-are-titles`. They are three because each needs another repair: tag the
-title as a heading, change the level, or tag the text as a paragraph. Measured on 2026-12-29:
+**Misleading headings.** `section-titles-tagged-headings` and `heading-levels-match-numbers` give advice, and
+`headings-are-titles` asks a person. None changes the result. They are three rules because each needs another repair: tag
+the title as a heading, change the level, or tag the text as a paragraph. Measured on 2026-12-29:
 
-| Set | Files with advice | What it is about |
+| Set | Files with advice or a question | What it is about |
 | --- | --- | --- |
-| Defect set, layout `plain`, all 238 files | 1 | A paragraph that is tagged H. |
+| Defect set, layout `plain`, all 238 files | 1 | A question about a paragraph that is tagged H. |
 | PDF/UA-1 test corpus | 0 of 297 | |
 | PDF/UA reference suite | 0 of 10 | |
 
@@ -260,9 +260,20 @@ with the page. One finding counts all headings or paragraphs of its kind.
 
 The wrong one is the name of a company above its address. Only 7 of the 36 templates with an untagged title, and none of
 the 10 with a wrong level, were new in the last round. So the numbers say how the rules do on these files, and less about
-others. All 80 different titles and the texts of all 330 different subsections were read too: the name of the company is
-the only one that does not fit. An independent review of 10 findings of running text had 9 right and
-1 doubtful, a table that is tagged as a heading.
+others. All 80 different titles and about 160 of the 330 different subsections were read too: the name of the company is
+the only one that does not fit.
+
+An independent reviewer then judged real files that were not used to make the rules, one finding for each template:
+
+| Finding | Right | Wrong | Doubtful |
+| --- | --- | --- | --- |
+| Paragraph that looks like the headings | 23 | 0 | 0 |
+| Subsection that is not on a lower level | 10 | 0 | 1 |
+| Running text in a heading | 18 | 2 | 0 |
+
+Advice has to be right in at least 95% of the templates. Running text is at 90%, so it is a question and no advice. The two
+wrong ones are a sentence that is the title of a box, and a numbered question above its answers. An earlier review of 10
+findings of running text had 9 right and 1 doubtful, a table that is tagged as a heading.
 
 What the rules find of one defect that was made in a file without such advice, with up to 80 files for each kind:
 
@@ -271,8 +282,11 @@ What the rules find of one defect that was made in a file without such advice, w
 | Title tagged as a paragraph | 14 of 80, and a question about 24 more |
 | A quarter of the titles tagged as paragraphs | 161 of 555 titles, in 39 of 80 files |
 | Subsection on the level of its section | 27 of 44 |
-| Paragraph with at least 150 letters tagged as a heading | 67 of 80 |
-| Sentence with 40 to 99 letters tagged as a heading | 1 of 80 |
+| Paragraph with at least 150 letters tagged as a heading | a question about 67 of 80 |
+| Sentence with 40 to 99 letters tagged as a heading | a question about 1 of 80 |
+
+Two wrong findings are known to be possible. Two software versions in a row that are headings, such as 2.1 and 2.2 after 2,
+look like subsections. A single form label or glossary term with the look of the headings looks like a title.
 
 They stay silent when the evidence is weak. Most untagged titles are missed: those with fewer than three headings that look
 the same, next to another title, before a list or a table, or in a table. Two headings with consecutive numbers and
