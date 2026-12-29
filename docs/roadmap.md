@@ -3,7 +3,7 @@
 The [vision](vision.md) defines the product goal. This roadmap defines how to test progress toward it.
 Phases marked Done describe what is in this repository. The others describe proposed work. There are no release dates.
 
-**Phases 0 to 4 are complete.** All 151 rules run on the new engine, and the old checks and the bridge to them are
+**Phases 0 to 4 are complete.** All 152 rules run on the new engine, and the old checks and the bridge to them are
 gone. **The current priority is [public release readiness](#public-release-readiness).** Phases 5 and 6 wait until
 after the first public release of the command line program and its use in CI.
 This plan does not approve new dependencies, model weights or publication.
@@ -115,7 +115,7 @@ needed for it.
 
 Ready:
 
-- One native Go program for all 151 rules, with the commands of phases 1 to 4.
+- One native Go program for all 152 rules, with the commands of phases 1 to 4.
 - [Usage](usage.md) with exit codes for CI, the [report schema](../spec/uacheck-report-1.schema.json) and the
   [SARIF mapping](../spec/sarif.md).
 - Public [measurements](#measurements) that anyone with the public files can repeat, and a list of
@@ -223,11 +223,50 @@ It does not judge whether an alternative text describes a picture. It misses a s
 also written in another way or beside other changes, an exchanged day and month, and other words beside an acronym. A
 replacement that says the same in other words or another language is reported, because the rule cannot tell the two apart.
 
+**Declared languages.** `declared-language-fits-text` gives advice and changes no result. Measured on 2026-12-29: it has
+no findings of a wrong language in the defect set (layout `plain`), the PDF/UA-1 test corpus and the PDF/UA reference
+suite. In 28 files of these sets it is undecided, because some text cannot be decoded or read. In 4,459 real tagged
+files that are not published it has 1,238 findings in 352 files. 60 of them say that most of the document is in another
+language. It is undecided in 150 files.
+
+A random sample of 60 findings of a slightly earlier version was judged by reading the text, with one finding for each
+file, and at most a few for each pair of languages. One of them is no longer reported. 58 are right and 2 are doubtful:
+a Swedish contract with a slightly longer English translation, said to be mostly in English, and a passage in English
+and Turkish, declared as Turkish. The sample says less than its size suggests. 19 of the 60 are the same few notices
+about free language help in documents of American insurers. The word lists were also improved with these files at hand.
+
+By the standard, Lang in the content counts on a Span only. Some programs write the right language on other marked
+content and a wrong one, or none, on the tag. uacheck does not report such a text, because a reader may use the entry.
+When this was added, it left out 41 findings, and all findings in 41 files. 94 findings about a document were gone or
+became findings about passages. Whether real readers use that entry is still to be tested. If they do not, uacheck
+should report these texts.
+
+1,834 files with a mistake made on purpose show what it misses. In 151 of the 570 with a wrong document language, most
+of the text still has the right language on such marked content, and uacheck reports 15 of them. Of the other 419 it
+notices 407: 361 as a finding about the document, and 46 as passages. For a single passage without such an entry, words
+of two letters or more count:
+
+| Words in the passage | Found, wrong Lang of its own | Found, Lang missing |
+| --- | --- | --- |
+| up to 7 | 0% of 171 | 0% of 116 |
+| 8 to 11 | 13% of 36 | 13% of 22 |
+| 12 to 19 | 56% of 39 | 48% of 39 |
+| 20 to 34 | 90% of 31 | 62% of 43 |
+| 35 to 59 | 94% of 39 | 87% of 31 |
+| 60 or more | 100% of 18 | 89% of 137 |
+
+Text that is known by its script only is a finding of its own. So a document in Ukrainian can have two findings, one for
+Ukrainian and one for a language with Cyrillic letters.
+
+The rule also misses text whose tag is not known because the ParentTree is damaged, languages that it does not know,
+such as Indonesian, languages that are much alike, and most Japanese text that is declared as Chinese or the other way
+round. Alternative texts are not compared.
+
 **Places.** The defect set has 12 files with the same defect twice. In 8 of them each defect has findings with a
 structure path of its own. In 2, both are reported without separate places: two findings about the document, and one
 finding about a page that counts two. In 1, one is a failure and the other a warning. In 1, both are missed.
 
-**Coverage.** `uacheck rules` lists 151 rules: 94 for conformance and 57 for quality. All 87 conditions of the
+**Coverage.** `uacheck rules` lists 152 rules: 94 for conformance and 58 for quality. All 87 conditions of the
 Matterhorn Protocol that software can decide now have a rule (0 of 87 unchecked).
 
 **Time and memory.** On 8 cores of an AMD Ryzen Threadripper PRO 5965WX under Linux, with a filled

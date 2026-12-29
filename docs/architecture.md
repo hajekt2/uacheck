@@ -1,6 +1,6 @@
 # Architecture
 
-This is the layout of the code. All 151 rules run natively in it.
+This is the layout of the code. All 152 rules run natively in it.
 
 ```
 cmd/uacheck          command line: arguments, output formats, exit codes
@@ -12,6 +12,7 @@ cmd/uacheck          command line: arguments, output formats, exit codes
         internal/pdf         PDF reader
         internal/fontprog    font program reader
         internal/raster      page renderer
+      internal/language      tells in which language a text is
 
 internal/rule        shared types and the rule catalogue
 ```
@@ -39,6 +40,8 @@ Each layer imports only layers below it.
   reader that gets a kept result still pays its full work, so what was read before never decides where a limit ends a
   read (`internal/pdf/read_cost.go`). The same holds for one complete read of all pages, which is kept for a second
   reader of all pages. A reader of a part of the pages never gets it, because each read has its own limits.
+- `internal/language` compares a text with a declared language. It knows nothing about PDF. Its tables of common words
+  in `internal/language/tables.go` are written by hand and are meant to be read and corrected.
 - `internal/rule` holds the types every layer shares: definitions, results, findings and the verdict. It imports the
   standard library only, so anything may import it.
 
@@ -62,7 +65,7 @@ rule, and it decides. The exceptions:
 
 ## Rules and their checks
 
-All 151 rules run natively. `internal/engine/engine.go` lists the check of each rule, and `text-contrast` runs last because page
+All 152 rules run natively. `internal/engine/engine.go` lists the check of each rule, and `text-contrast` runs last because page
 rendering may take much of the time budget. It renders only pages where the content does not settle the colours behind
 the text: `internal/rules/contrast/backdrop.go` works out where the content is sure to be white or one flat colour.
 The former `internal/checks` package and its bridge are retired;

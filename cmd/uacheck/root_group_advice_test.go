@@ -310,7 +310,7 @@ func TestRootGroupAdviceIsolatedQualityExitAndRepairs(t *testing.T) {
 				t.Errorf("explain %s missing intact Private guidance:\n%s", tc.ruleID, explainText)
 			}
 
-			// Repaired: zero findings across all 151 rules, ExitOK for both default and -fail-on quality.
+			// Repaired: zero findings across all 152 rules, ExitOK for both default and -fail-on quality.
 			goodStatus, goodOut, _ := check("-rules", "-format", "json", goodPath)
 			goodRep := decodeReport(t, goodOut)
 			if goodStatus != ExitOK || goodRep.Verdict != rule.VerdictNoFailuresFound || len(goodRep.Findings) != 0 {
