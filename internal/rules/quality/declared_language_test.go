@@ -115,8 +115,8 @@ func TestDeclaredLanguageFitsText(t *testing.T) {
 	}
 }
 
-// Lang counts on a Span in the content, before that of the tag (ISO 32000-1, 14.9.2). On other marks
-// it says nothing.
+// Lang counts on a Span in the content, before that of the tag (ISO 32000-1, 14.9.2.3). Elsewhere in the
+// content the standard ignores it, but some readers may not, so a text in that language is not reported.
 func TestDeclaredLanguageOfMarkedContent(t *testing.T) {
 	text := fmt.Sprintf(" BT /F 10 Tf 20 300 Td (%s) Tj ET ", pdfText(german))
 	for _, tt := range []struct{ name, catalog, content, want string }{
@@ -124,16 +124,37 @@ func TestDeclaredLanguageOfMarkedContent(t *testing.T) {
 		{"wrong one", "/Lang (de)", "/Span << /MCID 0 /Lang (en-US) >> BDC" + text + "EMC", "warn"},
 		{"among the resources", "/Lang (en)", "/Span /MC0 BDC" + text + "EMC", "pass"},
 		{"inside", "/Lang (en)", "/P << /MCID 0 >> BDC /Span << /Lang (de) >> BDC" + text + "EMC EMC", "pass"},
-		{"not a Span", "/Lang (en)", "/P << /MCID 0 /Lang (de) >> BDC" + text + "EMC", "warn"},
-		{"not a Span, right document", "/Lang (de)", "/P << /MCID 0 /Lang (en) >> BDC" + text + "EMC", "pass"},
-		{"around the tag", "/Lang (en)", "/Span << /Lang (de) >> BDC /P << /MCID 0 >> BDC" + text + "EMC EMC", "warn"},
+		{"ignored entry fits", "/Lang (en)", "/P << /MCID 0 /Lang (de) >> BDC" + text + "EMC", "pass"},
+		{"ignored entry inside fits", "/Lang (en)", "/P << /MCID 0 >> BDC /P << /Lang (de) >> BDC" + text + "EMC EMC", "pass"},
+		{"ignored Span around the tag fits", "/Lang (en)", "/Span << /Lang (de) >> BDC /P << /MCID 0 >> BDC" + text + "EMC EMC", "pass"},
+		{"entry that applies fits", "/Lang (de)", "/P << /MCID 0 /Lang (en) >> BDC" + text + "EMC", "pass"},
+		{"neither fits", "/Lang (en)", "/P << /MCID 0 /Lang (fr) >> BDC" + text + "EMC", "warn en"},
+		{"neither fits, with a Span", "/Lang (de)", "/P << /MCID 0 /Lang (fr) >> BDC /Span << /Lang (en) >> BDC" + text + "EMC EMC", "warn en"},
 	} {
 		page := pdftest.Page{Resources: orderFonts + "/Properties << /MC0 << /MCID 0 /Lang (de) >> >>", Content: tt.content}
 		objects := pdftest.DocumentObjects([]pdftest.Page{page}, []pdftest.Element{tag("P", 0)}, plainHelvetica)
 		objects[0] = strings.Replace(objects[0], "/Lang (en-US)", tt.catalog, 1)
-		if res := runQualityRule(t, quality.DeclaredLanguageFitsText, pdftest.SerializeWithInfo(objects, 5)); string(res.Outcome) != tt.want {
-			t.Errorf("%s: got %s, want %s: %+v", tt.name, res.Outcome, tt.want, res.Findings)
+		res := runQualityRule(t, quality.DeclaredLanguageFitsText, pdftest.SerializeWithInfo(objects, 5))
+		got := string(res.Outcome)
+		if len(res.Findings) == 1 {
+			got = fmt.Sprintf("%s %s", got, res.Findings[0].Facts["declared"])
 		}
+		if !strings.HasPrefix(got, tt.want) {
+			t.Errorf("%s: got %s, want %s: %+v", tt.name, got, tt.want, res.Findings)
+		}
+	}
+}
+
+// Texts with a Lang that the standard ignores, but that fits, do not count for the document either.
+func TestDeclaredLanguageIgnoredInDocument(t *testing.T) {
+	var content strings.Builder
+	for i, lang := range []string{"/Lang (de)", "/Lang (de)", "", ""} {
+		text := []string{german, german2, german, english}[i]
+		fmt.Fprintf(&content, "/P << /MCID %d %s >> BDC BT /F 10 Tf 20 %d Td (%s) Tj ET EMC ", i, lang, 380-15*i, pdfText(text))
+	}
+	res := runQualityRule(t, quality.DeclaredLanguageFitsText, orderPDF([]pdftest.Page{{Resources: orderFonts, Content: content.String()}}, []pdftest.Element{tag("P", 0), tag("P", 1), tag("P", 2), tag("P", 3)}))
+	if len(res.Findings) != 1 || res.Findings[0].Code != "passage-language-other" || !strings.HasSuffix(res.Findings[0].Location.StructPath, "/P[3]") {
+		t.Errorf("got %+v", res.Findings)
 	}
 }
 

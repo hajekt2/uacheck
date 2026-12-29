@@ -86,7 +86,10 @@ func DeclaredLanguageFitsText(ctx context.Context, doc *facts.Document) (rule.Re
 
 // add reports whether a text has words of the declared language and is not clearly in another one.
 func (s *declaredScope) add(t *facts.SpokenText, sample language.Sample) bool {
-	other, sure, own := sample.Compare(s.tag)
+	if len(s.last) > 0 && s.last[0].Ignored != t.Ignored {
+		s.endRun()
+	}
+	other, sure, own := s.compare(sample, t.Ignored)
 	if !sure && !own {
 		if len(s.last) > 0 || other.Name() != "" { // else nothing says that it begins here
 			s.run.Add(sample)
@@ -101,11 +104,22 @@ func (s *declaredScope) add(t *facts.SpokenText, sample language.Sample) bool {
 	return !sure
 }
 
+// compare compares a text with the declared language. A text that fits an entry that the standard
+// ignores counts as right, because a reader may use that entry.
+func (s *declaredScope) compare(sample language.Sample, ignored string) (other language.Other, sure, own bool) {
+	other, sure, own = sample.Compare(s.tag)
+	if sure && ignored != "" {
+		_, sure, _ = sample.Compare(ignored)
+		own = !sure
+	}
+	return other, sure, own
+}
+
 // endRun looks at the texts that follow each other without a word of the declared language, such as
 // the items of a list.
 func (s *declaredScope) endRun() {
 	if len(s.last) > 1 {
-		if other, sure, _ := s.run.Compare(s.tag); sure {
+		if other, sure, _ := s.compare(s.run, s.last[0].Ignored); sure {
 			first := slices.IndexFunc(s.last, func(p spokenPassage) bool { _, both := p.other.And(other); return both })
 			s.found(other, s.run.Words, s.last[max(first, 0)].SpokenText)
 		}

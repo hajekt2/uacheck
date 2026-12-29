@@ -31,6 +31,9 @@ type SpokenLanguage struct {
 	// marked content, which Marked says.
 	From   *Element
 	Marked bool
+	// Ignored is a different subtag from the marked content around the text, where the standard
+	// ignores it. Some readers may not.
+	Ignored string
 }
 
 // notSpoken has the types whose text is no running text in the language of the document, or is
@@ -84,7 +87,7 @@ func (d *Document) SpokenTexts(ctx context.Context) (texts []*SpokenText, unread
 		}
 		places[i] = p
 	}
-	r := spokenReader{places: places, read: map[*MarkedSequence]bool{}, known: map[spokenKey]*spokenPart{}, bytes: maxSpokenText}
+	r := spokenReader{places: places, languages: map[*MarkedSequence]SpokenLanguage{nil: {Lang: catalog.Primary}}, read: map[*MarkedSequence]bool{}, known: map[spokenKey]*spokenPart{}, bytes: maxSpokenText}
 	done := map[*Element]bool{} // whose ActualText was read
 	for _, c := range tree.contents {
 		if err := ctx.Err(); err != nil {
@@ -103,10 +106,9 @@ func (d *Document) SpokenTexts(ctx context.Context) (texts []*SpokenText, unread
 		}
 		for _, s := range g.SequencesOf(c) {
 			at := p
-			if s.lang != nil || s.OwnerState != Unknown { // else the tag that lists the MCID has to do
-				at.SpokenLanguage = SpokenLanguage{Lang: catalog.Primary}
-				for around := s; around != nil && !r.applies(around, &at.SpokenLanguage); around = around.Parent {
-				}
+			at.SpokenLanguage = r.language(s)
+			if s.OwnerState == Unknown && at.Lang == "" { // the tag that lists the MCID has to do
+				at.Lang, at.From, at.Marked = p.Lang, p.From, false
 			}
 			r.sequence(at, s)
 		}
@@ -135,13 +137,14 @@ type spokenPart struct {
 }
 
 type spokenReader struct {
-	places []spokenPlace // of the elements
-	list   []*spokenPart
-	known  map[spokenKey]*spokenPart
-	read   map[*MarkedSequence]bool
-	now    *spokenPart
-	unread []Unread // one for each page and reason
-	bytes  int      // that are left of maxSpokenText
+	places    []spokenPlace // of the elements
+	languages map[*MarkedSequence]SpokenLanguage
+	list      []*spokenPart
+	known     map[spokenKey]*spokenPart
+	read      map[*MarkedSequence]bool
+	now       *spokenPart
+	unread    []Unread // one for each page and reason
+	bytes     int      // that are left of maxSpokenText
 }
 
 // passage returns the text that something at a place belongs to. A space parts it from what was
@@ -196,28 +199,47 @@ func (r *spokenReader) sequence(p spokenPlace, s *MarkedSequence) {
 		case ItemNestedSequence:
 			if item.Nested.belongsToOuter() {
 				inner := p
-				r.applies(item.Nested, &inner.SpokenLanguage)
+				inner.SpokenLanguage = r.inside(item.Nested, p.SpokenLanguage)
 				r.sequence(inner, item.Nested)
 			}
 		}
 	}
 }
 
-// applies sets the language when a sequence has one for its content. The order is that of ISO 32000-1,
+// language returns the language for the content of a sequence.
+func (r *spokenReader) language(s *MarkedSequence) SpokenLanguage {
+	l, known := r.languages[s]
+	if !known {
+		l = r.inside(s, r.language(s.Parent))
+		r.languages[s] = l
+	}
+	return l
+}
+
+// inside returns the language inside a sequence from the one around it. The order is that of ISO 32000-1,
 // 14.9.2.3, and of the rule about content without a language: a Span with Lang, then the element that
 // the MCID belongs to, and then what is around the sequence.
-func (r *spokenReader) applies(s *MarkedSequence, l *SpokenLanguage) bool {
+func (r *spokenReader) inside(s *MarkedSequence, around SpokenLanguage) SpokenLanguage {
+	l, ignored := around, around.Ignored
 	switch {
-	case s.lang != nil:
-		*l = SpokenLanguage{Lang: *s.lang, Marked: true}
-	case s.Owner != nil:
-		*l = r.places[s.Owner.index].SpokenLanguage
-	case s.MCIDWhy != "" || s.HasMCID && s.OwnerState != Absent:
-		*l = SpokenLanguage{Marked: true} // it is not known which element that is
-	default:
-		return false
+	case s.lang != nil && s.Tag == "Span":
+		l = SpokenLanguage{Lang: *s.lang, Marked: true}
+	case s.Owner != nil || s.MCIDWhy != "" || s.HasMCID && s.OwnerState != Absent:
+		l = SpokenLanguage{Marked: true} // it is not known which element that is
+		if s.Owner != nil {
+			l = r.places[s.Owner.index].SpokenLanguage
+		}
+		if around.Marked {
+			ignored = around.Lang
+		}
 	}
-	return true
+	if s.lang != nil && s.Tag != "Span" {
+		ignored = *s.lang
+	}
+	if l.Ignored = ignored; ignored == l.Lang {
+		l.Ignored = ""
+	}
+	return l
 }
 
 func (t *spokenPart) run(item *PaintedItem, left *int) {
