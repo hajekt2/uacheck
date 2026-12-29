@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"maps"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -163,6 +164,66 @@ func TestHeadingReview(t *testing.T) {
 			withoutText(t, "show "+format, out)
 		}
 	})
+}
+
+// Running text in a heading is a question too. It leaves its own rule undecided, and
+// changes neither the verdict nor an exit code.
+func TestRunningTextReview(t *testing.T) {
+	needsSafeInput(t)
+	dir := t.TempDir()
+	if out, err := exec.CommandContext(t.Context(), "python3", "-B", "testdata/heading_review.py", dir).CombinedOutput(); err != nil {
+		t.Fatalf("make the documents: %v\n%s", err, out)
+	}
+	path := filepath.Join(dir, "running-text.pdf")
+	code, out, log := check("-format", "json", "-rules", "-fail-on", "quality", path)
+	if code != ExitOK || log != "" {
+		t.Fatalf("exit %d, stderr %q\n%s", code, log, out)
+	}
+	asked := decodeReport(t, out)
+	if len(asked.Findings) != 1 || asked.Verdict != rule.VerdictNoFailuresFound || asked.Summary.Quality.Rules.Undecided != 1 {
+		t.Fatalf("verdict %s, summary %+v, findings %+v", asked.Verdict, asked.Summary, asked.Findings)
+	}
+	f := asked.Findings[0]
+	const message = "Is this a heading? This H2 is written in sentences and looks like the running text. If it is not a title, tag it P. A screen reader reads all of it in the list of headings."
+	if f.RuleID != "headings-are-titles" || f.Code != "running-text-in-heading" || f.Outcome != rule.OutcomeReview || f.Message != message || f.Location.StructPath != "/Document[1]/H2[1]" {
+		t.Errorf("finding %+v", f)
+	}
+	at := slices.IndexFunc(asked.Rules, func(r report.RuleResult) bool { return r.RuleID == f.RuleID })
+	if at < 0 || asked.Rules[at].Outcome != rule.OutcomeUndecided || asked.Rules[at].Counts != (rule.Counts{Passed: 1}) {
+		t.Errorf("rules %+v", asked.Rules)
+	}
+	const want = "QUESTIONS FOR A PERSON\n  Headings are titles, not running text: 1 question [headings-are-titles]\n    - page 1, /Document[1]/H2[1], "
+	_, listed, _ := check(path)
+	_, shown, _ := show(path, f.ID)
+	for _, out := range []string{listed, shown} {
+		if !strings.Contains(out, want) || !strings.Contains(out, message) || strings.Contains(out, "ADVICE") || strings.Contains(out, "COULD NOT DECIDE") {
+			t.Errorf("want %s\n%s", want, out)
+		}
+	}
+	if !strings.Contains(shown, "letters: ") {
+		t.Errorf("no evidence in\n%s", shown)
+	}
+	if _, out, _ := show("-rule", f.RuleID, path, "000000000000"); !strings.Contains(out, "could not decide everything") {
+		t.Errorf("a missing finding of an undecided rule:\n%s", out)
+	}
+	if _, out, _ := check("-format", "sarif", path); !strings.Contains(out, "Question for a person: "+message) {
+		t.Errorf("sarif\n%s", out)
+	}
+	// The report is a valid baseline, and the question is resolved when the text is tagged P.
+	old, now := filepath.Join(dir, "old.json"), filepath.Join(dir, "new.json")
+	for file, pdf := range map[string]string{old: path, now: filepath.Join(dir, "body.pdf")} {
+		_, out, _ := check("-format", "json", "-rules", "-limit", "0", pdf)
+		if err := os.WriteFile(file, []byte(out), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if code, out, log := compare(old, old); code != ExitOK || log != "" {
+		t.Errorf("diff with itself: exit %d, %s\n%s", code, log, out)
+	}
+	// The exit code is that of the heading that is gone.
+	if code, out, log := compare(old, now); code != ExitFindings || log != "" || !strings.Contains(out, "RESOLVED\n  - question: page 1, /Document[1]/H2[1]") {
+		t.Errorf("diff: exit %d, %s\n%s", code, log, out)
+	}
 }
 
 func withoutText(t *testing.T, name, out string) {

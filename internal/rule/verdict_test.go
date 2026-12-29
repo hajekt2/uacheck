@@ -44,6 +44,7 @@ func TestConclude(t *testing.T) {
 		{"warn plus error", []Result{pass("first"), result("second", warn, warned, warn, failure)}, VerdictIncomplete},
 		{"undecided plus error", []Result{pass("first"), result("second", failure, Counts{}, undecided, failure)}, VerdictIncomplete},
 		{"only questions", []Result{result("first", OutcomeNotApplicable, Counts{}, review), result("second", OutcomePass, one, review, review)}, VerdictNoFailuresFound},
+		{"undecided until a person answers", []Result{pass("first"), result("second", undecided, Counts{}, review)}, VerdictIncomplete},
 		{"question plus undecided", []Result{pass("first"), result("second", undecided, Counts{}, review, undecided)}, VerdictIncomplete},
 		{"question plus failure", []Result{pass("first"), result("second", fail, failed, review, fail)}, VerdictFail},
 

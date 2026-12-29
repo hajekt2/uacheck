@@ -11,12 +11,8 @@ import (
 	"ua1.dev/uacheck/internal/rules"
 )
 
-const (
-	// maxPages is the most pages that a message names, and maxPlaces the most places that a
-	// finding lists.
-	maxPages  = 5
-	maxPlaces = 100
-)
+// maxPages is the most pages that a message names.
+const maxPages = 5
 
 // TitlesTagged reports paragraphs that look exactly like the headings of the document. One
 // finding stands for all with the same look.
@@ -47,7 +43,7 @@ func TitlesTagged(ctx context.Context, doc *facts.Document) (rule.Result, error)
 			if g.Font != "" {
 				values["font"] = g.Font
 			}
-			if err := c.group(ctx, "looks-like-other-headings", places, values, one, one+" The same is true for %d more, on %s."); err != nil {
+			if err := c.group(ctx, c.Warn, "looks-like-other-headings", places, values, one, one+" The same is true for %d more, on %s."); err != nil {
 				return err
 			}
 		}
@@ -77,11 +73,12 @@ func LevelsMatchNumbers(ctx context.Context, doc *facts.Document) (rule.Result, 
 		const why = " A reader cannot tell that a part of the section begins."
 		one := fmt.Sprintf("The number of this %s says that it is a part of the section of the %s on page %d, but its level is not lower.", p.Element.Type, p.like.Element.Type, p.like.Page)
 		many := fmt.Sprintf("This %s and %%d more, on %%s, have numbers that make them parts of a section, but their level is not lower than that of its heading.", p.Element.Type)
-		return c.group(ctx, "subsection-not-lower", tooHigh, map[string]any{}, one+why, many+why)
+		return c.group(ctx, c.Warn, "subsection-not-lower", tooHigh, map[string]any{}, one+why, many+why)
 	})
 }
 
-// AreTitles reports headings that are running text.
+// AreTitles asks about headings that look like running text. A real title can be a sentence too,
+// so only a person can decide.
 func AreTitles(ctx context.Context, doc *facts.Document) (rule.Result, error) {
 	return aboutTexts(ctx, doc, "headings-are-titles", func(c textCheck, list []*facts.HeadingText) error {
 		c.unread(list)
@@ -101,8 +98,8 @@ func AreTitles(ctx context.Context, doc *facts.Document) (rule.Result, error) {
 		if running == nil {
 			return nil
 		}
-		one := fmt.Sprintf("This %s is written in sentences and looks like the running text. A screen reader reads all of it in the list of headings.", running[0].Element.Type)
-		return c.group(ctx, "running-text-in-heading", running, values, one, one+" The same is true for %d more, on %s.")
+		one := fmt.Sprintf("Is this a heading? This %s is written in sentences and looks like the running text. If it is not a title, tag it P. A screen reader reads all of it in the list of headings.", running[0].Element.Type)
+		return c.group(ctx, c.Ask, "running-text-in-heading", running, values, one, one+" The same question is open for %d more, on %s.")
 	})
 }
 
@@ -131,14 +128,14 @@ type pair struct {
 }
 
 // group adds one finding about the first element that also counts the others and says where
-// they are. The message is one, or many with their number and pages.
-func (c textCheck) group(ctx context.Context, code string, list []pair, values map[string]any, one, many string) error {
+// they are. Add is Warn or Ask. The message is one, or many with their number and pages.
+func (c textCheck) group(ctx context.Context, add func(rule.Target, string, string), code string, list []pair, values map[string]any, one, many string) error {
 	first, others := list[0], list[1:]
 	message := one
 	if len(others) > 0 {
 		message = fmt.Sprintf(many, len(others), pagesOfAll(others))
 		var more []map[string]any
-		for _, p := range others[:min(len(others), maxPlaces)] {
+		for _, p := range others[:min(len(others), facts.MaxPlaces-1)] {
 			place, err := placeOf(ctx, &p.PlacedElement)
 			if err == nil && p.like != nil {
 				place["compared_with"], err = placeOf(ctx, p.like)
@@ -158,7 +155,7 @@ func (c textCheck) group(ctx context.Context, code string, list []pair, values m
 		}
 		values["compared_with"] = place
 	}
-	c.Warn(textTarget{first.PlacedElement}, code, message)
+	add(textTarget{first.PlacedElement}, code, message)
 	c.Observed(values)
 	return nil
 }

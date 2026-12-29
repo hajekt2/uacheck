@@ -126,8 +126,8 @@ func (r Result) validate(finding func(f Finding, ruleID string) error) error {
 // nothing else. Failed items need at least one fail finding and the other way round,
 // and so do warned items. Only a rule that stopped with an error may lack them. One
 // finding can stand for several items, so the numbers can differ. Review findings
-// are left out, because they go with every outcome. Dropped findings count like
-// listed ones.
+// go with every outcome, and are reason enough for an undecided one: then a person
+// has to decide. Dropped findings count like listed ones.
 func (r Result) ValidateOutcome() error {
 	for outcome, n := range r.Dropped {
 		if !outcome.ofFinding() || n < 1 {
@@ -169,7 +169,7 @@ func (r Result) ValidateOutcome() error {
 		if c.Warned > 0 || c.Failed > 0 {
 			return fmt.Errorf("%s cannot carry warned or failed items", r.Outcome)
 		}
-		if !r.has(r.Outcome) {
+		if !r.has(r.Outcome) && (r.Outcome == OutcomeError || !r.has(OutcomeReview)) {
 			return fmt.Errorf("%s needs a finding that names the reason", r.Outcome)
 		}
 		if r.Outcome == OutcomeUndecided && r.has(OutcomeError) {

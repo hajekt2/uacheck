@@ -93,6 +93,12 @@ func (c *Check) Undecided(target rule.Target, code, message string) {
 	c.add(rule.OutcomeUndecided, target, code, message)
 }
 
+// Ask puts a question about the target to a person. Unless something else is wrong, that
+// leaves the rule undecided.
+func (c *Check) Ask(target rule.Target, code, message string) {
+	c.add(rule.OutcomeReview, target, code, message)
+}
+
 func (c *Check) add(outcome rule.Outcome, target rule.Target, code, message string) {
 	c.result.Findings = append(c.result.Findings, rule.Finding{Outcome: outcome, Code: code, Message: message, Target: target})
 }

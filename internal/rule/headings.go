@@ -53,20 +53,20 @@ var headingRules = []Definition{
 	quality(Definition{
 		ID:          "section-titles-tagged-headings",
 		Title:       "Section titles that look like headings are tagged as headings",
-		Description: "No paragraph (P) that begins a section looks exactly like the headings of the same document. Readers with a screen reader move from heading to heading and miss a title that is tagged as a paragraph. The headings of the document are the evidence, so at least three of them have to look the same. Reported is a short text in the same font, size, weight and colour that stands between other text and running text right below it. Left out is one next to another title, a figure or a short line, one before a list or a table, one with a date or an amount, one that stands twice in the document, one in a table, and text that cannot be read. The rule headings-present can still ask about these.",
+		Description: "No paragraph (P) that begins a section looks exactly like the headings of the same document. Readers with a screen reader move from heading to heading and miss a title that is tagged as a paragraph. The headings of the document are the evidence, so at least three of them have to look the same. Reported is a short text in the same font, size, weight and colour with running text right below it. When it is less certain, the rule headings-present can still ask about it.",
 		Remediation: "Tag the paragraph as a heading of the level that fits its place, or use the heading style in the program that made the file. If it is no title, it can stay as it is.",
 	}),
 	quality(Definition{
 		ID:          "heading-levels-match-numbers",
 		Title:       "Heading levels match the section numbers",
-		Description: "A heading (H1 and up) with the number of a subsection has a lower level than the heading of its section: 2.1 and 2.2 are below 2. A screen reader says the level, so on the same or a higher one the listener hears a new section where only a part of it begins. Left out are a subsection without a second one beside it, sections whose own level is in doubt, letters and Roman numerals, numbered clauses that are sentences, entries of a table of contents, and text that cannot be read.",
+		Description: "A heading (H1 and up) with the number of a subsection has a lower level than the heading of its section: 2.1 and 2.2 are below 2. A screen reader says the level, so on the same or a higher one the listener hears a new section where only a part of it begins. Only a subsection with another one beside it is compared.",
 		Remediation: "Give the subsections a level below the heading of their section, for example H3 for 2.1 when 2 is an H2.",
 	}),
 	quality(Definition{
 		ID:          "headings-are-titles",
 		Title:       "Headings are titles, not running text",
-		Description: "A heading (H, or H1 and up) holds a title. Readers with a screen reader use the headings as a list of the sections, and have to listen to a whole paragraph when it is tagged as one. Reported is a long text in sentences that looks like the running text of the document. Left out is a long text with a look of its own, because a real title can be long and end with a full stop, and text that cannot be read. A heading without any text is left to the rule tagged-text-not-only-whitespace.",
-		Remediation: "Tag the running text as a paragraph (P). If it begins with a title, tag only the title as a heading. A real title can stay as it is.",
+		Description: "A heading (H, or H1 and up) holds a title. Readers with a screen reader use the headings as a list of the sections, and have to listen to a whole paragraph when it is tagged as one. When a long heading is written in sentences and looks like the running text of the document, this rule asks a person, because a real title can be a sentence too.",
+		Remediation: "Decide whether the text is a title. If it is, it can stay as it is. If not, tag it as a paragraph (P). If it only begins with a title, tag that part alone as a heading.",
 	}),
 }
 

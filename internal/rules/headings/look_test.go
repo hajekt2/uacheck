@@ -109,9 +109,10 @@ func TestLookRules(t *testing.T) {
 		{"the only one is not known", LevelsMatchNumbers, []string{"1 H1 unread"}, "not_applicable"},
 		{"wrong, and one is not known", LevelsMatchNumbers, []string{"1 H1 1 One", "1 H1 1.1 Two", "1 H1 1.2 Two", "1 H1 2 One", "1 H2 unread"}, "warn heading-text-unknown@/H2[1] subsection-not-lower@/H1[2]"},
 
-		{"running text", AreTitles, []string{"1 H1 One", "1 P " + running, "1 H2 " + sentence}, "warn running-text-in-heading@/H2[1]"},
-		{"generic", AreTitles, []string{"1 P " + running, "1 H " + sentence}, "warn running-text-in-heading@/H[1]"},
-		{"in a cell", AreTitles, []string{"1 P " + running, "1 TD>H2 " + sentence}, "warn running-text-in-heading@/TD[1]/H2[1]"},
+		{"running text", AreTitles, []string{"1 H1 One", "1 P " + running, "1 H2 " + sentence}, "undecided running-text-in-heading@/H2[1]"},
+		{"running text, and one is not known", AreTitles, []string{"1 P " + running, "1 H1 One", "1 H2 " + sentence, "1 H2 unread"}, "undecided heading-text-unknown@/H2[2] running-text-in-heading@/H2[1]"},
+		{"generic", AreTitles, []string{"1 P " + running, "1 H " + sentence}, "undecided running-text-in-heading@/H[1]"},
+		{"in a cell", AreTitles, []string{"1 P " + running, "1 TD>H2 " + sentence}, "undecided running-text-in-heading@/TD[1]/H2[1]"},
 		{"a long title", AreTitles, []string{"1 P " + running, "1 H1 An Act to amend the provisions relating to the registration of births and deaths in England and Wales and to make further provision with respect to the duties of local registration authorities."}, "pass"},
 		{"two questions", AreTitles, []string{"1 P " + running, "1 H1 How do I apply for financial support? What documentation should I submit if I have recently changed my address and my previous employer has stopped issuing paper copies of monthly statements?"}, "pass"},
 		{"a step", AreTitles, []string{"1 H1 Step 1 of 2", "2 H1 Step 2 of 2"}, "pass"},
@@ -123,6 +124,9 @@ func TestLookRules(t *testing.T) {
 		result, err := tt.run(t.Context(), texts(t, tt.list...))
 		if err != nil {
 			t.Fatal(err)
+		}
+		if err := result.ValidateOutcome(); err != nil {
+			t.Errorf("%s: %v", tt.name, err)
 		}
 		got := string(result.Outcome)
 		for _, f := range result.Findings {
@@ -161,8 +165,11 @@ func TestLookFindings(t *testing.T) {
 			"This H2 and 1 more, on page 3, have numbers that make them parts of a section, but their level is not lower than that of its heading. A reader cannot tell that a part of the section begins.",
 			"map[compared_with:map[page:1 struct_path:/H2[1]] elements:2 more:[map[compared_with:map[page:1 struct_path:/H2[1]] page:3 struct_path:/H2[3]]]]", 2},
 		{"running text", AreTitles, []string{"1 P " + running, "1 H2 " + sentence},
-			"This H2 is written in sentences and looks like the running text. A screen reader reads all of it in the list of headings.",
+			"Is this a heading? This H2 is written in sentences and looks like the running text. If it is not a title, tag it P. A screen reader reads all of it in the list of headings.",
 			"map[elements:1 letters:206 lines:1]", 1},
+		{"running texts", AreTitles, []string{"1 P " + running, "1 H2 " + sentence, "2 P " + running, "2 H3 " + sentence},
+			"Is this a heading? This H2 is written in sentences and looks like the running text. If it is not a title, tag it P. A screen reader reads all of it in the list of headings. The same question is open for 1 more, on page 2.",
+			"map[elements:2 letters:206 lines:1 more:[map[page:2 struct_path:/H3[1]]]]", 1},
 		{"not known", AreTitles, []string{"1 H1 unread", "1 H2 unread"},
 			"The text of this heading could not be read, so uacheck did not compare it. The number of such headings is 2.", "map[]", 1},
 	} {
@@ -172,6 +179,16 @@ func TestLookFindings(t *testing.T) {
 				t.Fatalf("%+v, %v", result, err)
 			}
 			f := result.Findings[0]
+			want := rule.OutcomeWarn
+			switch f.Code {
+			case "running-text-in-heading":
+				want = rule.OutcomeReview
+			case "heading-text-unknown":
+				want = rule.OutcomeUndecided
+			}
+			if f.Outcome != want || result.Counts.Failed > 0 || result.Counts.Warned > 0 && want != rule.OutcomeWarn {
+				t.Errorf("outcome %s, counts %+v", f.Outcome, result.Counts)
+			}
 			if f.Message != tt.message {
 				t.Errorf("message %q", f.Message)
 			}
@@ -179,7 +196,7 @@ func TestLookFindings(t *testing.T) {
 				t.Errorf("facts %s", got)
 			}
 			l, _, err := f.Target.Locate(t.Context())
-			if err != nil || l.Page != tt.page || f.Outcome == rule.OutcomeWarn && l.BBox == nil {
+			if err != nil || l.Page != tt.page || f.Outcome != rule.OutcomeUndecided && l.BBox == nil {
 				t.Errorf("place %+v, %v", l, err)
 			}
 		})
@@ -215,7 +232,32 @@ func TestManyPlaces(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := result.Findings[0]
-	if len(result.Findings) != 1 || f.Facts["elements"] != 150 || len(f.Facts["more"].([]map[string]any)) != maxPlaces {
+	if len(result.Findings) != 1 || f.Facts["elements"] != 150 || len(f.Facts["more"].([]map[string]any)) != facts.MaxPlaces-1 {
 		t.Errorf("%d findings, %v", len(result.Findings), f.Facts)
+	}
+}
+
+// A paragraph is either in the list of the finding or keeps its question.
+func TestTitlesBeyondTheList(t *testing.T) {
+	const more = 3
+	var list []string
+	for range 60 {
+		list = append(list, alike...) // headings are at least as many as the paragraphs
+	}
+	for i := range facts.MaxPlaces + more {
+		list = append(list, fmt.Sprintf("%d P Part %c%c", 2+i/20, 'A'+i/26, 'A'+i%26), fmt.Sprintf("%d P %s", 2+i/20, running))
+	}
+	doc := texts(t, list...)
+	result, err := TitlesTagged(t.Context(), doc)
+	if err != nil || len(result.Findings) != 1 {
+		t.Fatalf("%d findings, %v", len(result.Findings), err)
+	}
+	values := result.Findings[0].Facts
+	if values["elements"] != facts.MaxPlaces+more || len(values["more"].([]map[string]any)) != facts.MaxPlaces-1 {
+		t.Errorf("elements %v, %d places", values["elements"], len(values["more"].([]map[string]any)))
+	}
+	questions, dropped, err := doc.HeadingLike(t.Context())
+	if err != nil || len(questions) != more || dropped != 0 {
+		t.Errorf("%d questions, %d dropped, %v", len(questions), dropped, err)
 	}
 }

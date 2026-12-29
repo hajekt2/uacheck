@@ -23,6 +23,8 @@ const (
 	maxBodyShare = 0.02
 	// minTitleLetters is the least number of letters in a title without a heading tag.
 	minTitleLetters = 4
+	// MaxPlaces is the most places that one finding lists.
+	MaxPlaces = 101
 	// titleDistance is how many times its own size a title may be above its text.
 	titleDistance = 3
 	// maxLooks is the most looks that are counted for one element. Real text has a few, and
@@ -191,7 +193,9 @@ func (p *paragraphs) titleLooks() []*titleLook {
 		if title != nil && b.prose && title.isRightAbove(b) {
 			h := byLook[title.looks[0].look]
 			if like := cmp.Or(last[h.look], h.headings[0]); !title.hasAmount(like) {
-				title.like = like
+				if len(h.titles) < MaxPlaces {
+					title.like = like // the others keep their question
+				}
 				h.titles = append(h.titles, title)
 			}
 		}
