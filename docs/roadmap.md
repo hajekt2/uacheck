@@ -3,7 +3,7 @@
 The [vision](vision.md) defines the product goal. This roadmap defines how to test progress toward it.
 Phases marked Done describe what is in this repository. The others describe proposed work. There are no release dates.
 
-**Phases 0 to 4 are complete.** All 154 rules run on the new engine, and the old checks and the bridge to them are
+**Phases 0 to 4 are complete.** All 155 rules run on the new engine, and the old checks and the bridge to them are
 gone. **The current priority is [public release readiness](#public-release-readiness).** Phases 5 and 6 wait until
 after the first public release of the command line program and its use in CI.
 This plan does not approve new dependencies, model weights or publication.
@@ -115,7 +115,7 @@ needed for it.
 
 Ready:
 
-- One native Go program for all 154 rules, with the commands of phases 1 to 4.
+- One native Go program for all 155 rules, with the commands of phases 1 to 4.
 - [Usage](usage.md) with exit codes for CI, the [report schema](../spec/uacheck-report-1.schema.json) and the
   [SARIF mapping](../spec/sarif.md).
 - Public [measurements](#measurements) that anyone with the public files can repeat, and a list of
@@ -237,55 +237,94 @@ The thresholds are uacheck's own and not values from a standard:
 
 - A paragraph is compared with a look (font, size, weight and colour) that at least 3 headings have. These have to be at
   least half of all paragraphs and headings with it, and at most 2% of the running text may have it. The paragraph has at
-  least 4 letters, and no other paragraph or heading has its text.
-- The look alone is not enough. Running text, a line that ends with a colon, a list or a table of contents has to follow,
-  and no heading, figure or line of the same look may stand right before. A section number replaces both signs. Without a
-  second sign a paragraph that stands out keeps its question from `headings-present`.
-- Levels are compared in a series of at least 2 consecutive section numbers, and the level that most of them have is the
-  right one. Without such a level nothing is reported. A heading without a number ends the sections of its own level and
-  below. The first number of a subsection may be 1 to 3. Entries of a table of contents with a row of dots are left out.
+  least 4 letters, and no other paragraph or heading has its text. A number in it has to be that of a section, as in the
+  heading it is compared with.
+- The look alone is not enough. Running text has to begin right below, on the same page and at most 3 times the size of
+  the title away. Right before there has to be running text, a list or a table. Every other paragraph that stands out keeps
+  its question from `headings-present`.
+- A subsection such as 2.1 is only compared when the next one, 2.2, is there too, and when most sections beside 2 have the
+  level of 2. A heading without a number ends the sections of its own level and below. The first number of a subsection
+  may be 1 to 3. Sentences and entries of a table of contents with a row of dots are left out.
 - Running text has at least 100 letters, is written in sentences, and looks like at least 10% of the running text in
   paragraphs. A single long question is a title.
 
 How often the findings are right was judged on 4,459 real tagged files that are not published, mostly insurance terms,
-contracts, price lists and forms. The rules were made with these files at hand. One finding for each file and each template
-was compared with the page, layouts that occur once first. One finding counts all headings or paragraphs of its kind.
+contracts, price lists and forms. The rules were made with these files at hand. One finding for each template was compared
+with the page. One finding counts all headings or paragraphs of its kind.
 
-| Finding | Files | Headings or paragraphs | Judged | Right | Wrong | Doubtful |
+| Finding | Files | Headings or paragraphs | Templates judged | Right | Wrong | Doubtful |
 | --- | --- | --- | --- | --- | --- | --- |
-| Paragraph that looks like the headings | 126 | 260 | 30 | 28 | 1 | 1 |
-| Subsection that is not on a lower level | 44 | 879 | 19 | 19 | 0 | 0 |
-| Heading on another level than most of its series | 14 | 20 | 13 | 13 | 0 | 0 |
+| Paragraph that looks like the headings | 64 | 111 | 36 | 35 | 1 | 0 |
+| Subsection that is not on a lower level | 34 | 820 | 10 | 10 | 0 | 0 |
 | Running text in a heading | 181 | 1,053 | 30 | 30 | 0 | 0 |
 
-The wrong one is a line with a date below the title of a price list. The doubtful one is the name of a company above its
-address. The files with wrong levels come from only 19 and 13 templates. All were judged, and all but 3 were known from
-earlier rounds, so these two rows say less than the others.
+The wrong one is the name of a company above its address. Only 7 of the 36 templates with an untagged title, and none of
+the 10 with a wrong level, were new in the last round. So the numbers say how the rules do on these files, and less about
+others. All 80 different titles and the texts of all 330 different subsections were read too: the name of the company is
+the only one that does not fit.
 
 What the rules find of one defect that was made in a file without such advice, with up to 80 files for each kind:
 
 | Defect | Found |
 | --- | --- |
-| Title tagged as a paragraph | 22 of 80, and a question about 21 more |
-| A quarter of the titles tagged as paragraphs | 301 of 555 titles, in 50 of 80 files |
-| Subsection on the level of its section | 36 of 44 |
-| Numbered heading one level lower than the one before it | 28 of 46 |
+| Title tagged as a paragraph | 14 of 80, and a question about 24 more |
+| A quarter of the titles tagged as paragraphs | 161 of 555 titles, in 39 of 80 files |
+| Subsection on the level of its section | 27 of 44 |
 | Paragraph with at least 150 letters tagged as a heading | 67 of 80 |
 | Sentence with 40 to 99 letters tagged as a heading | 1 of 80 |
 
-They stay silent when the evidence is weak. A title is missed when fewer than three headings look the same, in a table,
-right before a table, a figure or another heading, or when it stands twice in the document. Levels are compared by section
-numbers only: headings of one look with different levels, and a subheading that is larger than the heading above it, are
-often meant that way. Of 18 such larger subheadings that were judged, about half were. A long text in a look of its own is
-not reported, because a real title can be long. The number of a page that is tagged as a heading is not looked for.
-Headings in invisible text, as over a scan, are left out. In 100 of the files a rule is undecided because the text of a
-heading cannot be read.
+They stay silent when the evidence is weak. Most untagged titles are missed: those with fewer than three headings that look
+the same, next to another title, before a list or a table, or in a table. Two headings with consecutive numbers and
+different levels are not reported. A rule for them was tried and dropped: it had findings in 14 files only, and each review
+found one that was wrong. Headings of one look with different levels, and a subheading that is larger than the
+heading above it, are often meant that way. A long text in a look of its own is not reported, because a real title can be
+long. The number of a page that is tagged as a heading is not looked for. Headings in invisible text, as over a scan, are
+left out. In 100 of the files a rule is undecided because the text of a heading cannot be read.
+
+**Declared languages.** `declared-language-fits-text` gives advice and changes no result. Measured on 2026-12-29: it has
+no findings of a wrong language in the defect set (layout `plain`), the PDF/UA-1 test corpus and the PDF/UA reference
+suite. In 28 files of these sets it is undecided, because some text cannot be decoded or read. In 4,459 real tagged
+files that are not published it has 1,238 findings in 352 files. 60 of them say that most of the document is in another
+language. It is undecided in 150 files.
+
+A random sample of 60 findings of a slightly earlier version was judged by reading the text, with one finding for each
+file, and at most a few for each pair of languages. One of them is no longer reported. 58 are right and 2 are doubtful:
+a Swedish contract with a slightly longer English translation, said to be mostly in English, and a passage in English
+and Turkish, declared as Turkish. The sample says less than its size suggests. 19 of the 60 are the same few notices
+about free language help in documents of American insurers. The word lists were also improved with these files at hand.
+
+By the standard, Lang in the content counts on a Span only. Some programs write the right language on other marked
+content and a wrong one, or none, on the tag. uacheck does not report such a text, because a reader may use the entry.
+When this was added, it left out 41 findings, and all findings in 41 files. 94 findings about a document were gone or
+became findings about passages. Whether real readers use that entry is still to be tested. If they do not, uacheck
+should report these texts.
+
+1,834 files with a mistake made on purpose show what it misses. In 151 of the 570 with a wrong document language, most
+of the text still has the right language on such marked content, and uacheck reports 15 of them. Of the other 419 it
+notices 407: 361 as a finding about the document, and 46 as passages. For a single passage without such an entry, words
+of two letters or more count:
+
+| Words in the passage | Found, wrong Lang of its own | Found, Lang missing |
+| --- | --- | --- |
+| up to 7 | 0% of 171 | 0% of 116 |
+| 8 to 11 | 13% of 36 | 13% of 22 |
+| 12 to 19 | 56% of 39 | 48% of 39 |
+| 20 to 34 | 90% of 31 | 62% of 43 |
+| 35 to 59 | 94% of 39 | 87% of 31 |
+| 60 or more | 100% of 18 | 89% of 137 |
+
+Text that is known by its script only is a finding of its own. So a document in Ukrainian can have two findings, one for
+Ukrainian and one for a language with Cyrillic letters.
+
+The rule also misses text whose tag is not known because the ParentTree is damaged, languages that it does not know,
+such as Indonesian, languages that are much alike, and most Japanese text that is declared as Chinese or the other way
+round. Alternative texts are not compared.
 
 **Places.** The defect set has 12 files with the same defect twice. In 8 of them each defect has findings with a
 structure path of its own. In 2, both are reported without separate places: two findings about the document, and one
 finding about a page that counts two. In 1, one is a failure and the other a warning. In 1, both are missed.
 
-**Coverage.** `uacheck rules` lists 154 rules: 94 for conformance and 60 for quality. All 87 conditions of the
+**Coverage.** `uacheck rules` lists 155 rules: 94 for conformance and 61 for quality. All 87 conditions of the
 Matterhorn Protocol that software can decide now have a rule (0 of 87 unchecked).
 
 **Time and memory.** On 8 cores of an AMD Ryzen Threadripper PRO 5965WX under Linux, with a filled

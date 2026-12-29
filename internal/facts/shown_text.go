@@ -68,21 +68,8 @@ func (d *Document) ReplacementTexts(ctx context.Context) (known []Replacement, u
 	if err != nil {
 		return nil, nil, err
 	}
+	complete, unread := readCompletely(tree, g)
 	lost := func(page int, why string) { unread = append(unread, Unread{page, why}) }
-	if g.PageTreeWhy != "" {
-		lost(0, g.PageTreeWhy)
-	}
-	for _, gap := range tree.Gaps() {
-		if gap.Loses {
-			lost(0, gap.Reason)
-		}
-	}
-	complete := map[int]bool{} // pages
-	for _, p := range g.Pages {
-		if complete[p.Page] = p.ContentWhy == "" && !p.Truncated; !complete[p.Page] {
-			lost(p.Page, cmp.Or(p.ContentWhy, WhyPageContentLimit))
-		}
-	}
 	add := func(r Replacement, s *shownReader) {
 		if !s.unknown && len(s.parts) > 0 {
 			r.Shown, r.parts = s.text.String(), s.parts
@@ -150,6 +137,26 @@ func (d *Document) ReplacementTexts(ctx context.Context) (known []Replacement, u
 		}
 	}
 	return known, unread, nil
+}
+
+// readCompletely says which pages were read to their end, and why some content is not known.
+func readCompletely(tree *Tree, g *ContentGeometry) (complete map[int]bool, unread []Unread) {
+	lost := func(page int, why string) { unread = append(unread, Unread{page, why}) }
+	if g.PageTreeWhy != "" {
+		lost(0, g.PageTreeWhy)
+	}
+	for _, gap := range tree.Gaps() {
+		if gap.Loses {
+			lost(0, gap.Reason)
+		}
+	}
+	complete = map[int]bool{}
+	for _, p := range g.Pages {
+		if complete[p.Page] = p.ContentWhy == "" && !p.Truncated; !complete[p.Page] {
+			lost(p.Page, cmp.Or(p.ContentWhy, WhyPageContentLimit))
+		}
+	}
+	return complete, unread
 }
 
 // belongsToOuter reports whether a nested sequence belongs to the element of the one around it.

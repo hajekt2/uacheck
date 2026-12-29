@@ -53,14 +53,14 @@ var headingRules = []Definition{
 	quality(Definition{
 		ID:          "section-titles-tagged-headings",
 		Title:       "Section titles that look like headings are tagged as headings",
-		Description: "No paragraph (P) that begins a section looks exactly like the headings of the same document. Readers with a screen reader move from heading to heading and miss a title that is tagged as a paragraph. The headings of the document are the evidence, so at least three of them have to look the same. Reported is a short text in the same font, size, weight and colour with running text or a list right after it. Left out is one right after a heading or a figure, one right before a table, one that stands twice in the document, one in a table, and text that cannot be read. The rule headings-present can still ask about these.",
+		Description: "No paragraph (P) that begins a section looks exactly like the headings of the same document. Readers with a screen reader move from heading to heading and miss a title that is tagged as a paragraph. The headings of the document are the evidence, so at least three of them have to look the same. Reported is a short text in the same font, size, weight and colour that stands between other text and running text right below it. Left out is one next to another title, a figure or a short line, one before a list or a table, one with a date or an amount, one that stands twice in the document, one in a table, and text that cannot be read. The rule headings-present can still ask about these.",
 		Remediation: "Tag the paragraph as a heading of the level that fits its place, or use the heading style in the program that made the file. If it is no title, it can stay as it is.",
 	}),
 	quality(Definition{
 		ID:          "heading-levels-match-numbers",
 		Title:       "Heading levels match the section numbers",
-		Description: "A heading (H1 and up) with a section number has a level that fits this number: 2.1 is below the heading 2 of its section, and 2.1, 2.2 and 2.3 have the same level when they look the same. A screen reader says the level, so a wrong one tells the listener that a section begins or ends where it does not. Only a series of numbers is evidence. Left out are a single pair of numbers, sections whose own level is in doubt, letters and Roman numerals, headings without a number, entries of a table of contents, and text that cannot be read.",
-		Remediation: "Give the subsections a level below the heading of their section, for example H3 for 2.1 when 2 is an H2, and give sections with numbers of the same kind the same level.",
+		Description: "A heading (H1 and up) with the number of a subsection has a lower level than the heading of its section: 2.1 and 2.2 are below 2. A screen reader says the level, so on the same or a higher one the listener hears a new section where only a part of it begins. Left out are a subsection without a second one beside it, sections whose own level is in doubt, letters and Roman numerals, numbered clauses that are sentences, entries of a table of contents, and text that cannot be read.",
+		Remediation: "Give the subsections a level below the heading of their section, for example H3 for 2.1 when 2 is an H2.",
 	}),
 	quality(Definition{
 		ID:          "headings-are-titles",

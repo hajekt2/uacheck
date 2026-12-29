@@ -130,7 +130,7 @@ func TestContentLanguageCheckShowExplain(t *testing.T) {
 		}
 	}
 
-	// 5. Rules catalogue lists 154 rules in stable order including all four.
+	// 5. Rules catalogue lists 155 rules in stable order including all four.
 	var rulesOut, rulesErr bytes.Buffer
 	if code := runRules([]string{"-format", "json"}, &rulesOut, &rulesErr); code != ExitOK {
 		t.Fatalf("rules -format json: exit %d %s", code, rulesErr.String())
@@ -141,7 +141,7 @@ func TestContentLanguageCheckShowExplain(t *testing.T) {
 	if err := json.Unmarshal(rulesOut.Bytes(), &payload); err != nil {
 		t.Fatalf("decode rules json: %v", err)
 	}
-	if len(payload.Rules) != 154 {
-		t.Fatalf("rules count = %d, want 154", len(payload.Rules))
+	if len(payload.Rules) != 155 {
+		t.Fatalf("rules count = %d, want 155", len(payload.Rules))
 	}
 }

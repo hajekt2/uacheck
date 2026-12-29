@@ -166,6 +166,9 @@ type MarkedSequence struct {
 	altTextID       uint64
 	actualTextID    uint64
 	actualTextNonWS bool
+	// lang is the primary language subtag of Lang, and empty when that is no language tag. It only
+	// counts on a Span (ISO 32000-1, 14.9.2).
+	lang *string
 
 	Parent *MarkedSequence
 	Items  []PaintedItem
@@ -1635,6 +1638,7 @@ type geoPropKey struct {
 type geoMarkedProps struct {
 	alt             Entry
 	actualText      Entry
+	lang            *string
 	altTextID       uint64
 	actualTextID    uint64
 	actualTextNonWS bool
@@ -2491,7 +2495,8 @@ func (r *geoReader) readMarkedPropertiesFlat(c *pdf.ContentContext, streamKey pd
 	case pdf.KindDict:
 		_, hasAlt := scanner.DictEntry(propOperand, "Alt")
 		_, hasAct := scanner.DictEntry(propOperand, "ActualText")
-		if !hasAlt && !hasAct {
+		_, hasLang := scanner.DictEntry(propOperand, "Lang")
+		if !hasAlt && !hasAct && !hasLang {
 			return
 		}
 		r.readMarkedProperties(c, streamKey, scanner.SyntaxValue(propOperand), seq)
@@ -2508,11 +2513,13 @@ func (r *geoReader) readMarkedProperties(c *pdf.ContentContext, streamKey pdf.Re
 		act := r.decodeStringEntry(d, "ActualText")
 		seq.Alt, seq.altTextID = alt.entry, alt.textID
 		seq.ActualText, seq.actualTextID, seq.actualTextNonWS = act.entry, act.textID, act.hasReadableNonWS
+		seq.lang = r.markedLanguage(d)
 	case "name":
 		pk := geoPropKey{stream: streamKey, name: propOperand.Name}
 		if cached, ok := r.propCache[pk]; ok {
 			seq.Alt, seq.altTextID = cached.alt, cached.altTextID
 			seq.ActualText, seq.actualTextID, seq.actualTextNonWS = cached.actualText, cached.actualTextID, cached.actualTextNonWS
+			seq.lang = cached.lang
 			return
 		}
 		res, rWhy := r.cachedResourcesOf(c.Page, streamKey)
@@ -2536,11 +2543,27 @@ func (r *geoReader) readMarkedProperties(c *pdf.ContentContext, streamKey pdf.Re
 			altTextID:       alt.textID,
 			actualTextID:    act.textID,
 			actualTextNonWS: act.hasReadableNonWS,
+			lang:            r.markedLanguage(d),
 		}
 		r.propCache[pk] = mp
 		seq.Alt, seq.altTextID = mp.alt, mp.altTextID
 		seq.ActualText, seq.actualTextID, seq.actualTextNonWS = mp.actualText, mp.actualTextID, mp.actualTextNonWS
+		seq.lang = mp.lang
 	}
+}
+
+// markedLanguage reads a Lang entry. It keeps a few letters, so it does not count as text that was
+// read, and classifyLanguage has a limit of its own.
+func (r *geoReader) markedLanguage(d dict) *string {
+	v, why := r.get(d, "Lang", "string")
+	if why == "" && v.Kind == "" {
+		return nil
+	}
+	primary := ""
+	if why == "" {
+		primary = strings.Clone(classifyLanguage(v.Bytes).Primary)
+	}
+	return &primary
 }
 
 func (r *geoReader) decodeStringEntry(d dict, key string) geoStringEntry {
