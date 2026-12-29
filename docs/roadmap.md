@@ -3,7 +3,7 @@
 The [vision](vision.md) defines the product goal. This roadmap defines how to test progress toward it.
 Phases marked Done describe what is in this repository. The others describe proposed work. There are no release dates.
 
-**Phases 0 to 4 are complete.** All 151 rules run on the new engine, and the old checks and the bridge to them are
+**Phases 0 to 4 are complete.** All 152 rules run on the new engine, and the old checks and the bridge to them are
 gone. **The current priority is [public release readiness](#public-release-readiness).** Phases 5 and 6 wait until
 after the first public release of the command line program and its use in CI.
 This plan does not approve new dependencies, model weights or publication.
@@ -115,7 +115,7 @@ needed for it.
 
 Ready:
 
-- One native Go program for all 151 rules, with the commands of phases 1 to 4.
+- One native Go program for all 152 rules, with the commands of phases 1 to 4.
 - [Usage](usage.md) with exit codes for CI, the [report schema](../spec/uacheck-report-1.schema.json) and the
   [SARIF mapping](../spec/sarif.md).
 - Public [measurements](#measurements) that anyone with the public files can repeat, and a list of
@@ -223,11 +223,40 @@ It does not judge whether an alternative text describes a picture. It misses a s
 also written in another way or beside other changes, an exchanged day and month, and other words beside an acronym. A
 replacement that says the same in other words or another language is reported, because the rule cannot tell the two apart.
 
+**Declared languages.** `declared-language-fits-text` gives advice and changes no result. Measured on 2026-12-29: it has
+no findings in the defect set (layout `plain`), the PDF/UA-1 test corpus and the PDF/UA reference suite. In 4,459 real
+tagged files that are not published it has 1,446 findings in 384 files. 87 of them say that most of the document is in
+another language. Two random samples were judged by reading the text, with at most two findings for each file:
+
+| Sample | Judged | Right | Doubtful |
+| --- | --- | --- | --- |
+| All findings | 60 | 60 | 0 |
+| Without a passage that begins like one before | 75 | 74 | 1: a passage in Spanish and English, declared as Norwegian, is said to be in English |
+
+The samples say less than their size suggests. 48 of the 60 are the same few notices about free language help in documents
+of American insurers. The word lists were also improved with these files at hand.
+
+1,832 files with a mistake made on purpose show what it misses. It finds 421 of 436 wrong document languages; the others
+are mostly documents of less than about 110 words. For a single passage, words of two letters or more count:
+
+| Words in the passage | Found, wrong Lang of its own | Found, Lang missing |
+| --- | --- | --- |
+| up to 7 | 0% | 0% |
+| 8 to 11 | 24% | 10% |
+| 12 to 19 | 61% | 60% |
+| 20 to 34 | 76% | 66% |
+| 35 to 59 | 89% | 91% |
+| 60 or more | 100% | 86% |
+
+Short passages in Finnish, French and Swedish are missed most often. It also misses languages that it does not know, such
+as Indonesian, languages that are much alike, and most Japanese text that is declared as Chinese or the other way round.
+Alternative texts are not compared.
+
 **Places.** The defect set has 12 files with the same defect twice. In 8 of them each defect has findings with a
 structure path of its own. In 2, both are reported without separate places: two findings about the document, and one
 finding about a page that counts two. In 1, one is a failure and the other a warning. In 1, both are missed.
 
-**Coverage.** `uacheck rules` lists 151 rules: 94 for conformance and 57 for quality. All 87 conditions of the
+**Coverage.** `uacheck rules` lists 152 rules: 94 for conformance and 58 for quality. All 87 conditions of the
 Matterhorn Protocol that software can decide now have a rule (0 of 87 unchecked).
 
 **Time and memory.** On 8 cores of an AMD Ryzen Threadripper PRO 5965WX under Linux, with a filled

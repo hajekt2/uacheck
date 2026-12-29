@@ -161,6 +161,7 @@ type MarkedSequence struct {
 
 	Alt             Entry
 	ActualText      Entry
+	Lang            Entry
 	altTextID       uint64
 	actualTextID    uint64
 	actualTextNonWS bool
@@ -1630,6 +1631,7 @@ type geoPropKey struct {
 type geoMarkedProps struct {
 	alt             Entry
 	actualText      Entry
+	lang            Entry
 	altTextID       uint64
 	actualTextID    uint64
 	actualTextNonWS bool
@@ -1950,6 +1952,7 @@ scanLoop:
 				Parent:            parent,
 				Alt:               Entry{State: Absent},
 				ActualText:        Entry{State: Absent},
+				Lang:              Entry{State: Absent},
 			}
 			if span.MCID != nil {
 				if *span.MCID < 0 || int64(int(*span.MCID)) != *span.MCID {
@@ -2483,7 +2486,8 @@ func (r *geoReader) readMarkedPropertiesFlat(c *pdf.ContentContext, streamKey pd
 	case pdf.KindDict:
 		_, hasAlt := scanner.DictEntry(propOperand, "Alt")
 		_, hasAct := scanner.DictEntry(propOperand, "ActualText")
-		if !hasAlt && !hasAct {
+		_, hasLang := scanner.DictEntry(propOperand, "Lang")
+		if !hasAlt && !hasAct && !hasLang {
 			return
 		}
 		r.readMarkedProperties(c, streamKey, scanner.SyntaxValue(propOperand), seq)
@@ -2500,11 +2504,13 @@ func (r *geoReader) readMarkedProperties(c *pdf.ContentContext, streamKey pdf.Re
 		act := r.decodeStringEntry(d, "ActualText")
 		seq.Alt, seq.altTextID = alt.entry, alt.textID
 		seq.ActualText, seq.actualTextID, seq.actualTextNonWS = act.entry, act.textID, act.hasReadableNonWS
+		seq.Lang = r.decodeStringEntry(d, "Lang").entry
 	case "name":
 		pk := geoPropKey{stream: streamKey, name: propOperand.Name}
 		if cached, ok := r.propCache[pk]; ok {
 			seq.Alt, seq.altTextID = cached.alt, cached.altTextID
 			seq.ActualText, seq.actualTextID, seq.actualTextNonWS = cached.actualText, cached.actualTextID, cached.actualTextNonWS
+			seq.Lang = cached.lang
 			return
 		}
 		res, rWhy := r.cachedResourcesOf(c.Page, streamKey)
@@ -2528,10 +2534,12 @@ func (r *geoReader) readMarkedProperties(c *pdf.ContentContext, streamKey pdf.Re
 			altTextID:       alt.textID,
 			actualTextID:    act.textID,
 			actualTextNonWS: act.hasReadableNonWS,
+			lang:            r.decodeStringEntry(d, "Lang").entry,
 		}
 		r.propCache[pk] = mp
 		seq.Alt, seq.altTextID = mp.alt, mp.altTextID
 		seq.ActualText, seq.actualTextID, seq.actualTextNonWS = mp.actualText, mp.actualTextID, mp.actualTextNonWS
+		seq.Lang = mp.lang
 	}
 }
 
