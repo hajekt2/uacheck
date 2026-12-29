@@ -1,6 +1,7 @@
 package quality_test
 
 import (
+	"bytes"
 	"fmt"
 	"slices"
 	"strings"
@@ -71,7 +72,7 @@ func TestDeclaredLanguageFitsText(t *testing.T) {
 		{"passage without Lang", "/Lang (en)", []pdftest.Element{tag("P", 0), tag("H1", 1), tag("P", 2)}, [][]string{{english, german, english2}},
 			passage + " /H1[1] en German", "This passage"},
 		{"passage with a wrong Lang", "/Lang (en)", []pdftest.Element{tag("P", 0), inLang(tag("P", 1), "de-DE"), tag("P", 2)}, [][]string{{english, english2, english}},
-			passage + " /P[2] de English", "This passage"},
+			passage + " /P[2] de English", "Correct the Lang entry of this tag."},
 		{"English in a Swedish document", "/Lang (sv-SE)", []pdftest.Element{tag("P", 0), tag("P", 1), tag("P", 2)}, [][]string{{swedish, english, swedish}},
 			passage + " /P[2] sv English", "This passage"},
 		{"part of a paragraph", "/Lang (en)", []pdftest.Element{{Role: "P", Content: []int{0}, Kids: []pdftest.Element{inLang(tag("Span", 1), "fr")}}, tag("P", 2)}, [][]string{{english, german, english2}},
@@ -158,6 +159,15 @@ func TestDeclaredLanguageIgnoredInDocument(t *testing.T) {
 	}
 }
 
+// Every Lang entry in the content needs its own correction.
+func TestDeclaredLanguageOfSeveralMarks(t *testing.T) {
+	content := fmt.Sprintf("/Span << /MCID 0 /Lang (en) >> BDC BT /F 10 Tf 20 380 Td (%s) Tj ET EMC /Span << /MCID 1 /Lang (en) >> BDC BT /F 10 Tf 20 360 Td (%s) Tj ET EMC", pdfText(german), pdfText(german2))
+	res := runQualityRule(t, quality.DeclaredLanguageFitsText, orderPDF([]pdftest.Page{{Resources: orderFonts, Content: content}}, []pdftest.Element{tag("P", 0), tag("P", 1)}))
+	if len(res.Findings) != 1 || res.Findings[0].Code != "document-language-other" || !strings.Contains(res.Findings[0].Message, "Correct the Lang entry of this marked content, which is the first of 2") {
+		t.Errorf("got %+v", res.Findings)
+	}
+}
+
 // Every finding stands on passages that are clear on their own, and says what they have in common.
 func TestDeclaredLanguageOfSeveralPassages(t *testing.T) {
 	const (
@@ -175,30 +185,53 @@ func TestDeclaredLanguageOfSeveralPassages(t *testing.T) {
 	}
 	page2 := inLang(tag("Span", 0), "fr")
 	page2.Page = 1
+	next := tag("Span", 0)
+	next.Page = 1
+	en := func(n int) pdftest.Element { return inLang(tag("P", n), "en") }
+	section := func(kids ...pdftest.Element) pdftest.Element {
+		return inLang(pdftest.Element{Role: "Sect", Kids: kids}, "en")
+	}
+	const all, this, set, each = "Correct the document language", "Correct the Lang entry of this tag.", "Set Lang for ", "Each of them needs the change."
 	for _, tt := range []struct {
 		name  string
 		tags  []pdftest.Element
 		pages [][]string
-		want  []string // code, place, page and languages
+		want  []string // code, place, page, languages and advice
 		pass  int
 	}{
 		{"spans on two pages", []pdftest.Element{tag("P", 0), {Role: "P", Kids: []pdftest.Element{inLang(tag("Span", 1), "fr"), page2}}}, [][]string{{english, "Paris"}, {german}},
-			[]string{"passage /P[2]/Span[2] 2 fr German"}, 1},
+			[]string{"passage /P[2]/Span[2] 2 fr German: " + this}, 1},
 		{"mostly short texts", p(5), [][]string{{"Customer reference number and invoice date", "Billing address and shipping address", "Payment details and delivery information", "Customer service and complaints department", german}},
-			[]string{"passage /P[5] 1 en German"}, 0},
+			[]string{"passage /P[5] 1 en German: " + set}, 0},
 		{"two halves", []pdftest.Element{tag("P", 0), inLang(tag("P", 1), "de")}, [][]string{{german, sixteen}},
-			[]string{"passage /P[1] 1 en German", "passage /P[2] 1 de English"}, 0},
+			[]string{"passage /P[1] 1 en German: " + set, "passage /P[2] 1 de English: " + this}, 0},
 		{"beside the document", p(5), [][]string{{german, german2, french, german, english}},
-			[]string{"document  0 en German", "passage /P[3] 1 en French"}, 1},
+			[]string{"document  0 en German: " + all, "passage /P[3] 1 en French: " + set}, 1},
 		{"beside an unknown language", []pdftest.Element{inLang(tag("P", 0), "id"), inLang(tag("P", 1), "id"), inLang(tag("P", 2), "fr")}, [][]string{{indonesian, indonesian, english}},
-			[]string{"passage /P[3] 1 fr English"}, 0},
+			[]string{"passage /P[3] 1 fr English: " + this}, 0},
 		{"Danish and Norwegian", p(5), [][]string{{danish, danish, norwegian, english, english2}},
-			[]string{"passage /P[1] 1 en Danish", "passage /P[3] 1 en Norwegian"}, 2},
+			[]string{"passage /P[1] 1 en Danish: " + set, "passage /P[3] 1 en Norwegian: " + set}, 2},
+		{"entries of their own", []pdftest.Element{tag("P", 0), en(1), en(2), en(3), tag("P", 4)}, [][]string{{english, german, german2, german, german2}},
+			[]string{"document /P[2] 1 en German: " + each, "passage /P[5] 1 en German: " + set}, 1},
+		{"two entries and the document", []pdftest.Element{tag("P", 0), tag("P", 1), en(2), en(3)}, [][]string{{german, german2, german, english}},
+			[]string{"passage /P[3] 1 en German: " + this, "passage /P[1] 1 en German: " + set}, 1},
+		{"section with a wrong entry", []pdftest.Element{section(tag("P", 0), tag("P", 1), tag("P", 2)), tag("P", 3), tag("P", 4)}, [][]string{{german, german2, english, english, english2}},
+			[]string{"passage /Sect[1] 1 en German: " + this}, 3},
+		{"section with a right entry", []pdftest.Element{section(tag("P", 0), tag("P", 1), tag("P", 2)), tag("P", 3)}, [][]string{{english, german, english2, german}},
+			[]string{"passage /Sect[1]/P[2] 1 en German: " + set}, 2},
+		{"paragraph on two pages", []pdftest.Element{tag("P", 1), inLang(pdftest.Element{Role: "P", Kids: []pdftest.Element{tag("Span", 0), next}}, "fr")}, [][]string{{"Paris", english}, {german}},
+			[]string{"passage /P[2] 2 fr German: " + this}, 1},
 	} {
 		res := runQualityRule(t, quality.DeclaredLanguageFitsText, langPDF("/Lang (en)", tt.tags, tt.pages...))
 		var got []string
 		for _, f := range res.Findings {
-			got = append(got, fmt.Sprintf("%s %s %d %s %s", strings.TrimSuffix(f.Code, "-language-other"), strings.TrimPrefix(f.Location.StructPath, "/StructTreeRoot"), f.Location.Page, f.Facts["declared"], f.Facts["seems_to_be"]))
+			advice := "?"
+			for _, a := range []string{all, this, set, each} {
+				if strings.Contains(f.Message, a) {
+					advice = a
+				}
+			}
+			got = append(got, fmt.Sprintf("%s %s %d %s %s: %s", strings.TrimSuffix(f.Code, "-language-other"), strings.TrimPrefix(f.Location.StructPath, "/StructTreeRoot"), f.Location.Page, f.Facts["declared"], f.Facts["seems_to_be"], advice))
 		}
 		if !slices.Equal(got, tt.want) || res.Counts.Passed != tt.pass {
 			t.Errorf("%s: got %q and %d passed, want %q and %d", tt.name, got, res.Counts.Passed, tt.want, tt.pass)
@@ -215,6 +248,11 @@ var wordsInLetters = strings.Replace(pdftest.ASCIIToUnicode, "1 beginbfrange\n<2
 func TestDeclaredLanguageUndecided(t *testing.T) {
 	page := func(content string) []byte {
 		return orderPDF([]pdftest.Page{{Resources: orderFonts, Content: content}}, []pdftest.Element{tag("P", 0)})
+	}
+	unreadable := pdftest.Document([]pdftest.Page{{Resources: orderFonts, Content: put(0, 20, 300, pdfText(german)) + " BT (never closed"}}, []pdftest.Element{tag("P", 0)}, plainHelvetica)
+	none := bytes.Replace(unreadable, []byte("/Lang (en-US)"), []byte("             "), 1)
+	if res := runQualityRule(t, quality.DeclaredLanguageFitsText, none); res.Outcome != "not_applicable" {
+		t.Errorf("no declared language: got %s: %+v", res.Outcome, res.Findings)
 	}
 	for name, data := range map[string][]byte{
 		"content that ends too early": page(put(0, 20, 300, pdfText(english)) + " BT (never closed"),

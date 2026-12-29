@@ -86,7 +86,7 @@ func TestEveryPairOfLanguages(t *testing.T) {
 	t.Logf("%d of %d pairs missed", missed, pairs)
 }
 
-// Passages are about one mistake when they may be in the same language.
+// Passages are about one mistake when they may be in the same language, and known in the same way.
 func TestPassagesInOneLanguage(t *testing.T) {
 	read := func(text string) language.Other {
 		s := language.Read(text)
@@ -98,8 +98,8 @@ func TestPassagesInOneLanguage(t *testing.T) {
 	}
 	const letters = "Бланк, приложение, подпись заявителя, печать организации, номер договора, дата"
 	for _, tt := range []struct{ one, two, want string }{
-		{passages["uk"], letters, "Ukrainian"},
-		{letters, passages["ru"], "Russian"},
+		{passages["uk"], letters, ""},
+		{letters, letters, "a language with Cyrillic letters"},
 		{passages["ru"], passages["uk"], ""},
 		{"Vi har ikke modtaget dit brev, og hvis du ikke har andet at sige, bliver sagen behandlet af os.", "Vi har ikke mottatt brevet ditt, og hvis du ikke har noe annet å si, blir saken behandlet av oss.", ""},
 		{passages["nb"], passages["nn"], "Norwegian"},

@@ -26,33 +26,46 @@ type declaredScope struct {
 
 type spokenPassage struct {
 	*facts.SpokenText
+	words int
 	other language.Other
 }
 
-// otherLanguage has the passages of a scope that are each clearly in one other language.
+// otherLanguage has the passages of a scope that are each clearly in one other language. One of them
+// may be made of texts that follow each other.
 type otherLanguage struct {
 	language.Other
-	words  int
-	places []*facts.SpokenText // where each passage begins
+	passages [][]spokenPassage
 }
 
+// What has to change for a passage.
+const (
+	documentLanguage = iota
+	ownEntry         // which is on a tag, on one around it or on marked content
+	newEntry
+	languageRepairs
+)
+
 // DeclaredLanguageFitsText compares the language that is declared for a text with the one that it
-// seems to be written in. All passages with the same mistake are one finding. When they are more than
-// half of all text, the finding is about the document.
+// seems to be written in. All passages with the same mistake and the same repair are one finding.
 func DeclaredLanguageFitsText(ctx context.Context, doc *facts.Document) (rule.Result, error) {
 	res := rule.Result{RuleID: "declared-language-fits-text"}
 	texts, unread, err := doc.SpokenTexts(ctx)
 	if err != nil {
 		return rule.Result{}, err
 	}
+	catalog, err := doc.CatalogLanguage(ctx)
+	if err != nil {
+		return rule.Result{}, err
+	}
 	var scopes []*declaredScope
-	words := 0
+	words, under := 0, map[*facts.Element]int{} // the words that the entry of a tag is for
 	for _, t := range texts {
 		if err := ctx.Err(); err != nil {
 			return rule.Result{}, err
 		}
 		sample := language.Read(t.Text)
 		words += sample.Words
+		under[t.From] += sample.Words
 		if language.Name(t.Lang) == "" || sample.Words == 0 {
 			continue
 		}
@@ -64,17 +77,23 @@ func DeclaredLanguageFitsText(ctx context.Context, doc *facts.Document) (rule.Re
 			res.Counts.Passed++
 		}
 	}
+	under[nil] = words // the document language is about all text
 	found := map[*facts.Element]int{}
 	for _, s := range scopes {
 		s.endRun()
 		for _, o := range s.others {
-			f, err := s.finding(ctx, doc, o, 2*o.words > words, found)
-			if err != nil {
-				return rule.Result{}, err
+			for repair, passages := range o.byRepair(under) {
+				if len(passages) == 0 {
+					continue
+				}
+				f := languageFinding(s.tag, o.Name(), repair, passages, words, found)
+				if repair == documentLanguage {
+					f.Target = catalog
+				}
+				f.RuleID, f.Outcome = res.RuleID, rule.OutcomeWarn
+				res.Findings = append(res.Findings, f)
+				res.Counts.Warned += len(passages)
 			}
-			f.RuleID, f.Outcome = res.RuleID, rule.OutcomeWarn
-			res.Findings = append(res.Findings, f)
-			res.Counts.Warned += len(o.places)
 		}
 	}
 	var doubts doubtTracker
@@ -84,22 +103,26 @@ func DeclaredLanguageFitsText(ctx context.Context, doc *facts.Document) (rule.Re
 	return finishQuality(&res), nil
 }
 
+// inherits reports whether the document language applies to a text.
+func inherits(t *facts.SpokenText) bool { return t.From == nil && !t.Marked }
+
 // add reports whether a text has words of the declared language and is not clearly in another one.
 func (s *declaredScope) add(t *facts.SpokenText, sample language.Sample) bool {
-	if len(s.last) > 0 && s.last[0].Ignored != t.Ignored {
+	if len(s.last) > 0 && (s.last[0].Ignored != t.Ignored || inherits(s.last[0].SpokenText) != inherits(t)) {
 		s.endRun()
 	}
 	other, sure, own := s.compare(sample, t.Ignored)
+	p := spokenPassage{t, sample.Words, other}
 	if !sure && !own {
 		if len(s.last) > 0 || other.Name() != "" { // else nothing says that it begins here
 			s.run.Add(sample)
-			s.last = append(s.last, spokenPassage{t, other})
+			s.last = append(s.last, p)
 		}
 		return false
 	}
 	s.endRun()
 	if sure {
-		s.found(other, sample.Words, t)
+		s.found(other, []spokenPassage{p})
 	}
 	return !sure
 }
@@ -121,58 +144,90 @@ func (s *declaredScope) endRun() {
 	if len(s.last) > 1 {
 		if other, sure, _ := s.compare(s.run, s.last[0].Ignored); sure {
 			first := slices.IndexFunc(s.last, func(p spokenPassage) bool { _, both := p.other.And(other); return both })
-			s.found(other, s.run.Words, s.last[max(first, 0)].SpokenText)
+			s.found(other, s.last[max(first, 0):])
 		}
 	}
 	s.run, s.last = language.Sample{}, nil
 }
 
 // found adds a passage to those that may be in the same language.
-func (s *declaredScope) found(other language.Other, words int, first *facts.SpokenText) {
+func (s *declaredScope) found(other language.Other, passage []spokenPassage) {
 	for _, o := range s.others {
 		if both, same := o.And(other); same {
-			o.Other, o.words, o.places = both, o.words+words, append(o.places, first)
+			o.Other, o.passages = both, append(o.passages, passage)
 			return
 		}
 	}
-	s.others = append(s.others, &otherLanguage{other, words, []*facts.SpokenText{first}})
+	s.others = append(s.others, &otherLanguage{other, [][]spokenPassage{passage}})
 }
 
-func (s *declaredScope) finding(ctx context.Context, doc *facts.Document, o *otherLanguage, most bool, found map[*facts.Element]int) (rule.Finding, error) {
-	first, name := o.places[0], o.Name()
-	declared := fmt.Sprintf("%s (Lang '%s')", language.Name(s.tag), s.tag)
-	f := rule.Finding{Facts: map[string]any{"declared": s.tag, "seems_to_be": name}}
-	if most {
+// byRepair sorts the passages by what has to change. An entry is wrong when more than half of the text
+// that it is for is in the other language. Else a passage needs an entry of its own.
+func (o *otherLanguage) byRepair(under map[*facts.Element]int) (repairs [languageRepairs][][]spokenPassage) {
+	wrong := map[*facts.Element]int{}
+	for _, t := range slices.Concat(o.passages...) {
+		if !t.Marked {
+			wrong[t.From] += t.words
+		}
+	}
+	for _, p := range o.passages {
+		repair := newEntry
+		switch from := p[0].From; {
+		case !p[0].Marked && 2*wrong[from] <= under[from]:
+		case inherits(p[0].SpokenText):
+			repair = documentLanguage
+		default:
+			repair = ownEntry
+		}
+		repairs[repair] = append(repairs[repair], p)
+	}
+	return repairs
+}
+
+// languageFinding is about passages with the same mistake that need the same repair.
+func languageFinding(tag, name string, repair int, passages [][]spokenPassage, words int, found map[*facts.Element]int) rule.Finding {
+	type entry struct {
+		at   *facts.Element
+		page int // of marked content
+	}
+	entries, other := map[entry]bool{}, 0
+	for _, t := range slices.Concat(passages...) {
+		other += t.words
+		if t.Marked {
+			entries[entry{t.Element, t.Page}] = true
+		} else {
+			entries[entry{at: t.From}] = true
+		}
+	}
+	first, at := passages[0][0], passages[0][0].Element
+	f := rule.Finding{Code: "passage-language-other", Facts: map[string]any{"declared": tag, "seems_to_be": name}}
+	declared := fmt.Sprintf("%s (Lang '%s')", language.Name(tag), tag)
+	subject, it := "This passage seems", "it"
+	if n := len(passages); n > 1 {
+		subject, it = fmt.Sprintf("%d passages on %s seem", n, namePages(passages)), "them"
+		f.Facts["passages"] = n
+	}
+	f.Message = fmt.Sprintf("%s to be in %s, but the declared language is %s. ", subject, name, declared)
+	if repair != newEntry && 2*other > words {
 		f.Code = "document-language-other"
 		f.Message = fmt.Sprintf("Most of the text of the document seems to be in %s, but it is declared as %s. ", name, declared)
-		switch {
-		case slices.ContainsFunc(o.places, func(t *facts.SpokenText) bool { return t.From == nil && !t.Marked }):
-			f.Message += "Correct the document language, the Lang entry of the catalog."
-			catalog, err := doc.CatalogLanguage(ctx)
-			f.Target = catalog
-			return f, err
-		case first.Marked:
-			f.Message += "Correct the Lang entries of the marked content."
-		default:
-			f.Message += "Correct the Lang entry of this tag, and the document language if it is wrong too."
-			f.Target = first.From
-			return f, nil
-		}
-	} else {
-		f.Code = "passage-language-other"
-		subject, it := "This passage seems", "it"
-		if n := len(o.places); n > 1 {
-			subject, it = fmt.Sprintf("%d passages on %s seem", n, namePages(o.places)), "them"
-			f.Facts["passages"] = n
-		}
-		f.Message = fmt.Sprintf("%s to be in %s, but the declared language is %s. Set Lang for %s to the language of the text.", subject, name, declared, it)
 	}
-	at := first.Element
-	for e := first.From; e != nil; e = e.Parent {
-		if e == first.Element { // the entry is for a part of it
-			at = first.From
-			break
+	switch repair {
+	case documentLanguage:
+		f.Message += "Correct the document language, the Lang entry of the catalog."
+	case ownEntry:
+		what := "marked content"
+		if !first.Marked {
+			what, at = "tag", first.From
 		}
+		f.Message += "Correct the Lang entry of this " + what
+		if n := len(entries); n > 1 {
+			f.Message += fmt.Sprintf(", which is the first of %d with such an entry. Each of them needs the change", n)
+			f.Facts["entries"] = n
+		}
+		f.Message += "."
+	default:
+		f.Message += fmt.Sprintf("Set Lang for %s to the language of the text.", it)
 	}
 	found[at]++
 	box := [4]float64{math.NaN()} // none
@@ -180,14 +235,14 @@ func (s *declaredScope) finding(ctx context.Context, doc *facts.Document, o *oth
 		box = first.Box.BBox()
 	}
 	f.Target = elementRegionTarget{elem: at, page: first.Page, seqIndex: found[at], bbox: box, excerpt: sanitizeExcerpt(first.Text)}
-	return f, nil
+	return f
 }
 
 // namePages returns the pages of some passages, such as "pages 2, 3 and 5".
-func namePages(places []*facts.SpokenText) string {
+func namePages(passages [][]spokenPassage) string {
 	var pages []string
-	for _, p := range places {
-		if page := strconv.Itoa(p.Page); !slices.Contains(pages, page) {
+	for _, p := range passages {
+		if page := strconv.Itoa(p[0].Page); !slices.Contains(pages, page) {
 			if len(pages) == maxNamedPages {
 				return "pages " + strings.Join(pages, ", ") + " and more"
 			}

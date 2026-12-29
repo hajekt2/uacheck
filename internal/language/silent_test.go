@@ -37,6 +37,7 @@ func TestSilent(t *testing.T) {
 		{"no language", "", "Du kan si opp avtalen når som helst hvis du ikke lenger har bruk for tjenesten."},
 		{"country codes", "fr", "DE AT CH NL BE FR IT ES PT UK US"},
 		{"country codes with others", "de", "AT BE BG CH CY CZ DE DK EE ES FI FR HR HU IE IS IT LI LT LU LV MT NL NO PL PT RO SE SI SK UK"},
+		{"country codes in a heading", "fr", "PAYS DE LIVRAISON : AT BE CH DE FR IT US"},
 		{"states", "sv", "US IN OR ME HI MA MD MS OH LA DE MO NE NY PA CA"},
 		{"standards", "fr", "DIN EN ISO 9001 / DIN EN ISO 14001 / DIN EN ISO 45001"},
 		{"short words in capitals", "de", "IT-Sicherheit, IT-Service, IT-Support, IT-Management, NO, IN, US, AT, OR"},

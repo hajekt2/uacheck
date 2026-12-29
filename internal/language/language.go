@@ -92,7 +92,7 @@ func Read(text string) (s Sample) {
 		s.sentence = strings.Contains(".?!", end[len(end)-1:]) || strings.Contains(end, "。")
 	}
 	var word []byte
-	var short []uint16 // words in capitals, which may be the codes of countries or units
+	var short []uint16 // words in capitals, which may be codes; those of two letters say nothing
 	long, longCapitals := 0, 0
 	letters, upper, dense, digits, number := 0, 0, 0, 0, 0
 	first := false // the word begins with a capital letter
@@ -110,7 +110,10 @@ func Read(text string) (s Sample) {
 					longCapitals++
 				}
 			case known && upper == letters:
-				short, known = append(short, id), false
+				if letters > 2 {
+					short = append(short, id)
+				}
+				known = false
 			}
 			if known {
 				s.common = append(s.common, id)
@@ -206,14 +209,11 @@ func (o Other) Name() string {
 	return cmp.Or(name, alphabets[o.script].name)
 }
 
-// And returns what two texts may both be in, and whether there is such a language.
+// And returns what two texts may both be in, and whether there is such a language. What is known by its
+// letters only is not joined to a language that is known by its words.
 func (o Other) And(p Other) (Other, bool) {
-	if o.lists == 0 || p.lists == 0 {
-		o.lists |= p.lists
-		return o, o.script == p.script && o != Other{}
-	}
-	o.lists &= p.lists
-	return o, o.script == p.script && o.lists != 0
+	both := Other{o.script, o.lists & p.lists}
+	return both, o.script == p.script && both.lists != 0 || o == p
 }
 
 // Compare returns the language of a text when that is clearly not the declared one. Own says that

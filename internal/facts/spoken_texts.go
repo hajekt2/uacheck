@@ -11,8 +11,8 @@ import (
 // maxSpokenText bounds the bytes of all passages. Any number of elements may share an ActualText.
 const maxSpokenText = 16 << 20
 
-// SpokenText is the text of one paragraph, heading, list item, cell or the like that has its language
-// from one place, as it is read: with ActualText in place of what it replaces.
+// SpokenText is the text of one paragraph, heading, list item, cell or the like that is on one page and
+// has its language from one place, as it is read: with ActualText in place of what it replaces.
 type SpokenText struct {
 	Element *Element
 	Text    string
@@ -49,6 +49,8 @@ type spokenPlace struct {
 	// replaced is the outermost element whose ActualText is read instead of what is in it.
 	replaced *Element
 	left     bool // out, with everything below
+	// unknown says that it is not known which tag some content belongs to.
+	unknown bool
 }
 
 // SpokenTexts returns the text of the document in reading order, and what could not be read.
@@ -65,7 +67,8 @@ func (d *Document) SpokenTexts(ctx context.Context) (texts []*SpokenText, unread
 	if err != nil {
 		return nil, nil, err
 	}
-	complete, unread := readCompletely(tree, g)
+	complete, pages := readCompletely(tree, g)
+	declared := catalog.Primary != ""
 	places := make([]spokenPlace, len(tree.Elements))
 	for i, e := range tree.Elements { // parents first
 		p := spokenPlace{SpokenLanguage: SpokenLanguage{Lang: catalog.Primary}}
@@ -85,7 +88,7 @@ func (d *Document) SpokenTexts(ctx context.Context) (texts []*SpokenText, unread
 		if p.replaced == nil && e.ActualText.State == Present {
 			p.replaced = e
 		}
-		places[i] = p
+		places[i], declared = p, declared || p.Lang != ""
 	}
 	r := spokenReader{places: places, languages: map[*MarkedSequence]SpokenLanguage{nil: {Lang: catalog.Primary}}, read: map[*MarkedSequence]bool{}, known: map[spokenKey]*spokenPart{}, bytes: maxSpokenText}
 	done := map[*Element]bool{} // whose ActualText was read
@@ -107,13 +110,12 @@ func (d *Document) SpokenTexts(ctx context.Context) (texts []*SpokenText, unread
 		for _, s := range g.SequencesOf(c) {
 			at := p
 			at.SpokenLanguage = r.language(s)
-			if s.OwnerState == Unknown && at.Lang == "" { // the tag that lists the MCID has to do
-				at.Lang, at.From, at.Marked = p.Lang, p.From, false
-			}
 			r.sequence(at, s)
 		}
 	}
-	unread = append(unread, r.unread...)
+	if unread = r.unread; declared { // else those pages have no text with a language to compare
+		unread = append(pages, unread...)
+	}
 	if r.bytes < 0 {
 		unread = append(unread, Unread{Why: WhyPageContentLimit})
 	}
@@ -127,7 +129,7 @@ func (d *Document) SpokenTexts(ctx context.Context) (texts []*SpokenText, unread
 type spokenKey struct {
 	block *Element
 	SpokenLanguage
-	page int // for marked content, which is on one page
+	page int
 }
 
 type spokenPart struct {
@@ -150,10 +152,10 @@ type spokenReader struct {
 // passage returns the text that something at a place belongs to. A space parts it from what was
 // read between.
 func (r *spokenReader) passage(p spokenPlace, page int) *spokenPart {
-	key := spokenKey{p.block, p.SpokenLanguage, 0}
-	if p.Marked {
-		key.page = page
+	if p.unknown {
+		p.SpokenLanguage = SpokenLanguage{}
 	}
+	key := spokenKey{p.block, p.SpokenLanguage, page}
 	t := r.known[key]
 	if t == nil {
 		t = &spokenPart{SpokenText: SpokenText{Element: p.block, SpokenLanguage: p.SpokenLanguage, Page: page}}
@@ -177,6 +179,7 @@ func (r *spokenReader) sequence(p spokenPlace, s *MarkedSequence) {
 		return
 	}
 	r.read[s] = true
+	p.unknown = p.unknown || s.MCIDWhy != "" || s.HasMCID && s.Owner == nil && s.OwnerState != Absent
 	if s.ActualText.State == Present {
 		r.passage(p, s.Page).add(s.ActualText.Value, &r.bytes)
 		return
@@ -191,8 +194,8 @@ func (r *spokenReader) sequence(p spokenPlace, s *MarkedSequence) {
 			if u := (Unread{item.Page, why}); why == "" {
 				r.passage(p, item.Page).run(item, &r.bytes)
 			} else {
-				r.passage(p, item.Page).add(" ", &r.bytes)
-				if !slices.Contains(r.unread, u) {
+				t := r.passage(p, item.Page)
+				if t.add(" ", &r.bytes); t.Lang != "" && !slices.Contains(r.unread, u) {
 					r.unread = append(r.unread, u)
 				}
 			}
@@ -224,11 +227,8 @@ func (r *spokenReader) inside(s *MarkedSequence, around SpokenLanguage) SpokenLa
 	switch {
 	case s.lang != nil && s.Tag == "Span":
 		l = SpokenLanguage{Lang: *s.lang, Marked: true}
-	case s.Owner != nil || s.MCIDWhy != "" || s.HasMCID && s.OwnerState != Absent:
-		l = SpokenLanguage{Marked: true} // it is not known which element that is
-		if s.Owner != nil {
-			l = r.places[s.Owner.index].SpokenLanguage
-		}
+	case s.Owner != nil:
+		l = r.places[s.Owner.index].SpokenLanguage
 		if around.Marked {
 			ignored = around.Lang
 		}

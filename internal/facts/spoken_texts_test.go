@@ -2,6 +2,7 @@ package facts_test
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -28,23 +29,29 @@ func TestSpokenLanguageIsContentLanguage(t *testing.T) {
 		"MCID that has no owner":  {"", "/P << /MCID 0 >> BDC /Span << /Lang (en) >> BDC /P << /MCID 7 >> BDC" + text + "EMC EMC EMC"},
 		"MCID that no tag claims": {"/Lang (en)", "/P << /MCID 0 >> BDC /Span << /MCID 7 >> BDC" + text + "EMC EMC"},
 	} {
-		objects := pdftest.DocumentObjects([]pdftest.Page{{Resources: "/Font << /F 8 0 R >>", Content: tt.content}}, []pdftest.Element{{Role: "P", Entries: tt.element, Content: []int{0}}},
-			"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
-		objects[0] = strings.Replace(objects[0], "/Lang (en-US)", "", 1)
-		doc, err := facts.Open(t.Context(), pdftest.SerializeWithInfo(objects, 5))
-		if err != nil {
-			t.Fatal(err)
-		}
-		texts, _, err := doc.SpokenTexts(t.Context())
-		if err != nil {
-			t.Fatal(err)
-		}
-		content, err := doc.ContentLanguage(t.Context())
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(texts) != 1 || (texts[0].Lang == "en") != (content.TextRuns.Passed == 1) {
-			t.Errorf("%s: got %d texts %+v, but %d passed", name, len(texts), texts, content.TextRuns.Passed)
+		for tags, damage := range []string{"", "0 [11 0 R", "0 [12 0 R"} { // of the ParentTree, with one tag and with two
+			element := pdftest.Element{Role: "P", Entries: tt.element, Content: []int{0}}
+			objects := pdftest.DocumentObjects([]pdftest.Page{{Resources: "/Font << /F 8 0 R >>", Content: tt.content}}, slices.Repeat([]pdftest.Element{element}, max(tags, 1)),
+				"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
+			objects[0] = strings.Replace(objects[0], "/Lang (en-US)", "", 1)
+			if damage != "" {
+				objects[2] = strings.Replace(objects[2], damage, "0 [true", 1)
+			}
+			doc, err := facts.Open(t.Context(), pdftest.SerializeWithInfo(objects, 5))
+			if err != nil {
+				t.Fatal(err)
+			}
+			texts, _, err := doc.SpokenTexts(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			content, err := doc.ContentLanguage(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(texts) != 1 || (texts[0].Lang == "en") != (content.TextRuns.Passed == 1) {
+				t.Errorf("%s, damage %q: got %d texts %+v, but %d passed", name, damage, len(texts), texts, content.TextRuns.Passed)
+			}
 		}
 	}
 }
