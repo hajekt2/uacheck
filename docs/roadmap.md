@@ -225,25 +225,26 @@ replacement that says the same in other words or another language is reported, b
 
 **Declared languages.** `declared-language-fits-text` gives advice and changes no result. Measured on 2026-12-29: it has
 no findings of a wrong language in the defect set (layout `plain`), the PDF/UA-1 test corpus and the PDF/UA reference
-suite. In 28 files of these sets it is undecided, because some text cannot be decoded or read. In 4,459 real tagged files
-that are not published it has 1,430 findings in 371 files. 61 of them say that most of the document is in another
-language. It is undecided in 165 files.
+suite. In 28 files of these sets it is undecided, because some text cannot be decoded or read. In 4,459 real tagged
+files that are not published it has 1,238 findings in 352 files. 60 of them say that most of the document is in another
+language. It is undecided in 150 files.
 
-A random sample of 60 findings was judged by reading the text, with one finding for each file, and at most a few for each
-pair of languages. 58 are right and 2 are doubtful: a Swedish contract with a slightly longer English translation, said to
-be mostly in English, and a passage in English and Turkish, declared as Turkish. The sample says less than its size
-suggests. 19 of the 60 are the same few notices about free language help in documents of American insurers. The word lists
-were also improved with these files at hand.
+A random sample of 60 findings of a slightly earlier version was judged by reading the text, with one finding for each
+file, and at most a few for each pair of languages. One of them is no longer reported. 58 are right and 2 are doubtful:
+a Swedish contract with a slightly longer English translation, said to be mostly in English, and a passage in English
+and Turkish, declared as Turkish. The sample says less than its size suggests. 19 of the 60 are the same few notices
+about free language help in documents of American insurers. The word lists were also improved with these files at hand.
 
-By the standard, Lang in the content counts on a Span only. Some programs write the right language on other marked content
-and a wrong one, or none, on the tag. uacheck does not report such a text, because a reader may use the entry. This leaves
-out 41 findings, and all findings in 41 files. 94 findings about a document are gone or are now about passages. Whether
-real readers use that entry is still to be tested. If they do not, uacheck should report these texts.
+By the standard, Lang in the content counts on a Span only. Some programs write the right language on other marked
+content and a wrong one, or none, on the tag. uacheck does not report such a text, because a reader may use the entry.
+When this was added, it left out 41 findings, and all findings in 41 files. 94 findings about a document were gone or
+became findings about passages. Whether real readers use that entry is still to be tested. If they do not, uacheck
+should report these texts.
 
-1,834 files with a mistake made on purpose show what it misses. In 151 of the 570 with a wrong document language, most of
-the text still has the right language on such marked content, and uacheck reports 15 of them. Of the other 419 it notices
-408: 365 as a finding about the document, and 43 as passages. For a single passage without such an entry, words of two
-letters or more count:
+1,834 files with a mistake made on purpose show what it misses. In 151 of the 570 with a wrong document language, most
+of the text still has the right language on such marked content, and uacheck reports 15 of them. Of the other 419 it
+notices 407: 361 as a finding about the document, and 46 as passages. For a single passage without such an entry, words
+of two letters or more count:
 
 | Words in the passage | Found, wrong Lang of its own | Found, Lang missing |
 | --- | --- | --- |
@@ -254,8 +255,12 @@ letters or more count:
 | 35 to 59 | 94% of 39 | 87% of 31 |
 | 60 or more | 100% of 18 | 89% of 137 |
 
-It also misses languages that it does not know, such as Indonesian, languages that are much alike, and most Japanese text
-that is declared as Chinese or the other way round. Alternative texts are not compared.
+Text that is known by its script only is a finding of its own. So a document in Ukrainian can have two findings, one for
+Ukrainian and one for a language with Cyrillic letters.
+
+The rule also misses text whose tag is not known because the ParentTree is damaged, languages that it does not know,
+such as Indonesian, languages that are much alike, and most Japanese text that is declared as Chinese or the other way
+round. Alternative texts are not compared.
 
 **Places.** The defect set has 12 files with the same defect twice. In 8 of them each defect has findings with a
 structure path of its own. In 2, both are reported without separate places: two findings about the document, and one

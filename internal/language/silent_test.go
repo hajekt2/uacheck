@@ -59,7 +59,7 @@ func TestSilent(t *testing.T) {
 // language that uses them.
 func TestFoundByLetters(t *testing.T) {
 	for _, tt := range []struct{ declared, text, want string }{
-		{"de", "YOU CAN CANCEL THE AGREEMENT AT ANY TIME IF YOU NO LONGER NEED IT", "English"},
+		{"de", "PLEASE SEND US YOUR LETTER WHEN YOU HAVE MOVED AND WE WILL TELL THEM WHAT THEY SHOULD PAY", "English"},
 		{"eng", "Sie finden hier alles, was wir mit Ihnen vereinbart haben, wenn Sie noch eine Frage haben.", "German"},
 		{"en", "如果您不再需要该服务，您可以随时取消合同。我们收到您的来信后会给您发送确认函。", "a language with Chinese characters"},
 	} {
