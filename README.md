@@ -37,7 +37,7 @@ after uacheck, and "middle one" has the median of the five.
 
 It still misses many of them, mostly wrong headings and wrong text alternatives. The author of uacheck made the benchmark,
 and anyone can repeat most of it. It also shows where uacheck is behind: three checkers score a little higher on the plain
-rules of PDF/UA-1, and three are two to four times as fast.
+rules of PDF/UA-1, and three need less than half the time on one core.
 
 ## What it claims
 
