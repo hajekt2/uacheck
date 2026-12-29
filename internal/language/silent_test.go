@@ -35,11 +35,36 @@ func TestSilent(t *testing.T) {
 		{"web addresses", "de", "https://www.example.com/what-is-the-best-way-to-do-this-with-your-own-files www.example.org/how-we-are-all-in-this"},
 		{"unknown language", "fo", "Du kan si opp avtalen når som helst hvis du ikke lenger har bruk for tjenesten."},
 		{"no language", "", "Du kan si opp avtalen når som helst hvis du ikke lenger har bruk for tjenesten."},
+		{"country codes", "fr", "DE AT CH NL BE FR IT ES PT UK US"},
+		{"country codes with others", "de", "AT BE BG CH CY CZ DE DK EE ES FI FR HR HU IE IS IT LI LT LU LV MT NL NO PL PT RO SE SI SK UK"},
+		{"states", "sv", "US IN OR ME HI MA MD MS OH LA DE MO NE NY PA CA"},
+		{"standards", "fr", "DIN EN ISO 9001 / DIN EN ISO 14001 / DIN EN ISO 45001"},
+		{"short words in capitals", "de", "IT-Sicherheit, IT-Service, IT-Support, IT-Management, NO, IN, US, AT, OR"},
+		{"Japanese names", "en", "山田太郎　佐藤健一　鈴木一郎　田中太郎　高橋健太"},
+		{"Japanese university", "en", "東京大学大学院工学系研究科社会基盤学専攻"},
+		{"Russian names", "en", "Иван Иванов, Пётр Сидоров, Анна Смирнова, Мария Попова, Николай Иванов"},
+		{"two foreign languages", "nb", "Está bajo la supervisión de la autoridad y no se ha registrado ningún caso / it is under the supervision of the authority and there have been no cases"},
+		{"two foreign scripts", "nb", "The goods have been made in the country and were not treated / Товары были произведены в стране и не были обработаны после этого"},
 		{"formula letters", "en", "α β γ δ ε ζ η θ ι κ λ μ ν ξ ο π ρ σ τ υ φ χ ψ ω"},
 	} {
 		s := language.Read(tt.text)
 		if other, sure, _ := s.Compare(tt.declared); sure {
-			t.Errorf("%s: seems to be %s", tt.name, other.Name)
+			t.Errorf("%s: seems to be %s", tt.name, other.Name())
+		}
+	}
+}
+
+// Texts in capitals are texts too, and a sentence in Chinese characters is one, but it may be in any
+// language that uses them.
+func TestFoundByLetters(t *testing.T) {
+	for _, tt := range []struct{ declared, text, want string }{
+		{"de", "YOU CAN CANCEL THE AGREEMENT AT ANY TIME IF YOU NO LONGER NEED IT", "English"},
+		{"eng", "Sie finden hier alles, was wir mit Ihnen vereinbart haben, wenn Sie noch eine Frage haben.", "German"},
+		{"en", "如果您不再需要该服务，您可以随时取消合同。我们收到您的来信后会给您发送确认函。", "a language with Chinese characters"},
+	} {
+		s := language.Read(tt.text)
+		if other, sure, _ := s.Compare(tt.declared); !sure || other.Name() != tt.want {
+			t.Errorf("declared %s: got %q, %v, want %s", tt.declared, other.Name(), sure, tt.want)
 		}
 	}
 }

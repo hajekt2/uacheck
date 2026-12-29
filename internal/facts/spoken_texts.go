@@ -1,47 +1,36 @@
 package facts
 
 import (
+	"cmp"
 	"context"
 	"math"
+	"slices"
 	"strings"
 )
 
 // maxSpokenText bounds the bytes of all passages. Any number of elements may share an ActualText.
 const maxSpokenText = 16 << 20
 
-// SpokenText is the text of one paragraph, heading, list item, cell or the like in one declared
-// language, as it is read: with ActualText in place of what it replaces.
+// SpokenText is the text of one paragraph, heading, list item, cell or the like that has its language
+// from one place, as it is read: with ActualText in place of what it replaces.
 type SpokenText struct {
 	Element *Element
 	Text    string
-	// Lang is the primary language subtag of the entry in lower case, such as "en". It is empty
-	// when no language is declared or the entry is no language tag.
-	Lang string
-	// From is the element with the entry that applies where the text begins. It is nil for the entry
-	// of the catalog, and for one of marked content, which Marked says.
-	From   *Element
-	Marked bool
+	SpokenLanguage
 	// Page and Box are where the text begins. Box is nil when the area is not known.
 	Page int
 	Box  *Rect
 }
 
-type appliedLang struct {
-	tag    string
-	from   *Element
-	marked bool
-}
-
-// inside returns the language that applies below a Lang entry.
-func (l appliedLang) inside(entry Entry, from *Element) appliedLang {
-	if entry.State == Absent {
-		return l
-	}
-	l = appliedLang{from: from, marked: from == nil}
-	if entry.State == Present && entry.Why == "" {
-		l.tag, _ = parseLanguageTag(entry.Value)
-	}
-	return l
+// SpokenLanguage is the language that is declared for a text.
+type SpokenLanguage struct {
+	// Lang is the primary language subtag in lower case, such as "en". It is empty when no language
+	// is declared or it is not known which.
+	Lang string
+	// From is the element with the entry. It is nil for the entry of the catalog, and for one of
+	// marked content, which Marked says.
+	From   *Element
+	Marked bool
 }
 
 // notSpoken has the types whose text is no running text in the language of the document, or is
@@ -53,7 +42,7 @@ var notSpoken = map[string]bool{
 
 type spokenPlace struct {
 	block *Element
-	appliedLang
+	SpokenLanguage
 	// replaced is the outermost element whose ActualText is read instead of what is in it.
 	replaced *Element
 	left     bool // out, with everything below
@@ -76,11 +65,16 @@ func (d *Document) SpokenTexts(ctx context.Context) (texts []*SpokenText, unread
 	complete, unread := readCompletely(tree, g)
 	places := make([]spokenPlace, len(tree.Elements))
 	for i, e := range tree.Elements { // parents first
-		p := spokenPlace{appliedLang: appliedLang{tag: catalog.Primary}}
+		p := spokenPlace{SpokenLanguage: SpokenLanguage{Lang: catalog.Primary}}
 		if e.Parent != nil {
 			p = places[e.Parent.index]
 		}
-		p.appliedLang = p.inside(e.Lang, e)
+		if e.Lang.State != Absent || e.ListedAgain() { // else it is not known what is around it
+			p.SpokenLanguage = SpokenLanguage{From: e}
+			if e.Lang.State == Present && e.Lang.Why == "" {
+				p.Lang, _ = parseLanguageTag(e.Lang.Value)
+			}
+		}
 		p.left = p.left || notSpoken[e.Type] || e.TypeUnknown() || e.hidden || e.Alt.State != Absent || e.ActualText.State == Unknown
 		if p.replaced == nil && (e.Type == "Note" || !inlineTypes[e.Type] || p.block == nil) {
 			p.block = e
@@ -90,7 +84,7 @@ func (d *Document) SpokenTexts(ctx context.Context) (texts []*SpokenText, unread
 		}
 		places[i] = p
 	}
-	r := spokenReader{read: map[*MarkedSequence]bool{}, known: map[spokenKey]*spokenPart{}, readable: map[int]bool{}, unreadable: map[int]string{}, bytes: maxSpokenText}
+	r := spokenReader{places: places, read: map[*MarkedSequence]bool{}, known: map[spokenKey]*spokenPart{}, bytes: maxSpokenText}
 	done := map[*Element]bool{} // whose ActualText was read
 	for _, c := range tree.contents {
 		if err := ctx.Err(); err != nil {
@@ -108,14 +102,16 @@ func (d *Document) SpokenTexts(ctx context.Context) (texts []*SpokenText, unread
 			continue
 		}
 		for _, s := range g.SequencesOf(c) {
-			r.sequence(p, s)
+			at := p
+			if s.lang != nil || s.OwnerState != Unknown { // else the tag that lists the MCID has to do
+				at.SpokenLanguage = SpokenLanguage{Lang: catalog.Primary}
+				for around := s; around != nil && !r.applies(around, &at.SpokenLanguage); around = around.Parent {
+				}
+			}
+			r.sequence(at, s)
 		}
 	}
-	for _, p := range g.Pages { // that have text, but none that can be read
-		if why := r.unreadable[p.Page]; why != "" && !r.readable[p.Page] {
-			unread = append(unread, Unread{p.Page, why})
-		}
-	}
+	unread = append(unread, r.unread...)
 	if r.bytes < 0 {
 		unread = append(unread, Unread{Why: WhyPageContentLimit})
 	}
@@ -128,7 +124,8 @@ func (d *Document) SpokenTexts(ctx context.Context) (texts []*SpokenText, unread
 
 type spokenKey struct {
 	block *Element
-	tag   string
+	SpokenLanguage
+	page int // for marked content, which is on one page
 }
 
 type spokenPart struct {
@@ -138,24 +135,25 @@ type spokenPart struct {
 }
 
 type spokenReader struct {
-	list  []*spokenPart
-	known map[spokenKey]*spokenPart
-	read  map[*MarkedSequence]bool
-	now   *spokenPart
-	// readable has the pages with text whose characters are known, and unreadable those with other
-	// text and the reason.
-	readable   map[int]bool
-	unreadable map[int]string
-	bytes      int // that are left of maxSpokenText
+	places []spokenPlace // of the elements
+	list   []*spokenPart
+	known  map[spokenKey]*spokenPart
+	read   map[*MarkedSequence]bool
+	now    *spokenPart
+	unread []Unread // one for each page and reason
+	bytes  int      // that are left of maxSpokenText
 }
 
 // passage returns the text that something at a place belongs to. A space parts it from what was
 // read between.
 func (r *spokenReader) passage(p spokenPlace, page int) *spokenPart {
-	key := spokenKey{p.block, p.tag}
+	key := spokenKey{p.block, p.SpokenLanguage, 0}
+	if p.Marked {
+		key.page = page
+	}
 	t := r.known[key]
 	if t == nil {
-		t = &spokenPart{SpokenText: SpokenText{Element: p.block, Lang: p.tag, From: p.from, Marked: p.marked, Page: page}}
+		t = &spokenPart{SpokenText: SpokenText{Element: p.block, SpokenLanguage: p.SpokenLanguage, Page: page}}
 		r.known[key], r.list = t, append(r.list, t)
 	}
 	if t != r.now {
@@ -176,7 +174,6 @@ func (r *spokenReader) sequence(p spokenPlace, s *MarkedSequence) {
 		return
 	}
 	r.read[s] = true
-	p.appliedLang = p.inside(s.Lang, nil)
 	if s.ActualText.State == Present {
 		r.passage(p, s.Page).add(s.ActualText.Value, &r.bytes)
 		return
@@ -184,25 +181,46 @@ func (r *spokenReader) sequence(p spokenPlace, s *MarkedSequence) {
 	for i := range s.Items {
 		switch item := &s.Items[i]; item.Kind {
 		case ItemTextRun:
-			if item.TextWhy != "" {
-				r.unreadable[item.Page] = item.TextWhy
-			} else if item.HasNonWS {
-				r.readable[item.Page] = true
+			why := item.TextWhy
+			if item.TextDoubtful {
+				why = cmp.Or(why, WhyBadText)
 			}
-			r.passage(p, item.Page).run(item, &r.bytes)
+			if u := (Unread{item.Page, why}); why == "" {
+				r.passage(p, item.Page).run(item, &r.bytes)
+			} else {
+				r.passage(p, item.Page).add(" ", &r.bytes)
+				if !slices.Contains(r.unread, u) {
+					r.unread = append(r.unread, u)
+				}
+			}
 		case ItemNestedSequence:
 			if item.Nested.belongsToOuter() {
-				r.sequence(p, item.Nested)
+				inner := p
+				r.applies(item.Nested, &inner.SpokenLanguage)
+				r.sequence(inner, item.Nested)
 			}
 		}
 	}
 }
 
-func (t *spokenPart) run(item *PaintedItem, left *int) {
-	if item.TextWhy != "" {
-		t.add(" ", left)
-		return
+// applies sets the language when a sequence has one for its content. The order is that of ISO 32000-1,
+// 14.9.2.3, and of the rule about content without a language: a Span with Lang, then the element that
+// the MCID belongs to, and then what is around the sequence.
+func (r *spokenReader) applies(s *MarkedSequence, l *SpokenLanguage) bool {
+	switch {
+	case s.lang != nil:
+		*l = SpokenLanguage{Lang: *s.lang, Marked: true}
+	case s.Owner != nil:
+		*l = r.places[s.Owner.index].SpokenLanguage
+	case s.MCIDWhy != "" || s.HasMCID && s.OwnerState != Absent:
+		*l = SpokenLanguage{Marked: true} // it is not known which element that is
+	default:
+		return false
 	}
+	return true
+}
+
+func (t *spokenPart) run(item *PaintedItem, left *int) {
 	if item.HasNonWS {
 		if last := t.last; last != nil && (last.Box == nil || item.Box == nil || last.Page != item.Page || !besideOnLine(*last.Box, *item.Box)) {
 			t.add(" ", left)

@@ -19,23 +19,26 @@ const maxNamedPages = 8
 // declaredScope is all text that one language is declared for.
 type declaredScope struct {
 	tag    string
-	all    language.Sample
-	texts  []*facts.SpokenText
 	run    language.Sample // of the last texts, which say too little on their own
-	last   []*facts.SpokenText
+	last   []spokenPassage
 	others []*otherLanguage
 }
 
-// otherLanguage is the text of a scope that is clearly in one other language.
+type spokenPassage struct {
+	*facts.SpokenText
+	other language.Other
+}
+
+// otherLanguage has the passages of a scope that are each clearly in one other language.
 type otherLanguage struct {
 	language.Other
-	sample language.Sample
+	words  int
 	places []*facts.SpokenText // where each passage begins
 }
 
 // DeclaredLanguageFitsText compares the language that is declared for a text with the one that it
-// seems to be written in. All passages with the same mistake are one finding. When they are most of
-// the document, the finding is about the Lang entry of the document.
+// seems to be written in. All passages with the same mistake are one finding. When they are more than
+// half of all text, the finding is about the document.
 func DeclaredLanguageFitsText(ctx context.Context, doc *facts.Document) (rule.Result, error) {
 	res := rule.Result{RuleID: "declared-language-fits-text"}
 	texts, unread, err := doc.SpokenTexts(ctx)
@@ -48,15 +51,15 @@ func DeclaredLanguageFitsText(ctx context.Context, doc *facts.Document) (rule.Re
 		if err := ctx.Err(); err != nil {
 			return rule.Result{}, err
 		}
-		if language.Name(t.Lang) == "" {
+		sample := language.Read(t.Text)
+		words += sample.Words
+		if language.Name(t.Lang) == "" || sample.Words == 0 {
 			continue
 		}
 		i := slices.IndexFunc(scopes, func(s *declaredScope) bool { return s.tag == t.Lang })
 		if i < 0 {
 			i, scopes = len(scopes), append(scopes, &declaredScope{tag: t.Lang})
 		}
-		sample := language.Read(t.Text)
-		words += sample.Words
 		if scopes[i].add(t, sample) {
 			res.Counts.Passed++
 		}
@@ -64,18 +67,8 @@ func DeclaredLanguageFitsText(ctx context.Context, doc *facts.Document) (rule.Re
 	found := map[*facts.Element]int{}
 	for _, s := range scopes {
 		s.endRun()
-		if other, sure, _ := s.all.Compare(s.tag); sure {
-			places := s.texts
-			for _, o := range s.others {
-				if o.Family == other.Family {
-					places = o.places
-				}
-			}
-			s.others = []*otherLanguage{{Other: other, sample: s.all, places: places}}
-			res.Counts.Passed = 0
-		}
 		for _, o := range s.others {
-			f, err := s.finding(ctx, doc, o, 2*o.sample.Words >= words, found)
+			f, err := s.finding(ctx, doc, o, 2*o.words > words, found)
 			if err != nil {
 				return rule.Result{}, err
 			}
@@ -93,22 +86,17 @@ func DeclaredLanguageFitsText(ctx context.Context, doc *facts.Document) (rule.Re
 
 // add reports whether a text has words of the declared language and is not clearly in another one.
 func (s *declaredScope) add(t *facts.SpokenText, sample language.Sample) bool {
-	if sample.Words == 0 {
-		return false
-	}
-	s.all.Add(sample)
-	s.texts = append(s.texts, t)
 	other, sure, own := sample.Compare(s.tag)
 	if !sure && !own {
-		if len(s.last) > 0 || other.Name != "" { // else nothing says that it begins here
+		if len(s.last) > 0 || other.Name() != "" { // else nothing says that it begins here
 			s.run.Add(sample)
-			s.last = append(s.last, t)
+			s.last = append(s.last, spokenPassage{t, other})
 		}
 		return false
 	}
 	s.endRun()
 	if sure {
-		s.found(other, sample, t)
+		s.found(other, sample.Words, t)
 	}
 	return !sure
 }
@@ -118,50 +106,43 @@ func (s *declaredScope) add(t *facts.SpokenText, sample language.Sample) bool {
 func (s *declaredScope) endRun() {
 	if len(s.last) > 1 {
 		if other, sure, _ := s.run.Compare(s.tag); sure {
-			first := slices.IndexFunc(s.last, func(t *facts.SpokenText) bool {
-				sample := language.Read(t.Text)
-				one, _, _ := sample.Compare(s.tag)
-				return one.Family == other.Family
-			})
-			s.found(other, s.run, s.last[max(first, 0)])
+			first := slices.IndexFunc(s.last, func(p spokenPassage) bool { _, both := p.other.And(other); return both })
+			s.found(other, s.run.Words, s.last[max(first, 0)].SpokenText)
 		}
 	}
 	s.run, s.last = language.Sample{}, nil
 }
 
-func (s *declaredScope) found(other language.Other, sample language.Sample, first *facts.SpokenText) {
-	i := slices.IndexFunc(s.others, func(o *otherLanguage) bool { return o.Family == other.Family })
-	if i < 0 {
-		i, s.others = len(s.others), append(s.others, &otherLanguage{Other: other})
+// found adds a passage to those that may be in the same language.
+func (s *declaredScope) found(other language.Other, words int, first *facts.SpokenText) {
+	for _, o := range s.others {
+		if both, same := o.And(other); same {
+			o.Other, o.words, o.places = both, o.words+words, append(o.places, first)
+			return
+		}
 	}
-	o := s.others[i]
-	o.sample.Add(sample)
-	o.places = append(o.places, first)
+	s.others = append(s.others, &otherLanguage{other, words, []*facts.SpokenText{first}})
 }
 
 func (s *declaredScope) finding(ctx context.Context, doc *facts.Document, o *otherLanguage, most bool, found map[*facts.Element]int) (rule.Finding, error) {
-	// All of the text together tells languages apart that are much alike.
-	if other, _, _ := o.sample.Compare(s.tag); other.Family == o.Family {
-		o.Other = other
-	}
-	first := o.places[0]
+	first, name := o.places[0], o.Name()
 	declared := fmt.Sprintf("%s (Lang '%s')", language.Name(s.tag), s.tag)
-	f := rule.Finding{Facts: map[string]any{"declared": s.tag, "seems_to_be": o.Name}}
+	f := rule.Finding{Facts: map[string]any{"declared": s.tag, "seems_to_be": name}}
 	if most {
 		f.Code = "document-language-other"
-		f.Message = fmt.Sprintf("Most of the text of the document seems to be in %s, but it is declared as %s. ", o.Name, declared)
+		f.Message = fmt.Sprintf("Most of the text of the document seems to be in %s, but it is declared as %s. ", name, declared)
 		switch {
-		case first.Marked:
-			f.Message += "Correct the Lang entries of the marked content."
-		case first.From != nil:
-			f.Message += "Correct the Lang entry of this tag, and the document language if it is wrong too."
-			f.Target = first.From
-			return f, nil
-		default:
+		case slices.ContainsFunc(o.places, func(t *facts.SpokenText) bool { return t.From == nil && !t.Marked }):
 			f.Message += "Correct the document language, the Lang entry of the catalog."
 			catalog, err := doc.CatalogLanguage(ctx)
 			f.Target = catalog
 			return f, err
+		case first.Marked:
+			f.Message += "Correct the Lang entries of the marked content."
+		default:
+			f.Message += "Correct the Lang entry of this tag, and the document language if it is wrong too."
+			f.Target = first.From
+			return f, nil
 		}
 	} else {
 		f.Code = "passage-language-other"
@@ -170,7 +151,7 @@ func (s *declaredScope) finding(ctx context.Context, doc *facts.Document, o *oth
 			subject, it = fmt.Sprintf("%d passages on %s seem", n, namePages(o.places)), "them"
 			f.Facts["passages"] = n
 		}
-		f.Message = fmt.Sprintf("%s to be in %s, but the declared language is %s. Set Lang for %s to the language of the text.", subject, o.Name, declared, it)
+		f.Message = fmt.Sprintf("%s to be in %s, but the declared language is %s. Set Lang for %s to the language of the text.", subject, name, declared, it)
 	}
 	at := first.Element
 	for e := first.From; e != nil; e = e.Parent {

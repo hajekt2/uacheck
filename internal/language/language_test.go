@@ -70,7 +70,7 @@ func TestEveryPairOfLanguages(t *testing.T) {
 			other, sure, _ := sample.Compare(declared)
 			if near(written, declared) {
 				if sure && written != "sr" { // which has other letters than Croatian here
-					t.Errorf("text in %s, declared %s: seems to be %s", written, declared, other.Name)
+					t.Errorf("text in %s, declared %s: seems to be %s", written, declared, other.Name())
 				}
 				continue
 			}
@@ -78,10 +78,37 @@ func TestEveryPairOfLanguages(t *testing.T) {
 			if !sure {
 				missed++
 				t.Logf("text in %s, declared %s: not found", written, declared)
-			} else if !strings.Contains(other.Name, language.Name(written)) && !strings.Contains(language.Name(written), other.Name) && !strings.HasPrefix(other.Name, "a language with") {
-				t.Errorf("text in %s, declared %s: seems to be %s", written, declared, other.Name)
+			} else if !strings.Contains(other.Name(), language.Name(written)) && !strings.Contains(language.Name(written), other.Name()) && !strings.HasPrefix(other.Name(), "a language with") {
+				t.Errorf("text in %s, declared %s: seems to be %s", written, declared, other.Name())
 			}
 		}
 	}
 	t.Logf("%d of %d pairs missed", missed, pairs)
+}
+
+// Passages are about one mistake when they may be in the same language.
+func TestPassagesInOneLanguage(t *testing.T) {
+	read := func(text string) language.Other {
+		s := language.Read(text)
+		other, sure, _ := s.Compare("en")
+		if !sure {
+			t.Fatalf("not sure about %q", text)
+		}
+		return other
+	}
+	const letters = "Бланк, приложение, подпись заявителя, печать организации, номер договора, дата"
+	for _, tt := range []struct{ one, two, want string }{
+		{passages["uk"], letters, "Ukrainian"},
+		{letters, passages["ru"], "Russian"},
+		{passages["ru"], passages["uk"], ""},
+		{"Vi har ikke modtaget dit brev, og hvis du ikke har andet at sige, bliver sagen behandlet af os.", "Vi har ikke mottatt brevet ditt, og hvis du ikke har noe annet å si, blir saken behandlet av oss.", ""},
+		{passages["nb"], passages["nn"], "Norwegian"},
+		{passages["ja"], passages["zh"], ""},
+		{passages["de"], letters, ""},
+	} {
+		both, same := read(tt.one).And(read(tt.two))
+		if same != (tt.want != "") || same && both.Name() != tt.want {
+			t.Errorf("%.20s, %.20s: got %s, %v, want %q", tt.one, tt.two, both.Name(), same, tt.want)
+		}
+	}
 }

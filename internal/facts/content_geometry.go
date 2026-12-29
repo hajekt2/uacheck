@@ -161,10 +161,12 @@ type MarkedSequence struct {
 
 	Alt             Entry
 	ActualText      Entry
-	Lang            Entry
 	altTextID       uint64
 	actualTextID    uint64
 	actualTextNonWS bool
+	// lang is the primary language subtag of a Span with Lang, and empty when that is no language tag.
+	// On other marks the entry says nothing (ISO 32000-1, 14.9.2).
+	lang *string
 
 	Parent *MarkedSequence
 	Items  []PaintedItem
@@ -1626,12 +1628,13 @@ type geoCachedResources struct {
 type geoPropKey struct {
 	stream pdf.Ref
 	name   string
+	span   bool
 }
 
 type geoMarkedProps struct {
 	alt             Entry
 	actualText      Entry
-	lang            Entry
+	lang            *string
 	altTextID       uint64
 	actualTextID    uint64
 	actualTextNonWS bool
@@ -1952,7 +1955,6 @@ scanLoop:
 				Parent:            parent,
 				Alt:               Entry{State: Absent},
 				ActualText:        Entry{State: Absent},
-				Lang:              Entry{State: Absent},
 			}
 			if span.MCID != nil {
 				if *span.MCID < 0 || int64(int(*span.MCID)) != *span.MCID {
@@ -2487,7 +2489,7 @@ func (r *geoReader) readMarkedPropertiesFlat(c *pdf.ContentContext, streamKey pd
 		_, hasAlt := scanner.DictEntry(propOperand, "Alt")
 		_, hasAct := scanner.DictEntry(propOperand, "ActualText")
 		_, hasLang := scanner.DictEntry(propOperand, "Lang")
-		if !hasAlt && !hasAct && !hasLang {
+		if !hasAlt && !hasAct && !(hasLang && seq.Tag == "Span") {
 			return
 		}
 		r.readMarkedProperties(c, streamKey, scanner.SyntaxValue(propOperand), seq)
@@ -2504,13 +2506,13 @@ func (r *geoReader) readMarkedProperties(c *pdf.ContentContext, streamKey pdf.Re
 		act := r.decodeStringEntry(d, "ActualText")
 		seq.Alt, seq.altTextID = alt.entry, alt.textID
 		seq.ActualText, seq.actualTextID, seq.actualTextNonWS = act.entry, act.textID, act.hasReadableNonWS
-		seq.Lang = r.decodeStringEntry(d, "Lang").entry
+		seq.lang = r.spanLanguage(seq.Tag, d)
 	case "name":
-		pk := geoPropKey{stream: streamKey, name: propOperand.Name}
+		pk := geoPropKey{stream: streamKey, name: propOperand.Name, span: seq.Tag == "Span"}
 		if cached, ok := r.propCache[pk]; ok {
 			seq.Alt, seq.altTextID = cached.alt, cached.altTextID
 			seq.ActualText, seq.actualTextID, seq.actualTextNonWS = cached.actualText, cached.actualTextID, cached.actualTextNonWS
-			seq.Lang = cached.lang
+			seq.lang = cached.lang
 			return
 		}
 		res, rWhy := r.cachedResourcesOf(c.Page, streamKey)
@@ -2534,13 +2536,30 @@ func (r *geoReader) readMarkedProperties(c *pdf.ContentContext, streamKey pdf.Re
 			altTextID:       alt.textID,
 			actualTextID:    act.textID,
 			actualTextNonWS: act.hasReadableNonWS,
-			lang:            r.decodeStringEntry(d, "Lang").entry,
+			lang:            r.spanLanguage(seq.Tag, d),
 		}
 		r.propCache[pk] = mp
 		seq.Alt, seq.altTextID = mp.alt, mp.altTextID
 		seq.ActualText, seq.actualTextID, seq.actualTextNonWS = mp.actualText, mp.actualTextID, mp.actualTextNonWS
-		seq.Lang = mp.lang
+		seq.lang = mp.lang
 	}
+}
+
+// spanLanguage reads the Lang entry of a Span. It keeps a few letters, so it does not count as text that
+// was read, and classifyLanguage has a limit of its own.
+func (r *geoReader) spanLanguage(tag string, d dict) *string {
+	if tag != "Span" {
+		return nil
+	}
+	v, why := r.get(d, "Lang", "string")
+	if why == "" && v.Kind == "" {
+		return nil
+	}
+	primary := ""
+	if why == "" {
+		primary = strings.Clone(classifyLanguage(v.Bytes).Primary)
+	}
+	return &primary
 }
 
 func (r *geoReader) decodeStringEntry(d dict, key string) geoStringEntry {
