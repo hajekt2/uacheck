@@ -174,35 +174,63 @@ type HeadingLike struct {
 // does not change how the text looks.
 //
 // A paragraph whose text or font cannot be read is left out, and so is one on a page
-// whose content was not completely read. The error is that of a stop.
+// whose content was not completely read. One that UntaggedTitles reports is left out too:
+// there is no need to ask. The error is that of a stop.
 func (d *Document) HeadingLike(ctx context.Context) ([]HeadingLike, int, error) {
-	tree, err := d.Tree(ctx)
+	p, err := d.readParagraphs(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
-	blocks := tree.blocks()
-	if !slices.ContainsFunc(blocks, func(b *block) bool { return b.plain }) {
-		return nil, 0, nil
-	}
-	geometry, err := d.ContentGeometry(ctx)
-	if err != nil {
-		return nil, 0, err
-	}
-	reader := blockReader{geometry: geometry, read: map[*MarkedSequence]bool{}, sizes: map[int]int{}, fonts: map[string]int{}}
-	for _, b := range blocks {
-		if err := ctx.Err(); err != nil {
-			return nil, 0, err
-		}
-		if b.element.Type == "P" {
-			reader.readBlock(b)
-		}
-	}
-	body, known := reader.body()
+	body, known := p.reader.body()
 	if !known {
 		return nil, 0, nil
 	}
-	found, more := body.headingLike(blocks)
+	p.untaggedTitles()
+	found, more := body.headingLike(p.blocks)
 	return found, more, ctx.Err()
+}
+
+// paragraphs has the text of all paragraphs and headings.
+type paragraphs struct {
+	// blocks are in document order. Those that are inside another block are nested.
+	blocks []*block
+	reader blockReader
+
+	titles     []*untaggedTitles
+	looksKnown bool
+}
+
+func (d *Document) readParagraphs(ctx context.Context) (*paragraphs, error) {
+	if d.paragraphs != nil {
+		return d.paragraphs, nil
+	}
+	tree, err := d.Tree(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p := &paragraphs{blocks: tree.blocks()}
+	if slices.ContainsFunc(p.blocks, (*block).hasText) {
+		geometry, err := d.ContentGeometry(ctx)
+		if err != nil {
+			return nil, err
+		}
+		p.reader = blockReader{geometry: geometry, read: map[*MarkedSequence]bool{}, sizes: map[int]int{}, fonts: map[string]int{}}
+		inText := p.reader
+		inText.read = map[*MarkedSequence]bool{}
+		for _, b := range p.blocks {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			switch {
+			case b.inText:
+				inText.readBlock(b)
+			case b.hasText():
+				p.reader.readBlock(b)
+			}
+		}
+	}
+	d.paragraphs = p
+	return p, nil
 }
 
 // textStyle has the size in tenths, so that rounding in the file does not matter.
@@ -211,30 +239,52 @@ type textStyle struct {
 	bold bool
 }
 
-// block is an element that is no part of another one, except of elements that only group.
-// Only a P is read.
+// look is all that makes the text of two elements look the same.
+type look struct {
+	textStyle
+	font  string
+	color uint32
+}
+
+type lookLetters struct {
+	look
+	letters int
+}
+
+// block is an element that is no part of another one, except of elements that only group,
+// or a P or heading anywhere. Only a P or heading is read.
 type block struct {
 	element *Element
+	nested  bool // in something else than elements that only group
+	inText  bool // in a P, which has the same text
+	known   bool // all of its text and how it looks
+	noLook  bool // not known because text that can be read has no look, such as invisible text
 	plain   bool // a P that can be a heading, going by what is in it
 	prose   bool // a P with running text
 	// sentence is set for prose, and for a question that may be a heading or running text.
 	sentence bool
 
 	style   textStyle // that most letters have
-	font    string    // the same
+	looks   []lookLetters
+	like    *block // set for an untagged title: a heading that it looks like
+	font    string // the same
 	allBold bool
 	letters int
 	runes   int    // without white space
 	start   []rune // at most maxHeadingRunes+1, with single spaces, nil for prose
 	last    rune   // that is no white space, quote or bracket
+	bracket bool   // ends with one
 	page    int
 	lines   int
 	first   float64 // baseline of the first line
+	line    float64 // and of the last one
 	box     *Rect   // nil when it is not known
 }
 
 // groupingTypes hold blocks and say nothing about how these look.
 var groupingTypes = map[string]bool{"Document": true, "Part": true, "Art": true, "Sect": true, "Div": true, "NonStruct": true}
+
+func (b *block) hasText() bool { return b.element.Type == "P" || b.element.IsHeading() }
 
 // blocks returns the blocks in document order.
 func (t *Tree) blocks() []*block {
@@ -247,6 +297,11 @@ func (t *Tree) blocks() []*block {
 			inside[i] = b
 			if b != nil && e.Type != "Span" && e.Type != "Lbl" && e.Type != "NonStruct" {
 				b.plain = false
+			}
+			// What is in a heading belongs to that heading.
+			if (e.Type == "P" || e.IsHeading()) && !e.hidden && (b == nil || !b.element.IsHeading()) {
+				inside[i] = &block{element: e, nested: true, inText: b != nil && b.hasText()}
+				list = append(list, inside[i])
 			}
 			continue
 		}
@@ -276,7 +331,6 @@ type blockReader struct {
 	*block
 	byStyle map[textStyle]int
 	byFont  map[string]int
-	line    float64 // baseline of the last line
 	right   float64 // where the last run ends
 	noBox   bool
 }
@@ -291,7 +345,7 @@ func (r *blockReader) readBlock(b *block) {
 	if r.noBox {
 		b.box = nil
 	}
-	b.allBold = true
+	b.known, b.allBold = true, true
 	most := 0
 	for style, n := range r.byStyle {
 		b.letters += n
@@ -304,10 +358,12 @@ func (r *blockReader) readBlock(b *block) {
 	b.sentence = b.letters >= proseLetters || b.letters >= sentenceLetters && strings.ContainsRune(sentenceEnds, b.last)
 	// The title of a question ends like a sentence too. Counted as running text it would
 	// make the body text as large as the titles.
-	b.prose = b.sentence && (b.letters >= proseLetters || !strings.ContainsRune(questionMarks, b.last) || sentenceInside(b.start))
+	b.prose = b.element.Type == "P" && b.sentence && (b.letters >= proseLetters || !strings.ContainsRune(questionMarks, b.last) || sentenceInside(b.start))
 	if b.prose {
 		b.start = nil
-		r.addProse()
+		if !b.nested {
+			r.addProse()
+		}
 	}
 }
 
@@ -371,6 +427,7 @@ func (r *blockReader) readSequence(s *MarkedSequence) bool {
 			if known {
 				r.addRun(item)
 			}
+			r.noLook = !known && item.TextWhy == ""
 		case ItemImage, ItemShading:
 			r.plain = false
 		case ItemNestedSequence:
@@ -409,15 +466,18 @@ func (r *blockReader) addRun(item *PaintedItem) {
 		if unicode.IsLetter(c) {
 			letters++
 		}
-		if !unicode.In(c, unicode.Pe, unicode.Pf) && c != '"' && c != '\'' {
+		r.bracket = unicode.Is(unicode.Pe, c)
+		if !r.bracket && !unicode.Is(unicode.Pf, c) && c != '"' && c != '\'' {
 			r.last = c
 		}
 		if len(r.start) <= maxHeadingRunes {
 			r.start = append(r.start, c)
 		}
 	}
-	r.byStyle[textStyle{int(math.Round(item.Size * 10)), item.Font.Bold}] += letters
+	style := textStyle{int(math.Round(item.Size * 10)), item.Font.Bold}
+	r.byStyle[style] += letters
 	r.byFont[item.Font.Name] += letters
+	r.addLook(look{style, item.Font.Name, item.color}, letters)
 }
 
 // place adds the area of a run, and a space when the run does not go on where the one
@@ -498,30 +558,48 @@ func mostUsed(letters map[string]int) string {
 	return name
 }
 
-// headingLike returns the blocks that look like headings and how many more there are.
-func (body bodyText) headingLike(blocks []*block) (found []HeadingLike, more int) {
-	type line struct {
-		text string
-		at   int
+// runningLines has the pages with the same text at the same height.
+type runningLines map[runningLine]map[int]bool
+
+type runningLine struct {
+	text string
+	at   int
+}
+
+func lineOf(b *block) runningLine {
+	return runningLine{string(b.start), int(math.Round(b.first))}
+}
+
+func (l runningLines) add(b *block) {
+	if at := lineOf(b); l[at] == nil {
+		l[at] = map[int]bool{b.page: true}
+	} else if len(l[at]) < runningPages {
+		l[at][b.page] = true
 	}
-	pages := map[line]map[int]bool{}
-	lineOf := func(b *block) line { return line{string(b.start), int(math.Round(b.first))} }
+}
+
+// has reports whether a block is a running header or footer.
+func (l runningLines) has(b *block) bool { return len(l[lineOf(b)]) >= runningPages }
+
+// headingLike returns the blocks that look like headings, without the untagged titles, and
+// how many more there are.
+func (body bodyText) headingLike(blocks []*block) (found []HeadingLike, more int) {
+	pages := runningLines{}
 	styles := map[textStyle]int{}
 	prose := 0
 	var candidates []*block
 	var next *block // that has something in it
 	for _, b := range slices.Backward(blocks) {
+		if b.nested {
+			continue
+		}
 		if b.prose {
 			prose++
 		}
 		if body.setsApart(b, next) {
 			candidates = append(candidates, b)
 			styles[b.style]++
-			if at := lineOf(b); pages[at] == nil {
-				pages[at] = map[int]bool{b.page: true}
-			} else if len(pages[at]) < runningPages {
-				pages[at][b.page] = true
-			}
+			pages.add(b)
 		}
 		if b.element.Type != "P" || b.runes > 0 {
 			next = b
@@ -530,7 +608,7 @@ func (body bodyText) headingLike(blocks []*block) (found []HeadingLike, more int
 	for _, b := range slices.Backward(candidates) {
 		// A style that more paragraphs have than there are with running text is what the
 		// document mostly consists of.
-		if len(pages[lineOf(b)]) >= runningPages || styles[b.style] > prose {
+		if pages.has(b) || styles[b.style] > prose || b.like != nil {
 			continue
 		}
 		if len(found) == maxHeadingLike {

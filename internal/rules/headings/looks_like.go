@@ -35,10 +35,10 @@ func evidence(p facts.HeadingLike) map[string]any {
 	return values
 }
 
-// paragraphTarget adds the area of the text to the place of a paragraph.
-type paragraphTarget struct{ facts.HeadingLike }
+// textTarget adds the area of the text to the place of an element.
+type textTarget struct{ facts.PlacedElement }
 
-func (t paragraphTarget) Locate(ctx context.Context) (rule.Location, rule.Identity, error) {
+func (t textTarget) Locate(ctx context.Context) (rule.Location, rule.Identity, error) {
 	l, id, err := t.Element.Locate(ctx)
 	if err == nil && t.Box != nil && l.On == rule.OnElement && l.Page == t.Page {
 		box := t.Box.BBox()

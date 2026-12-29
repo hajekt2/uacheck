@@ -3,7 +3,7 @@
 The [vision](vision.md) defines the product goal. This roadmap defines how to test progress toward it.
 Phases marked Done describe what is in this repository. The others describe proposed work. There are no release dates.
 
-**Phases 0 to 4 are complete.** All 151 rules run on the new engine, and the old checks and the bridge to them are
+**Phases 0 to 4 are complete.** All 154 rules run on the new engine, and the old checks and the bridge to them are
 gone. **The current priority is [public release readiness](#public-release-readiness).** Phases 5 and 6 wait until
 after the first public release of the command line program and its use in CI.
 This plan does not approve new dependencies, model weights or publication.
@@ -115,7 +115,7 @@ needed for it.
 
 Ready:
 
-- One native Go program for all 151 rules, with the commands of phases 1 to 4.
+- One native Go program for all 154 rules, with the commands of phases 1 to 4.
 - [Usage](usage.md) with exit codes for CI, the [report schema](../spec/uacheck-report-1.schema.json) and the
   [SARIF mapping](../spec/sarif.md).
 - Public [measurements](#measurements) that anyone with the public files can repeat, and a list of
@@ -223,11 +223,58 @@ It does not judge whether an alternative text describes a picture. It misses a s
 also written in another way or beside other changes, an exchanged day and month, and other words beside an acronym. A
 replacement that says the same in other words or another language is reported, because the rule cannot tell the two apart.
 
+**Misleading headings.** Three rules give advice and change no result: `section-titles-tagged-headings`,
+`heading-levels-match-numbers` and `headings-are-titles`. They are three because each needs another repair: tag the
+title as a heading, change the level, or tag the text as a paragraph. Measured on 2026-12-29:
+
+| Set | Files with advice | What it is about |
+| --- | --- | --- |
+| Defect set, layout `plain`, all 238 files | 1 | A paragraph that is tagged H. |
+| PDF/UA-1 test corpus | 0 of 297 | |
+| PDF/UA reference suite | 0 of 10 | |
+
+How often the findings are right was judged on 4,459 real tagged files that are not published, mostly insurance terms,
+contracts, price lists and forms. The rules were made with these files at hand. Each finding was compared with the page:
+all of a kind, or a random 40 with at most two for each file. One finding counts all headings or paragraphs of its kind.
+
+| Finding | Files | Headings or paragraphs | Judged | Right | Wrong | Doubtful |
+| --- | --- | --- | --- | --- | --- | --- |
+| Paragraph that looks like the headings | 166 | 364 | 40 | 40 | 0 | 0 |
+| Subsection that is not on a lower level | 48 | 1,186 | 40 | 40 | 0 | 0 |
+| Next number, same look, other level | 22 | 41 | 22 | 22 | 0 | 0 |
+| Running text in a heading | 221 | 1,149 | 40 | 38 | 1 | 1 |
+| Page number in a heading | 14 | 36 | 14 | 14 | 0 | 0 |
+
+The wrong one was a title with a long note in brackets, and such a title is no longer reported. The doubtful one is a
+question with its explanation in one heading. In a sample before that, 2 of 40 paragraphs were wrong and 7 were
+doubtful, such as names on the first page. That is why titles there need a number or a heading of that look before them.
+Many files come from the same few templates, so the numbers say less than their size suggests. All 14 files with a page
+number but one are of one kind.
+
+What the rules find of one defect that was made in a file without such advice, with up to 80 files for each kind:
+
+| Defect | Found |
+| --- | --- |
+| Title tagged as a paragraph | 33 of 80, and a question about 14 more |
+| A quarter of the titles tagged as paragraphs | 253 of 496 titles, in 49 of 80 files |
+| Subsection on the level of its section | 44 of 44 |
+| Numbered heading one level lower than the one before it | 46 of 46 |
+| Paragraph with at least 150 letters tagged as a heading | 80 of 80 |
+| Sentence with 40 to 99 letters tagged as a heading | 0 of 80 |
+| Page number tagged as a heading | 40 of 48 |
+
+They stay silent when the evidence is weak. A title is missed when fewer than three headings look the same, when more
+paragraphs than headings do, in a table, or before the first such heading on the first page. Levels are compared by
+section numbers only: headings of one look with different levels, and a subheading that is larger than the heading
+above it, are often meant that way. Of 18 such larger subheadings that were judged, about half were. Headings in
+invisible text, as over a scan, are left out. In 102 of the files a rule is undecided because the text of a heading
+cannot be read.
+
 **Places.** The defect set has 12 files with the same defect twice. In 8 of them each defect has findings with a
 structure path of its own. In 2, both are reported without separate places: two findings about the document, and one
 finding about a page that counts two. In 1, one is a failure and the other a warning. In 1, both are missed.
 
-**Coverage.** `uacheck rules` lists 151 rules: 94 for conformance and 57 for quality. All 87 conditions of the
+**Coverage.** `uacheck rules` lists 154 rules: 94 for conformance and 60 for quality. All 87 conditions of the
 Matterhorn Protocol that software can decide now have a rule (0 of 87 unchecked).
 
 **Time and memory.** On 8 cores of an AMD Ryzen Threadripper PRO 5965WX under Linux, with a filled

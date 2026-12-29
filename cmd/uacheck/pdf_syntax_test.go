@@ -30,7 +30,7 @@ func TestPDFSyntaxCLI(t *testing.T) {
 			t.Fatal(err)
 		}
 		definitions := catalogue.Definitions()
-		if len(report.Rules) != len(definitions) || len(definitions) != 151 {
+		if len(report.Rules) != len(definitions) || len(definitions) != 154 {
 			t.Fatalf("%d rules in the report, %d in the catalogue", len(report.Rules), len(definitions))
 		}
 		var outcome rule.Outcome

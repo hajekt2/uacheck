@@ -44,10 +44,10 @@ func TestRepairWorkflow(t *testing.T) {
 					l := finding.Location
 					switch l.Text {
 					case "Opening hours":
-						// It only looks like a heading, which is a question and no problem.
-						if looks++; finding.RuleID != "headings-present" || finding.Outcome != rule.OutcomeReview || finding.Code != "looks-like-heading" ||
+						// It looks the same as the headings, which is advice and no failure.
+						if looks++; finding.RuleID != "section-titles-tagged-headings" || finding.Outcome != rule.OutcomeWarn || finding.Code != "looks-like-other-headings" ||
 							l.Page != 3 || l.StructPath != "/Document[1]/P[8]" || l.Under != "Emergency" ||
-							!strings.Contains(finding.Message, "It is bold and its font size is 15, while most running text has size 11 or less.") {
+							!strings.Contains(finding.Message, "looks the same as 3 headings of this document (H2; bold, size 15), such as the H2 on page 3") {
 							t.Errorf("%s: finding about a paragraph that looks like a heading: %+v", stage, finding)
 						}
 					case "The office is open on weekdays.":

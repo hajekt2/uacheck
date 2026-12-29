@@ -139,6 +139,8 @@ type PaintedItem struct {
 	Font     *FontFace
 	Size     float64
 	Baseline float64
+	// color tells the colours of text apart. See geoGraphicsState.setColor.
+	color uint32
 
 	Nested *MarkedSequence
 }
@@ -1491,6 +1493,9 @@ type geoGraphicsState struct {
 	leading   float64
 	rise      float64
 	clip      Rect // where the clipping path surely shows everything
+	color     uint32
+	// space is the name of the colour space for color, empty when an operator names it.
+	space string
 }
 
 func initialGeoGraphicsState() geoGraphicsState {
@@ -1855,6 +1860,8 @@ scanLoop:
 			if len(operands) == 1 && operands[0].Kind == pdf.KindName {
 				r.applyExtGState(c, streamKey, scanner.Name(operands[0]), &state)
 			}
+		case "g", "rg", "k", "cs", "sc", "scn":
+			state.setColor(op, operands, scanner)
 		case "BT":
 			tm, tlm = geoIdentity(), geoIdentity()
 			laterTextBoxWhy = ""
@@ -2032,6 +2039,7 @@ scanLoop:
 			}
 			if item != nil {
 				item.Clipped = item.Box != nil && !state.mostlyShows(*item.Box)
+				item.color = state.color
 				r.addTextStyle(item, c.Page, span, geoMatrixMul(shownAt, state.ctm))
 				recordFormBox(item.Box)
 				if len(*open) > 0 {

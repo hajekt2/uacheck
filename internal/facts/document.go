@@ -45,6 +45,7 @@ type Document struct {
 	expectGeometry     bool
 	contentMarking     *ContentMarking
 	readingPages       []ReadingPage
+	paragraphs         *paragraphs
 	formUses           *FormUses
 	printerMarks       map[*Annot]MarkContent
 	destinations       *destinationReader
